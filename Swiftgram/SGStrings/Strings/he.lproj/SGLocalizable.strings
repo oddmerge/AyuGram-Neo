@@ -10,8 +10,8 @@
 "Ayu.BuildModified" = "Modified";
 "Ayu.BuildChecking" = "Checking…";
 "Ayu.BuildUnknown" = "Not verified";
-"Ayu.BuildInfoOfficial" = "This is the official AyuGram build from @ayugramiosupdates.";
-"Ayu.BuildInfoModified" = "This build differs from the official one, so anyone could have changed it. Download AyuGram only from @ayugramiosupdates and never sign in to someone else's Apple ID.";
+"Ayu.BuildInfoOfficial" = "This is the official AyuGram build from @CorrectAyuGram.";
+"Ayu.BuildInfoModified" = "This build differs from the official one, so anyone could have changed it. Download AyuGram only from @CorrectAyuGram and never sign in to someone else's Apple ID.";
 "Ayu.BuildInfoUnknown" = "The build could not be verified yet. It is checked again on the next launch.";
 "Ayu.BuildDetails" = "Build: %@\nInstalled via: %@\nCertificate: %@\nTeam ID: %@";
 "Ayu.SourceSideload" = "Own certificate (SideStore)";
@@ -23,7 +23,7 @@
 "Ayu.AnonymousStats" = "Anonymous statistics";
 "Ayu.AnonymousStatsInfo" = "Once a day AyuGram sends its build number, how it was installed and the country, plus the signing certificate for modified or third-party copies. Your account ID is sent only as a one-way hash, so it can be matched only against a scammer someone reported. Your phone number and chats are never sent. This helps find scam copies of AyuGram and scammers.";
 "Ayu.ScamTitle" = "Scam copy of AyuGram";
-"Ayu.ScamText" = "This copy of AyuGram is spread by scammers, for example through someone else's Apple ID. Sign out of that Apple ID in iPhone Settings, delete this app and download AyuGram only from @ayugramiosupdates.";
+"Ayu.ScamText" = "This copy of AyuGram is spread by scammers, for example through someone else's Apple ID. Sign out of that Apple ID in iPhone Settings, delete this app and download AyuGram only from @CorrectAyuGram.";
 "Ayu.ScamChannel" = "Official channel";
 "Ayu.Block.Developer" = "Message the developer";
 "Ayu.CheckUpdates" = "בדיקת עדכונים";
@@ -319,7 +319,7 @@
 "Ayu.ViewDeletedEmpty" = "עדיין אין הודעות שנמחקו.";
 "Ayu.ConfirmReadReceipt" = "אישור שליחת אישורי קריאה";
 "Ayu.BannedTitle" = "AyuGram is blocked";
-"Ayu.BannedText" = "Users reported that you scam people using AyuGram, so AyuGram is blocked on this device. If this is a mistake, write to @ayugramiosupdates.";
+"Ayu.BannedText" = "Users reported that you scam people using AyuGram, so AyuGram is blocked on this device. If this is a mistake, write to @CorrectAyuGram.";
 "Ayu.WarnTitle" = "Warning";
 "Ayu.WarnText" = "Users reported that you scam people using AyuGram. If this goes on, AyuGram will be blocked for you.";
 "Ayu.WarnOk" = "Got it";
