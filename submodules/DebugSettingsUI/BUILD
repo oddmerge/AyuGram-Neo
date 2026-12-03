@@ -1,7 +1,6 @@
 load("@build_bazel_rules_swift//swift:swift.bzl", "swift_library")
 
 sgdeps = [
-    "//Swiftgram/SGDebugUI:SGDebugUI",
     "//Swiftgram/SGLogging:SGLogging",
     "//Swiftgram/SGLoggingComposer:SGLoggingComposer",
     "//Swiftgram/SGSimpleSettings:SGSimpleSettings"
@@ -34,6 +33,9 @@ swift_library(
         "//submodules/AccountContext:AccountContext",
         "//submodules/TelegramUI/Components/MessageWidget/MessageWidget",
         "//submodules/TelegramUI/Components/MessageWidget/MessageWidgetStress",
+        # Debug Settings ▸ "Widget extension self-test".
+        "//submodules/TelegramUI/Components/MessageWidget/WidgetExtensionProtocol",
+        "//submodules/TelegramUI/Components/MessageWidget/WidgetRuntimeExtension:WidgetRuntimeExtensionLib",
         "//submodules/AppBundle:AppBundle",
         "//submodules/GZip:GZip",
         "//third-party/ZipArchive:ZipArchive",
@@ -42,11 +44,15 @@ swift_library(
         "//submodules/ComponentFlow",
         "//submodules/TelegramUI/Components/AlertComponent",
         "//submodules/TelegramUI/Components/AlertComponent/AlertCheckComponent",
+        "//submodules/TelegramUI/Components/AlertComponent/AlertInputFieldComponent",
         "//submodules/WalletContext",
         "//submodules/CpuProfiler:CpuProfiler",
         "//submodules/TelegramUI/Components/MediaEditor/ImageObjectSeparation",
         "//submodules/TelegramUI/Components/MediaEditor/ImageInpainting",
         "//submodules/TelegramUI/Components/FaceScanScreen",
+        "//submodules/TelegramUI/Components/Chat/ChatInputDictation",
+        "//submodules/TelegramUI/Components/Chat/ChatInputDictationEngine",
+        "//submodules/TelegramUI/Components/Chat/ChatMessageLocalTranscription",
     ],
     visibility = [
         "//visibility:public",

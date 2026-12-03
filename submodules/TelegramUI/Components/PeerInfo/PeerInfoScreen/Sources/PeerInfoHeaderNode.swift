@@ -46,6 +46,7 @@ import PlainButtonComponent
 import BundleIconComponent
 import MarqueeComponent
 import EdgeEffect
+import PeerInfoData
 import AyuGramProfileExtras
 
 final class PeerInfoHeaderRegularContentNode: SparseNode {
@@ -94,8 +95,6 @@ let TitleNodeStateExpanded = 1
 final class PeerInfoHeaderNode: ASDisplayNode {
     private var context: AccountContext
     private let isPremiumDisabled: Bool
-
-    private var hidePhoneInSettings: Bool
     private weak var controller: PeerInfoScreenImpl?
     private var presentationData: PresentationData?
     private var state: PeerInfoState?
@@ -104,15 +103,15 @@ final class PeerInfoHeaderNode: ASDisplayNode {
     private var isSearching: Bool = false
     private var avatarSize: CGFloat?
     
-    private let isOpenedFromChat: Bool
+    /// Opened from the chat with the user: its buttons (`peerInfoHeaderIsInUserChat`).
+    private let isInUserChat: Bool
     private let isSettings: Bool
-    private let ayuPresenceLabel = UILabel()
-    private let ayuPresenceDisposable = MetaDisposable()
-    private var ayuPresenceTimer: SwiftSignalKit.Timer?
-    private var ayuServerPresence: EnginePeer.Presence?
-    private var ayuPresenceReceivedAt: Date?
-    private var ayuPresenceRequestInFlight = false
+    private let hidePhoneInSettings: Bool
     private let isMyProfile: Bool
+    private var legacyBackgroundNode: NavigationBackgroundNode?
+    private var legacySeparatorNode: ASDisplayNode?
+    private var legacyEditingBackgroundNode: NavigationBackgroundNode?
+    private var legacyEditingSeparatorNode: ASDisplayNode?
     private let videoCallsEnabled: Bool
     private let forumTopicThreadId: Int64?
     private let chatLocation: ChatLocation
@@ -138,151 +137,40 @@ final class PeerInfoHeaderNode: ASDisplayNode {
     let regularContentNode: PeerInfoHeaderRegularContentNode
     let editingContentNode: PeerInfoHeaderEditingContentNode
     let avatarOverlayNode: PeerInfoEditingAvatarOverlayNode
-    private let ayuOwnerBadge = UIImageView(image: ayuGramOwnerBadgeImage())
-    private let ayuExpandedOwnerBadge = UIImageView(image: ayuGramOwnerBadgeImage())
-    private var ayuBadgeKind: String?
-    private var ayuBadgeName = ""
-    private var ayuBubblesView: AyuGramProfileBubblesView?
-    private var ayuBubblesHaloView: AyuGramProfileBubblesHaloView?
     private var ayuMediaView: AyuGramProfileMediaView?
-    let ayuBackdropView: UIView = {
-        let view = UIView()
-        view.isUserInteractionEnabled = false
-        view.clipsToBounds = true
-        view.isHidden = true
-        return view
-    }()
-    private var ayuBackdropMediaView: AyuGramProfileMediaView?
-    private var ayuBackdropBlurView: UIVisualEffectView?
-    private var ayuBackdropDimView: UIView?
-    private var ayuBackdropUsesMain = false
-    private(set) var ayuPlateColor: UIColor?
-    var ayuBackdropActive: Bool {
-        return !self.ayuBackdropView.isHidden
-    }
     private var ayuSoundButton: UIButton?
     private var ayuSoundMuted = true
-    private var ayuSpinRecognizer: AyuGramOrbitPanGestureRecognizer?
     private let ayuExtrasDisposable = MetaDisposable()
     private var ayuExtrasPeerId: EnginePeer.Id?
-    private var ayuExtrasGiftsContextId: ObjectIdentifier?
-    private var ayuRealPinnedGifts: [ProfileGiftsContext.State.StarGift] = []
-    private var ayuFakeItems: [AyuGramFakeNftItem] = []
-    private var ayuFakeSlugs = Set<String>()
-    private var ayuFakeGiftIds = Set<Int64>()
-    private var ayuViewerObserver: NSObjectProtocol?
-    private var ayuRelayObserver: NSObjectProtocol?
-    var ayuOpenFakeGift: ((StarGift.UniqueGift) -> Void)?
-    private var ayuFakeStatusGift: StarGift.UniqueGift?
 
+    /// The peer as this header draws it: the local gift worn through the Larp page replaces the real status.
     private func ayuApplyFakeStatus(peer: EnginePeer?) -> EnginePeer? {
-        self.ayuFakeStatusGift = nil
-        guard case let .user(user) = peer, !self.isSettings, ayuGramProfileExtrasSupported(user.id), let entry = ayuGramProfileEntry(peerId: user.id, refresh: false) else {
+        guard let peer, !self.isSettings else {
             return peer
         }
-        let hidesReal = ayuGramProfileHidesRealGifts(entry: entry, peerId: user.id, accountPeerId: self.context.account.peerId)
-        if let slug = entry.statusSlug?.lowercased(), user.emojiStatus == nil || hidesReal, let gift = self.ayuFakeItems.first(where: { $0.nft.slug?.lowercased() == slug })?.displayGift, let status = ayuGramFakeEmojiStatus(gift: gift) {
-            self.ayuFakeStatusGift = gift
-            return .user(user.withUpdatedEmojiStatus(status))
-        }
-        if hidesReal, let status = user.emojiStatus, case .starGift = status.content {
-            return .user(user.withUpdatedEmojiStatus(nil))
-        }
-        return peer
+        return ayuGramLarpPeer(peer)
     }
 
-    private func ayuFakeStatusMatch(slug: String) -> StarGift.UniqueGift? {
-        guard let gift = self.ayuFakeStatusGift, gift.slug.lowercased() == slug.lowercased() else {
-            return nil
-        }
-        return gift
-    }
-
-    private func ayuUpdateExtrasSubscription(peer: EnginePeer?, profileGiftsContext: ProfileGiftsContext?) {
+    /// Lays the header out again when the local decorations of this profile change, or when a local NFT they name has arrived from Telegram.
+    private func ayuUpdateExtrasSubscription(peer: EnginePeer?) {
         guard let peer, ayuGramProfileExtrasSupported(peer.id), !self.isSettings else {
-            if self.ayuExtrasPeerId != nil {
-                self.ayuExtrasPeerId = nil
-                self.ayuExtrasGiftsContextId = nil
-                if let ayuRelayObserver = self.ayuRelayObserver {
-                    NotificationCenter.default.removeObserver(ayuRelayObserver)
-                    self.ayuRelayObserver = nil
-                }
-                self.ayuExtrasDisposable.set(nil)
-                self.ayuRealPinnedGifts = []
-                self.ayuFakeItems = []
-                self.ayuFakeSlugs = Set()
-                self.ayuFakeGiftIds = Set()
-            }
+            self.ayuExtrasPeerId = nil
+            self.ayuExtrasDisposable.set(nil)
             return
         }
-        let giftsContextId = profileGiftsContext.map { ObjectIdentifier($0) }
-        if self.ayuExtrasPeerId == peer.id && self.ayuExtrasGiftsContextId == giftsContextId {
+        if self.ayuExtrasPeerId == peer.id {
             return
-        }
-        if self.ayuExtrasPeerId != peer.id {
-            if let ayuRelayObserver = self.ayuRelayObserver {
-                NotificationCenter.default.removeObserver(ayuRelayObserver)
-            }
-            let rawId = ayuGramRawPeerId(peer.id)
-            self.ayuRelayObserver = NotificationCenter.default.addObserver(forName: AyuGramProfileRelay.didChange, object: nil, queue: .main, using: { [weak self] notification in
-                guard let ids = notification.userInfo?["peerIds"] as? [Int64], ids.contains(rawId) else {
-                    return
-                }
-                self?.requestUpdateLayout?(false)
-            })
         }
         self.ayuExtrasPeerId = peer.id
-        self.ayuExtrasGiftsContextId = giftsContextId
-        let realGifts: Signal<[ProfileGiftsContext.State.StarGift], NoError>
-        if let profileGiftsContext {
-            realGifts = profileGiftsContext.state
-            |> map { state -> [ProfileGiftsContext.State.StarGift] in
-                return state.gifts.filter { gift in
-                    if gift.pinnedToTop, case .unique = gift.gift {
-                        return true
-                    }
-                    return false
-                }
-            }
-            |> distinctUntilChanged
-        } else {
-            realGifts = .single([])
-        }
-        self.ayuExtrasDisposable.set((combineLatest(realGifts, ayuGramFakeNftItems(engine: self.context.engine, peerId: peer.id))
-        |> deliverOnMainQueue).start(next: { [weak self] realGifts, fakeItems in
-            guard let self else {
-                return
-            }
-            let changed = self.ayuRealPinnedGifts != realGifts || self.ayuFakeItems != fakeItems
-            self.ayuRealPinnedGifts = realGifts
-            self.ayuFakeItems = fakeItems
-            self.ayuFakeSlugs = Set(fakeItems.compactMap { $0.nft.slug?.lowercased() } + fakeItems.compactMap { $0.gift?.slug.lowercased() })
-            self.ayuFakeGiftIds = Set(fakeItems.compactMap { $0.gift?.id })
-            if changed {
-                DispatchQueue.main.async { [weak self] in
-                    self?.requestUpdateLayout?(false)
-                }
+        let peerId = peer.id
+        self.ayuExtrasDisposable.set((combineLatest(ayuGramProfileEntrySignal(peerId: peerId), ayuGramFakeNftItems(engine: self.context.engine, peerId: peerId))
+        |> deliverOnMainQueue).start(next: { [weak self] _, _ in
+            DispatchQueue.main.async { [weak self] in
+                self?.requestUpdateLayout?(false)
             }
         }))
     }
 
-    @objc private func ayuBadgeTapped() {
-        let locale = self.presentationData?.strings.baseLanguageCode ?? "en"
-        let text: String
-        switch self.ayuBadgeKind {
-        case "supporter":
-            text = i18n("Ayu.BadgeSupported", locale, self.ayuBadgeName)
-        case "updates":
-            text = i18n("Ayu.BadgeResource", locale, "AyuGram iOS Updates")
-        case "peek":
-            text = i18n("Ayu.BadgeResource", locale, "AyuGram iOS sneakpeek")
-        case "owner":
-            text = i18n("Ayu.BadgeDeveloper", locale, self.ayuBadgeName)
-        default:
-            return
-        }
-        ayuGramShowBadgeToast(markdown: text, from: self.view)
-    }
     let titleNodeContainer: ASDisplayNode
     let titleNodeRawContainer: ASDisplayNode
     let titleNode: MultiScaleTextNode
@@ -372,10 +260,6 @@ final class PeerInfoHeaderNode: ASDisplayNode {
     var searchEdgeEffectView: EdgeEffectView?
     let searchBarContainer: SparseNode
     let editingEdgeEffectView: EdgeEffectView
-    private var legacyBackgroundNode: NavigationBackgroundNode?
-    private var legacySeparatorNode: ASDisplayNode?
-    private var legacyEditingBackgroundNode: NavigationBackgroundNode?
-    private var legacyEditingSeparatorNode: ASDisplayNode?
     
     var musicBackground: UIView?
     var music: ComponentView<Empty>?
@@ -425,7 +309,8 @@ final class PeerInfoHeaderNode: ASDisplayNode {
     var updateNavigationGlass: ((PeerInfoNavigationGlass, ContainedViewLayoutTransition) -> Void)?
     /// Whether the header puts something in the bar's row place (its search, a pane's own navigation content).
     var updateNavigationRowHidden: ((Bool, ContainedViewLayoutTransition) -> Void)?
-    /// The bar's right buttons in its row, both sets (the title clears them when the header is collapsed).
+    /// The bar's right buttons in its row, the wider of its two sets, which it never shows together (the title clears
+    /// them when the header is collapsed).
     var navigationRowRightButtonCount: Int = 0
     
     private(set) var contentButtonBackgroundColor: UIColor?
@@ -444,12 +329,12 @@ final class PeerInfoHeaderNode: ASDisplayNode {
     private var currentStarRating: TelegramStarRating?
     private var currentPendingStarRating: TelegramStarPendingRating?
     
-    init(hidePhoneInSettings: Bool, context: AccountContext, controller: PeerInfoScreenImpl, avatarInitiallyExpanded: Bool, isOpenedFromChat: Bool, isMediaOnly: Bool, isSettings: Bool, isMyProfile: Bool, forumTopicThreadId: Int64?, chatLocation: ChatLocation) {
+    init(hidePhoneInSettings: Bool, context: AccountContext, controller: PeerInfoScreenImpl, avatarInitiallyExpanded: Bool, isInUserChat: Bool, isMediaOnly: Bool, isSettings: Bool, isMyProfile: Bool, forumTopicThreadId: Int64?, chatLocation: ChatLocation) {
         self.context = context
-        self.hidePhoneInSettings = hidePhoneInSettings
         self.controller = controller
         self.isAvatarExpanded = avatarInitiallyExpanded
-        self.isOpenedFromChat = isOpenedFromChat
+        self.isInUserChat = isInUserChat
+        self.hidePhoneInSettings = hidePhoneInSettings
         self.isSettings = isSettings
         self.isMyProfile = isMyProfile
         self.videoCallsEnabled = true
@@ -543,18 +428,19 @@ final class PeerInfoHeaderNode: ASDisplayNode {
         self.animationRenderer = context.animationRenderer
         
         super.init()
+
                 
         requestUpdateLayoutImpl = { [weak self] in
             self?.requestUpdateLayout?(false)
         }
+        peer = self.ayuApplyFakeStatus(peer: peer)
+        // MAX's own page has a plain header: no profile colour, pattern, collectible status, Premium star, rating or gifts.
+        let ayuMaxPlain = AyuGramLook.isMax && self.isSettings
+        if ayuMaxPlain, case let .user(user) = peer {
+            peer = .user(user.withUpdatedProfileColor(nil).withUpdatedProfileBackgroundEmojiId(nil).withUpdatedEmojiStatus(nil))
+        }
         
         self.view.addSubview(self.backgroundBannerView)
-        self.titleNode.stateNode(forKey: TitleNodeStateRegular)?.view.addSubview(self.ayuOwnerBadge)
-        self.titleNode.stateNode(forKey: TitleNodeStateExpanded)?.view.addSubview(self.ayuExpandedOwnerBadge)
-        for badge in [self.ayuOwnerBadge, self.ayuExpandedOwnerBadge] {
-            badge.isUserInteractionEnabled = true
-            badge.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(self.ayuBadgeTapped)))
-        }
         self.titleNodeContainer.addSubnode(self.titleNode)
         self.subtitleNodeContainer.addSubnode(self.subtitleNode)
         self.subtitleNodeContainer.addSubnode(self.panelSubtitleNode)
@@ -565,10 +451,6 @@ final class PeerInfoHeaderNode: ASDisplayNode {
         
         self.regularContentNode.addSubnode(self.avatarListNode.listContainerNode.controlsClippingOffsetNode)
         self.regularContentNode.addSubnode(self.titleNodeContainer)
-        self.ayuPresenceLabel.font = UIFont.systemFont(ofSize: 14.0)
-        self.ayuPresenceLabel.textAlignment = .center
-        self.ayuPresenceLabel.isAccessibilityElement = true
-        self.regularContentNode.view.addSubview(self.ayuPresenceLabel)
         self.regularContentNode.addSubnode(self.subtitleNodeContainer)
         self.regularContentNode.addSubnode(self.subtitleNodeRawContainer)
         self.regularContentNode.addSubnode(self.usernameNodeContainer)
@@ -637,10 +519,6 @@ final class PeerInfoHeaderNode: ASDisplayNode {
             strongSelf.editingContentNode.avatarNode.update(peer: peer, threadData: strongSelf.threadData, chatLocation: chatLocation, item: strongSelf.avatarListNode.item, updatingAvatar: state.updatingAvatar, uploadProgress: state.avatarUploadProgress, theme: presentationData.theme, avatarSize: avatarSize, isEditing: state.isEditing)
         }
 
-        self.ayuViewerObserver = NotificationCenter.default.addObserver(forName: AyuGramProfileRelay.viewerDidChange, object: nil, queue: .main, using: { [weak self] _ in
-            self?.requestUpdateLayout?(false)
-        })
-
         self.avatarListNode.animateOverlaysFadeIn = { [weak self] in
             guard let strongSelf = self else {
                 return
@@ -660,33 +538,8 @@ final class PeerInfoHeaderNode: ASDisplayNode {
     
     deinit {
         self.emojiStatusPackDisposable.dispose()
-        self.ayuPresenceDisposable.dispose()
-        self.ayuPresenceTimer?.invalidate()
-        self.ayuExtrasDisposable.dispose()
-        if let ayuViewerObserver = self.ayuViewerObserver {
-            NotificationCenter.default.removeObserver(ayuViewerObserver)
-        }
-        if let ayuRelayObserver = self.ayuRelayObserver {
-            NotificationCenter.default.removeObserver(ayuRelayObserver)
-        }
     }
     
-    private func refreshAyuPresence() {
-        guard !self.ayuPresenceRequestInFlight else { return }
-        self.ayuPresenceRequestInFlight = true
-        self.ayuPresenceDisposable.set((self.context.engine.peers.ayuAccountServerPresence()
-        |> deliverOnMainQueue).start(next: { [weak self] presence in
-            guard let self else { return }
-            if let presence {
-                self.ayuServerPresence = presence
-                self.ayuPresenceReceivedAt = Date()
-            }
-            self.requestUpdateLayout?(false)
-        }, completed: { [weak self] in
-            self?.ayuPresenceRequestInFlight = false
-        }))
-    }
-
     /// VoiceOver: the avatar, name and status (with the buttons, in `PeerInfoHeaderRegularContentNode`), then the gifts
     /// on the cover. The cover spans the header from its top, so the frame sort would read the gifts first.
     override var accessibilityElements: [Any]? {
@@ -705,15 +558,6 @@ final class PeerInfoHeaderNode: ASDisplayNode {
     
     override func didLoad() {
         super.didLoad()
-        if self.isSettings || self.isMyProfile {
-            self.refreshAyuPresence()
-            let timer = SwiftSignalKit.Timer(timeout: 5.0, repeat: true, completion: { [weak self] in
-                guard let self, self.view.window != nil else { return }
-                self.refreshAyuPresence()
-            }, queue: .mainQueue())
-            self.ayuPresenceTimer = timer
-            timer.start()
-        }
         
         let usernameGestureRecognizer = UILongPressGestureRecognizer(target: self, action: #selector(self.handleUsernameLongPress(_:)))
         self.usernameNodeRawContainer.view.addGestureRecognizer(usernameGestureRecognizer)
@@ -743,7 +587,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
     }
     
     func invokeDisplayGiftInfo() {
-        guard case let .emojiStatus(status) = self.currentStatusIcon, case let .starGift(_, _, title, slug, _, _, _, _, _) = status.content, self.ayuFakeStatusMatch(slug: slug) == nil else {
+        guard case let .emojiStatus(status) = self.currentStatusIcon, case let .starGift(_, _, title, _, _, _, _, _, _) = status.content else {
             return
         }
         self.displayUniqueGiftInfo?(self.isAvatarExpanded ? self.titleExpandedStatusIconView : self.titleStatusIconView, title)
@@ -825,6 +669,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
         let stripLeft = sideInsets.stripLeft
         let stripRight = sideInsets.stripRight
         let hasStrip = stripLeft > 0.0 || stripRight > 0.0
+        let ayuMaxPlain = AyuGramLook.isMax && self.isSettings
         // With a strip, the avatar, title, subtitle and username are centered in the band between the strip
         // and the other edge (the action buttons' and sections' axis), kept `margin` inside it when they do
         // not fit.
@@ -862,7 +707,6 @@ final class PeerInfoHeaderNode: ASDisplayNode {
         if case let .user(user) = peer, user.emojiStatus != nil, (cachedData as? CachedUserData)?.isSuspiciousPeer == true {
             peer = .user(user.withUpdatedEmojiStatus(nil))
         }
-        peer = self.ayuApplyFakeStatus(peer: peer)
         
         self.state = state
         self.peer = peer
@@ -879,15 +723,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
         let previousPanelStatusData = self.currentPanelStatusData
         self.currentPanelStatusData = panelStatusData.0
         
-        let ayuStyle: AyuGramProfileStyle? = (!self.isSettings && !isMediaOnly && !presentedInFormSheet) ? peer.flatMap { peer -> AyuGramProfileStyle? in
-            guard ayuGramProfileExtrasSupported(peer.id) else {
-                return nil
-            }
-            return ayuGramProfileEntry(peerId: peer.id, refresh: false)?.style
-        } : nil
-        let ayuAvatarScale: CGFloat = CGFloat(ayuStyle?.avatar ?? 1.0)
-        let ayuTitleScale: CGFloat = CGFloat(ayuStyle?.title ?? 1.0)
-        let avatarSize: CGFloat = presentedInFormSheet ? 200.0 : floor(100.0 * ayuAvatarScale)
+        let avatarSize: CGFloat = presentedInFormSheet ? 200.0 : 100.0
         self.avatarSize = avatarSize
         
         var contentOffset = contentOffset
@@ -901,7 +737,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
         }
         
         let actionButtonKeys: [PeerInfoHeaderButtonKey] = (self.isSettings || self.isMyProfile) ? [] : peerInfoHeaderActionButtons(peer: peer, isSecretChat: isSecretChat, isContact: isContact)
-        let buttonKeys: [PeerInfoHeaderButtonKey] = (self.isSettings || self.isMyProfile) ? [] : peerInfoHeaderButtons(peer: peer, cachedData: cachedData, isOpenedFromChat: self.isOpenedFromChat, isExpanded: true, videoCallsEnabled: width > 320.0 && self.videoCallsEnabled, isSecretChat: isSecretChat, isContact: isContact, threadInfo: threadData?.info)
+        let buttonKeys: [PeerInfoHeaderButtonKey] = (self.isSettings || self.isMyProfile) ? [] : peerInfoHeaderButtons(peer: peer, cachedData: cachedData, isOpenedFromChat: self.isInUserChat, isExpanded: true, videoCallsEnabled: width > 320.0 && self.videoCallsEnabled, isSecretChat: isSecretChat, isContact: isContact, threadInfo: threadData?.info)
         
         let backgroundCoverSubject: PeerInfoCoverComponent.Subject?
         var backgroundCoverAnimateIn = false
@@ -931,22 +767,9 @@ final class PeerInfoHeaderNode: ASDisplayNode {
             backgroundCoverSubject = nil
         }
         
-        self.ayuUpdateExtrasSubscription(peer: peer, profileGiftsContext: profileGiftsContext)
-        let ayuEntry: AyuGramProfileEntry? = (peer != nil && !isMediaOnly) ? peer.flatMap { ayuGramProfileEntry(peerId: $0.id) } : nil
-        let ayuBackgroundMedia: AyuGramProfileLocalMedia? = (peer != nil && !isMediaOnly) ? peer.flatMap { peer -> AyuGramProfileLocalMedia? in
-            guard ayuGramProfileExtrasSupported(peer.id) else {
-                return nil
-            }
-            return AyuGramProfileRelay.shared.localMedia(rawId: ayuGramRawPeerId(peer.id))
-        } : nil
-        let ayuListBackdropAvailable: Bool = ayuStyle?.list == .media && peer.flatMap { peer -> Bool in
-            guard ayuGramProfileExtrasSupported(peer.id) else {
-                return false
-            }
-            return AyuGramProfileRelay.shared.localListMedia(rawId: ayuGramRawPeerId(peer.id)) != nil
-        } == true
-        let ayuHasCustomBackground = ayuBackgroundMedia != nil || ayuListBackdropAvailable
-        let ayuHidesRealGifts = peer.flatMap { ayuGramProfileHidesRealGifts(entry: ayuEntry, peerId: $0.id, accountPeerId: self.context.account.peerId) } ?? false
+        self.ayuUpdateExtrasSubscription(peer: peer)
+        let ayuBackgroundMedia: AyuGramLarp.Background? = isMediaOnly ? nil : peer.flatMap { ayuGramLarpBackground(peerId: $0.id) }
+        let ayuHasCustomBackground = ayuBackgroundMedia != nil
         if ayuHasCustomBackground {
             hasBackground = true
         }
@@ -980,7 +803,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
                 credibilityIcon = .scam
             } else if let emojiStatus = peer.emojiStatus {
                 statusIcon = .emojiStatus(emojiStatus)
-            } else if (peer.isPremium || (peer.id == self.context.account.peerId && AyuGramSettings.shared.client.localPremium)) && !premiumConfiguration.isPremiumDisabled && (peer.id != self.context.account.peerId || self.isSettings || self.isMyProfile) {
+            } else if (peer.isPremium || (peer.id == self.context.account.peerId && AyuGramSettings.shared.client.localPremium)) && !premiumConfiguration.isPremiumDisabled && (peer.id != self.context.account.peerId || self.isSettings || self.isMyProfile) && !ayuMaxPlain {
                 credibilityIcon = .premium
             } else {
                 credibilityIcon = .none
@@ -1011,34 +834,29 @@ final class PeerInfoHeaderNode: ASDisplayNode {
         
         let avatarFrame = CGRect(origin: CGPoint(x: hasStrip ? bandCenteredOrigin(width: avatarSize, margin: 16.0) : floor((width - avatarSize) / 2.0), y: statusBarHeight + 22.0), size: CGSize(width: avatarSize, height: avatarSize))
         
-        var regularNavigationContentsAccentColor: UIColor = (peer?.effectiveProfileColor != nil || ayuHasCustomBackground) ? .white : presentationData.theme.list.itemAccentColor
+        let regularNavigationContentsAccentColor: UIColor = (peer?.effectiveProfileColor != nil || ayuHasCustomBackground) ? .white : (ayuMaxPlain ? presentationData.theme.list.itemPrimaryTextColor : presentationData.theme.list.itemAccentColor)
         let collapsedHeaderNavigationContentsAccentColor = presentationData.theme.list.itemAccentColor
         let expandedAvatarNavigationContentsAccentColor: UIColor = .white
         
-        let regularNavigationContentsPrimaryColor: UIColor = (peer?.effectiveProfileColor != nil || ayuHasCustomBackground) ? .white : presentationData.theme.list.itemPrimaryTextColor
+        let regularNavigationContentsPrimaryColor: UIColor = peer?.effectiveProfileColor != nil ? .white : presentationData.theme.list.itemPrimaryTextColor
         let collapsedHeaderNavigationContentsPrimaryColor = presentationData.theme.list.itemPrimaryTextColor
         let expandedAvatarNavigationContentsPrimaryColor: UIColor = .white
         
-        var regularContentButtonBackgroundColor: UIColor
+        let regularContentButtonBackgroundColor: UIColor
         let collapsedHeaderContentButtonBackgroundColor = presentationData.theme.list.itemBlocksBackgroundColor
         let expandedAvatarContentButtonBackgroundColor: UIColor = UIColor(white: 1.0, alpha: 0.1)
         
-        var regularHeaderButtonBackgroundColor: UIColor
+        let regularHeaderButtonBackgroundColor: UIColor
         let collapsedHeaderButtonBackgroundColor: UIColor = .clear
         let expandedAvatarHeaderButtonBackgroundColor: UIColor = UIColor(white: 0.0, alpha: 0.5)
         
-        var regularContentButtonForegroundColor: UIColor = (peer?.effectiveProfileColor != nil || ayuHasCustomBackground) ? UIColor.white : presentationData.theme.list.itemAccentColor
+        let regularContentButtonForegroundColor: UIColor = peer?.effectiveProfileColor != nil ? UIColor.white : presentationData.theme.list.itemAccentColor
         let collapsedHeaderContentButtonForegroundColor = presentationData.theme.list.itemAccentColor
         let expandedAvatarContentButtonForegroundColor: UIColor = .white
         
         var hasCoverColor = false
         let regularNavigationContentsSecondaryColor: UIColor
-        if ayuHasCustomBackground {
-            regularNavigationContentsSecondaryColor = UIColor(white: 1.0, alpha: 0.74)
-            regularContentButtonBackgroundColor = UIColor(white: 0.0, alpha: 0.32)
-            regularHeaderButtonBackgroundColor = UIColor(white: 0.0, alpha: 0.3)
-            hasCoverColor = true
-        } else if let emojiStatus = peer?.emojiStatus, case let .starGift(_, _, _, _, _, innerColor, outerColor, _, _) = emojiStatus.content {
+        if let emojiStatus = peer?.emojiStatus, case let .starGift(_, _, _, _, _, innerColor, outerColor, _, _) = emojiStatus.content {
             let mainColor = UIColor(rgb: UInt32(bitPattern: innerColor))
             let secondaryColor = UIColor(rgb: UInt32(bitPattern: outerColor))
             regularNavigationContentsSecondaryColor = UIColor(white: 1.0, alpha: 0.6).blitOver(mainColor.withMultiplied(hue: 1.0, saturation: 2.2, brightness: 1.5), alpha: 1.0)
@@ -1070,23 +888,10 @@ final class PeerInfoHeaderNode: ASDisplayNode {
             
             hasCoverColor = true
         } else {
-            regularNavigationContentsSecondaryColor = presentationData.theme.list.itemSecondaryTextColor
+            // MAX's own page shows the phone number in the accent colour.
+            regularNavigationContentsSecondaryColor = (AyuGramLook.isMax && self.isSettings) ? presentationData.theme.list.itemAccentColor : presentationData.theme.list.itemSecondaryTextColor
             regularContentButtonBackgroundColor = presentationData.theme.list.itemBlocksBackgroundColor
             regularHeaderButtonBackgroundColor = .clear
-        }
-        if let ayuStyle {
-            if let accent = ayuStyle.accent {
-                let accentColor = UIColor(rgb: accent)
-                regularNavigationContentsAccentColor = accentColor
-                regularContentButtonForegroundColor = accentColor
-            }
-            if let plate = ayuStyle.plate {
-                let plateColor = UIColor(rgb: plate).withAlphaComponent(CGFloat(max(0.08, ayuStyle.opacity)))
-                regularContentButtonBackgroundColor = plateColor
-                if hasCoverColor {
-                    regularHeaderButtonBackgroundColor = plateColor
-                }
-            }
         }
         self.contentButtonBackgroundColor = regularNavigationContentsSecondaryColor.mixedWith(regularContentButtonBackgroundColor, alpha: 0.5)
         
@@ -1128,19 +933,6 @@ final class PeerInfoHeaderNode: ASDisplayNode {
             editingBackgroundAlpha = 0.0
         }
         ComponentTransition(transition).setAlpha(view: self.editingEdgeEffectView, alpha: editingBackgroundAlpha)
-        
-        if let legacyEditingBackgroundNode = self.legacyEditingBackgroundNode, let legacyEditingSeparatorNode = self.legacyEditingSeparatorNode {
-            legacyEditingSeparatorNode.backgroundColor = presentationData.theme.rootController.navigationBar.separatorColor
-            legacyEditingBackgroundNode.updateColor(color: presentationData.theme.rootController.navigationBar.blurredBackgroundColor, transition: .immediate)
-            
-            let legacyEditingBackgroundFrame = CGRect(origin: CGPoint(), size: CGSize(width: width, height: navigationHeight))
-            transition.updateFrame(node: legacyEditingBackgroundNode, frame: legacyEditingBackgroundFrame)
-            legacyEditingBackgroundNode.update(size: legacyEditingBackgroundFrame.size, transition: transition)
-            transition.updateFrame(node: legacyEditingSeparatorNode, frame: CGRect(origin: CGPoint(x: 0.0, y: legacyEditingBackgroundFrame.maxY), size: CGSize(width: width, height: UIScreenPixel)))
-            
-            transition.updateAlpha(node: legacyEditingBackgroundNode, alpha: editingBackgroundAlpha)
-            transition.updateAlpha(node: legacyEditingSeparatorNode, alpha: editingBackgroundAlpha)
-        }
         
         if isSearching {
             let searchNavigationHeight: CGFloat
@@ -1189,12 +981,6 @@ final class PeerInfoHeaderNode: ASDisplayNode {
             } else {
                 let contentOffset = max(0.0, contentOffset - backgroundTransitionDistance)
                 innerBackgroundTransitionFraction = max(0.0, min(1.0, contentOffset / backgroundTransitionStepDistance))
-            }
-            
-            if let legacyBackgroundNode = self.legacyBackgroundNode {
-                let headerBackgroundColor: UIColor = presentationData.theme.list.blocksBackgroundColor
-                legacyBackgroundNode.updateColor(color: presentationData.theme.rootController.navigationBar.opaqueBackgroundColor.mixedWith(headerBackgroundColor, alpha: 1.0 - innerBackgroundTransitionFraction), forceKeepBlur: true, transition: transition)
-                navigationTransition.updateAlpha(node: legacyBackgroundNode, alpha: state.isEditing ? 0.0 : 1.0)
             }
             
             if state.isEditing {
@@ -1414,9 +1200,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
                         guard let self else {
                             return
                         }
-                        if let uniqueGiftSlug, !self.isSettings, let fakeGift = self.ayuFakeStatusMatch(slug: uniqueGiftSlug) {
-                            self.ayuOpenFakeGift?(fakeGift)
-                        } else if let uniqueGiftSlug, !self.isSettings {
+                        if let uniqueGiftSlug, !self.isSettings {
                             self.openUniqueGift?(self.titleStatusIconView, uniqueGiftSlug)
                         } else {
                             self.displayPremiumIntro?(self.titleStatusIconView, currentEmojiStatus, self.emojiStatusFileAndPackTitle.get(), false)
@@ -1468,9 +1252,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
                         guard let self else {
                             return
                         }
-                        if let uniqueGiftSlug, !self.isSettings, let fakeGift = self.ayuFakeStatusMatch(slug: uniqueGiftSlug) {
-                            self.ayuOpenFakeGift?(fakeGift)
-                        } else if let uniqueGiftSlug, !self.isSettings {
+                        if let uniqueGiftSlug, !self.isSettings {
                             self.openUniqueGift?(self.titleExpandedStatusIconView, uniqueGiftSlug)
                         } else {
                             self.displayPremiumIntro?(self.titleExpandedStatusIconView, currentEmojiStatus, self.emojiStatusFileAndPackTitle.get(), true)
@@ -1613,8 +1395,9 @@ final class PeerInfoHeaderNode: ASDisplayNode {
             }
 
             titleStringText = title
-            titleAttributes = MultiScaleTextState.Attributes(font: Font.medium(floor(28.0 * ayuTitleScale)), color: .white)
-            smallTitleAttributes = MultiScaleTextState.Attributes(font: Font.medium(floor(28.0 * ayuTitleScale)), color: .white, shadowColor: titleShadowColor)
+            let titleFont = (AyuGramLook.isMax && self.isSettings) ? Font.semibold(28.0) : Font.medium(28.0)
+            titleAttributes = MultiScaleTextState.Attributes(font: titleFont, color: .white)
+            smallTitleAttributes = MultiScaleTextState.Attributes(font: titleFont, color: .white, shadowColor: titleShadowColor)
             
             if self.isSettings, case let .user(user) = peer {
                 // MARK: Swiftgram
@@ -1625,7 +1408,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
 
                 var subtitle = formattedPhone
 
-                if let mainUsername = user.addressName, !mainUsername.isEmpty {
+                if !AyuGramLook.isMax || subtitle.isEmpty, let mainUsername = user.addressName, !mainUsername.isEmpty {
                     if !subtitle.isEmpty {
                         subtitle = "\(subtitle) • @\(mainUsername)"
                     } else {
@@ -1757,14 +1540,29 @@ final class PeerInfoHeaderNode: ASDisplayNode {
             titleConstrainedSize.width -= 60.0
         }
         
-        let titleNodeLayout = self.titleNode.updateLayout(text: titleStringText, states: [
+        // VoiceOver reads the badge drawn beside the name, as a chat list row does (ChatListItem).
+        var titleAccessibilityText = titleStringText
+        switch credibilityIcon {
+        case .verified:
+            titleAccessibilityText += ", \(presentationData.strings.VoiceOver_Common_Verified)"
+        case .premium:
+            titleAccessibilityText += ", \(presentationData.strings.Premium_Premium)"
+        case .fake:
+            titleAccessibilityText += ", \(presentationData.strings.Message_FakeAccount)"
+        case .scam:
+            titleAccessibilityText += ", \(presentationData.strings.Message_ScamAccount)"
+        case .none, .emojiStatus:
+            break
+        }
+        
+        let titleNodeLayout = self.titleNode.updateLayout(attributedText: NSAttributedString(string: titleStringText), accessibilityText: titleAccessibilityText, states: [
             TitleNodeStateRegular: MultiScaleTextState(attributes: titleAttributes, constrainedSize: titleConstrainedSize),
             TitleNodeStateExpanded: MultiScaleTextState(attributes: smallTitleAttributes, constrainedSize: titleConstrainedSize)
         ], mainState: TitleNodeStateRegular)
         
         var subtitleRatingSize: CGSize?
 
-        if let cachedData = cachedData as? CachedUserData, let starRating = cachedData.starRating {
+        if let cachedData = cachedData as? CachedUserData, let starRating = cachedData.starRating, !ayuMaxPlain {
             self.currentStarRating = starRating
             self.currentPendingStarRating = cachedData.pendingStarRating
         } else {
@@ -1921,6 +1719,15 @@ final class PeerInfoHeaderNode: ASDisplayNode {
             
             transition.updateFrame(node: subtitleBackgroundButton, frame: subtitleBackgroundFrame)
             
+            // The button covers the status text and opens the forum: one element that reads the text, in place of
+            // the text's own elements (updateLayout above makes them elements again on every pass).
+            subtitleBackgroundButton.isAccessibilityElement = true
+            subtitleBackgroundButton.accessibilityLabel = subtitleStringText
+            subtitleBackgroundButton.accessibilityTraits = .button
+            for key in [TitleNodeStateRegular, TitleNodeStateExpanded] {
+                self.subtitleNode.stateNode(forKey: key)?.isAccessibilityElement = false
+            }
+            
             if let arrowImage = subtitleArrowNode.image {
                 let scaleFactor: CGFloat = 0.8
                 let arrowSize = CGSize(width: floorToScreenPixels(arrowImage.size.width * scaleFactor), height: floorToScreenPixels(arrowImage.size.height * scaleFactor))
@@ -2068,23 +1875,6 @@ final class PeerInfoHeaderNode: ASDisplayNode {
             }
         }
         
-        let ayuBadgePeerId: Int64 = peer.flatMap({ $0.id.namespace == Namespaces.Peer.CloudUser ? $0.id.toInt64() : nil }) ?? 0
-        let ayuBadge = peer.flatMap { AyuGramClientBadges.shared.badge(peerId: ayuBadgePeerId, username: $0.addressName) }
-        let ayuOwner = ayuBadge != nil
-        self.ayuBadgeKind = ayuBadge
-        self.ayuBadgeName = peer.flatMap({ $0.debugDisplayTitle }) ?? ""
-        let ayuBadgeImage = ayuGramBadgeImage(kind: ayuBadge, peerId: ayuBadgePeerId)
-        self.ayuOwnerBadge.image = ayuBadgeImage
-        self.ayuExpandedOwnerBadge.image = ayuBadgeImage
-        self.ayuOwnerBadge.isHidden = !ayuOwner
-        self.ayuExpandedOwnerBadge.isHidden = !ayuOwner
-        if ayuOwner {
-            let badgeSize = CGSize(width: 22, height: 22)
-            transition.updateFrame(view: self.ayuOwnerBadge, frame: CGRect(x: nextIconX + 4, y: floor((titleSize.height - 22) / 2), width: badgeSize.width, height: badgeSize.height))
-            transition.updateFrame(view: self.ayuExpandedOwnerBadge, frame: CGRect(x: nextExpandedIconX + 4, y: floor((titleExpandedSize.height - 22) / 2), width: badgeSize.width, height: badgeSize.height))
-            titleHorizontalOffset -= 13
-            titleExpandedHorizontalOffset -= 13
-        }
         var titleFrame: CGRect
         var subtitleFrame: CGRect
         let usernameFrame: CGRect
@@ -2155,24 +1945,6 @@ final class PeerInfoHeaderNode: ASDisplayNode {
             }
         }
         
-        if self.isSettings || self.isMyProfile {
-            // Shown only while the server status is fresh; hidden instead of reporting it unavailable.
-            var text = ""
-            if let presence = self.ayuServerPresence, let receivedAt = self.ayuPresenceReceivedAt, Date().timeIntervalSince(receivedAt) < 30.0 {
-                let (status, _) = stringAndActivityForUserPresence(strings: presentationData.strings, dateTimeFormat: presentationData.dateTimeFormat, presence: presence, relativeTo: Int32(Date().timeIntervalSince1970), expanded: true)
-                text = i18n("Ayu.ServerPresence", presentationData.strings.baseLanguageCode, status)
-            }
-            self.ayuPresenceLabel.isHidden = text.isEmpty
-            self.ayuPresenceLabel.text = text
-            self.ayuPresenceLabel.accessibilityLabel = text
-            self.ayuPresenceLabel.textColor = navigationContentsSecondaryColor
-            self.ayuPresenceLabel.lineBreakMode = .byTruncatingTail
-            let frame = CGRect(x: 24.0, y: subtitleFrame.maxY + titleOffset + 9.0, width: max(0.0, width - 48.0), height: 20.0)
-            transition.updateFrame(view: self.ayuPresenceLabel, frame: frame)
-            transition.updateAlpha(layer: self.ayuPresenceLabel.layer, alpha: state.isEditing || self.isAvatarExpanded || isSearching ? 0.0 : 1.0 - titleCollapseFraction)
-        } else {
-            self.ayuPresenceLabel.isHidden = true
-        }
         let titleMinScale: CGFloat = 0.6
         let subtitleMinScale: CGFloat = 0.8
         let avatarMinScale: CGFloat = 0.55
@@ -2200,19 +1972,6 @@ final class PeerInfoHeaderNode: ASDisplayNode {
             paneAreaExpansionDelta = max(0.0, min(paneAreaExpansionDelta, paneAreaExpansionDistance))
             effectiveAreaExpansionFraction = 1.0 - paneAreaExpansionDelta / paneAreaExpansionDistance
             realAreaExpansionFraction = effectiveAreaExpansionFraction
-        }
-        
-        if let legacySeparatorNode = self.legacySeparatorNode {
-            legacySeparatorNode.backgroundColor = presentationData.theme.list.itemBlocksSeparatorColor
-            var legacySeparatorAlpha: CGFloat = innerBackgroundTransitionFraction
-            let legacySecondarySeparatorAlpha = 1.0 - effectiveAreaExpansionFraction
-            if !self.isSettings && legacySeparatorAlpha == 1.0 && legacySecondarySeparatorAlpha < 1.0 {
-                legacySeparatorAlpha = legacySecondarySeparatorAlpha
-            }
-            if self.customNavigationContentNode != nil || state.isEditing {
-                legacySeparatorAlpha = 0.0
-            }
-            transition.updateAlpha(node: legacySeparatorNode, alpha: legacySeparatorAlpha)
         }
         
         self.titleNode.update(stateFractions: [
@@ -2462,7 +2221,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
             rawHeight = navigationHeight + panelWithAvatarHeight
             var expandablePart: CGFloat = panelWithAvatarHeight - contentOffset
             if self.isSettings || self.isMyProfile {
-                expandablePart += 48.0
+                expandablePart += 20.0
             } else {
                 if case let .replyThread(replyThreadMessage) = self.chatLocation, replyThreadMessage.peerId == self.context.account.peerId {
                     expandablePart = 0.0
@@ -2482,68 +2241,68 @@ final class PeerInfoHeaderNode: ASDisplayNode {
         let apparentHeight = backgroundHeight
         let apparentBackgroundHeight = backgroundHeight
         
-        if !titleSize.width.isZero && !titleSize.height.isZero {
-            let titleScale: CGFloat
-            let subtitleScale: CGFloat
-            var subtitleOffset: CGFloat = 0.0
-            let subtitleBadgeFraction: CGFloat
-            if self.isAvatarExpanded {
-                titleScale = expandedTitleScale
-                subtitleScale = 1.0
-                subtitleBadgeFraction = 1.0
+        // Laid out whatever the title measures: a name of characters that draw nothing measures zero wide, and skipping
+        // this left the status line, its level badge and the title's emoji status at the header's origin (#184).
+        let titleScale: CGFloat
+        let subtitleScale: CGFloat
+        var subtitleOffset: CGFloat = 0.0
+        let subtitleBadgeFraction: CGFloat
+        if self.isAvatarExpanded {
+            titleScale = expandedTitleScale
+            subtitleScale = 1.0
+            subtitleBadgeFraction = 1.0
+        } else {
+            titleScale = (1.0 - titleCollapseFraction) * 1.0 + titleCollapseFraction * titleMinScale
+            subtitleScale = (1.0 - titleCollapseFraction) * 1.0 + titleCollapseFraction * subtitleMinScale
+            subtitleOffset = titleCollapseFraction * -1.0
+            subtitleBadgeFraction = (1.0 - titleCollapseFraction)
+        }
+        
+        let rawTitleFrame = titleFrame.offsetBy(dx: self.isAvatarExpanded ? titleExpandedHorizontalOffset : titleHorizontalOffset * titleScale, dy: 0.0)
+        self.titleNodeRawContainer.frame = rawTitleFrame
+        transition.updateFrame(node: self.titleNode, frame: CGRect(origin: CGPoint(), size: CGSize()))
+        let rawSubtitleFrame = subtitleFrame
+        self.subtitleNodeRawContainer.frame = rawSubtitleFrame
+        let rawUsernameFrame = usernameFrame
+        self.usernameNodeRawContainer.frame = rawUsernameFrame
+        if self.isAvatarExpanded {
+            transition.updateFrameAdditive(node: self.titleNodeContainer, frame: CGRect(origin: rawTitleFrame.center, size: CGSize()).offsetBy(dx: 0.0, dy: titleOffset + apparentTitleLockOffset))
+            transition.updateFrameAdditive(node: self.subtitleNodeContainer, frame: CGRect(origin: rawSubtitleFrame.center, size: CGSize()).offsetBy(dx: 0.0, dy: titleOffset))
+            transition.updateFrameAdditive(node: self.usernameNodeContainer, frame: CGRect(origin: rawUsernameFrame.center, size: CGSize()).offsetBy(dx: 0.0, dy: titleOffset))
+        } else {
+            transition.updateFrameAdditiveToCenter(node: self.titleNodeContainer, frame: CGRect(origin: rawTitleFrame.center, size: CGSize()).offsetBy(dx: 0.0, dy: titleOffset + apparentTitleLockOffset))
+            
+            var subtitleCenter = rawSubtitleFrame.center
+            subtitleCenter.x = rawTitleFrame.center.x + (subtitleCenter.x - rawTitleFrame.center.x) * subtitleScale
+            subtitleCenter.y += subtitleOffset
+            transition.updateFrameAdditiveToCenter(node: self.subtitleNodeContainer, frame: CGRect(origin: subtitleCenter, size: CGSize()).offsetBy(dx: 0.0, dy: titleOffset))
+            
+            var usernameCenter = rawUsernameFrame.center
+            usernameCenter.x = rawTitleFrame.center.x + (usernameCenter.x - rawTitleFrame.center.x) * subtitleScale
+            transition.updateFrameAdditiveToCenter(node: self.usernameNodeContainer, frame: CGRect(origin: usernameCenter, size: CGSize()).offsetBy(dx: 0.0, dy: titleOffset))
+        }
+        transition.updatePosition(node: self.subtitleNode, position: CGPoint(x: 0.0, y: subtitleOffset))
+        transition.updateFrame(node: self.panelSubtitleNode, frame: CGRect(origin: CGPoint(x: 0.0, y: panelSubtitleOffset - 1.0), size: CGSize()))
+        transition.updateFrame(node: self.usernameNode, frame: CGRect(origin: CGPoint(), size: CGSize()))
+        transition.updateSublayerTransformScaleAdditive(node: self.titleNodeContainer, scale: titleScale)
+        transition.updateSublayerTransformScaleAdditive(node: self.subtitleNodeContainer, scale: subtitleScale)
+        transition.updateSublayerTransformScaleAdditive(node: self.usernameNodeContainer, scale: subtitleScale)
+        
+        if let subtitleBadgeView = self.subtitleBadgeView, let subtitleBadgeSize {
+            let subtitleBadgeFrame = CGRect(origin: CGPoint(x: (subtitleSize.width + 8.0) * 0.5, y: floor((-subtitleBadgeSize.height) * 0.5)), size: subtitleBadgeSize)
+            transition.updateFrameAdditive(view: subtitleBadgeView, frame: subtitleBadgeFrame)
+            transition.updateAlpha(layer: subtitleBadgeView.layer, alpha: subtitleBadgeFraction)
+        }
+        
+        if let subtitleRatingView = self.subtitleRating?.view, let subtitleRatingSize {
+            let subtitleBadgeFrame = CGRect(origin: CGPoint(x: (-subtitleSize.width) * 0.5 - subtitleRatingInset, y: floor((-subtitleRatingSize.height) * 0.5)), size: subtitleRatingSize)
+            
+            if subtitleRatingView.frame.isEmpty {
+                subtitleRatingView.frame = subtitleBadgeFrame
+                subtitleRatingView.alpha = subtitleAlpha
             } else {
-                titleScale = (1.0 - titleCollapseFraction) * 1.0 + titleCollapseFraction * titleMinScale
-                subtitleScale = (1.0 - titleCollapseFraction) * 1.0 + titleCollapseFraction * subtitleMinScale
-                subtitleOffset = titleCollapseFraction * -1.0
-                subtitleBadgeFraction = (1.0 - titleCollapseFraction)
-            }
-            
-            let rawTitleFrame = titleFrame.offsetBy(dx: self.isAvatarExpanded ? titleExpandedHorizontalOffset : titleHorizontalOffset * titleScale, dy: 0.0)
-            self.titleNodeRawContainer.frame = rawTitleFrame
-            transition.updateFrame(node: self.titleNode, frame: CGRect(origin: CGPoint(), size: CGSize()))
-            let rawSubtitleFrame = subtitleFrame
-            self.subtitleNodeRawContainer.frame = rawSubtitleFrame
-            let rawUsernameFrame = usernameFrame
-            self.usernameNodeRawContainer.frame = rawUsernameFrame
-            if self.isAvatarExpanded {
-                transition.updateFrameAdditive(node: self.titleNodeContainer, frame: CGRect(origin: rawTitleFrame.center, size: CGSize()).offsetBy(dx: 0.0, dy: titleOffset + apparentTitleLockOffset))
-                transition.updateFrameAdditive(node: self.subtitleNodeContainer, frame: CGRect(origin: rawSubtitleFrame.center, size: CGSize()).offsetBy(dx: 0.0, dy: titleOffset))
-                transition.updateFrameAdditive(node: self.usernameNodeContainer, frame: CGRect(origin: rawUsernameFrame.center, size: CGSize()).offsetBy(dx: 0.0, dy: titleOffset))
-            } else {
-                transition.updateFrameAdditiveToCenter(node: self.titleNodeContainer, frame: CGRect(origin: rawTitleFrame.center, size: CGSize()).offsetBy(dx: 0.0, dy: titleOffset + apparentTitleLockOffset))
-                
-                var subtitleCenter = rawSubtitleFrame.center
-                subtitleCenter.x = rawTitleFrame.center.x + (subtitleCenter.x - rawTitleFrame.center.x) * subtitleScale
-                subtitleCenter.y += subtitleOffset
-                transition.updateFrameAdditiveToCenter(node: self.subtitleNodeContainer, frame: CGRect(origin: subtitleCenter, size: CGSize()).offsetBy(dx: 0.0, dy: titleOffset))
-                
-                var usernameCenter = rawUsernameFrame.center
-                usernameCenter.x = rawTitleFrame.center.x + (usernameCenter.x - rawTitleFrame.center.x) * subtitleScale
-                transition.updateFrameAdditiveToCenter(node: self.usernameNodeContainer, frame: CGRect(origin: usernameCenter, size: CGSize()).offsetBy(dx: 0.0, dy: titleOffset))
-            }
-            transition.updatePosition(node: self.subtitleNode, position: CGPoint(x: 0.0, y: subtitleOffset))
-            transition.updateFrame(node: self.panelSubtitleNode, frame: CGRect(origin: CGPoint(x: 0.0, y: panelSubtitleOffset - 1.0), size: CGSize()))
-            transition.updateFrame(node: self.usernameNode, frame: CGRect(origin: CGPoint(), size: CGSize()))
-            transition.updateSublayerTransformScaleAdditive(node: self.titleNodeContainer, scale: titleScale)
-            transition.updateSublayerTransformScaleAdditive(node: self.subtitleNodeContainer, scale: subtitleScale)
-            transition.updateSublayerTransformScaleAdditive(node: self.usernameNodeContainer, scale: subtitleScale)
-            
-            if let subtitleBadgeView = self.subtitleBadgeView, let subtitleBadgeSize {
-                let subtitleBadgeFrame = CGRect(origin: CGPoint(x: (subtitleSize.width + 8.0) * 0.5, y: floor((-subtitleBadgeSize.height) * 0.5)), size: subtitleBadgeSize)
-                transition.updateFrameAdditive(view: subtitleBadgeView, frame: subtitleBadgeFrame)
-                transition.updateAlpha(layer: subtitleBadgeView.layer, alpha: subtitleBadgeFraction)
-            }
-            
-            if let subtitleRatingView = self.subtitleRating?.view, let subtitleRatingSize {
-                let subtitleBadgeFrame = CGRect(origin: CGPoint(x: (-subtitleSize.width) * 0.5 - subtitleRatingInset, y: floor((-subtitleRatingSize.height) * 0.5)), size: subtitleRatingSize)
-                
-                if subtitleRatingView.frame.isEmpty {
-                    subtitleRatingView.frame = subtitleBadgeFrame
-                    subtitleRatingView.alpha = subtitleAlpha
-                } else {
-                    transition.updateFrameAdditive(view: subtitleRatingView, frame: subtitleBadgeFrame)
-                    transition.updateAlpha(layer: subtitleRatingView.layer, alpha: subtitleAlpha)
-                }
+                transition.updateFrameAdditive(view: subtitleRatingView, frame: subtitleBadgeFrame)
+                transition.updateAlpha(layer: subtitleRatingView.layer, alpha: subtitleAlpha)
             }
         }
         
@@ -2790,7 +2549,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
         if self.isAvatarExpanded {
             resolvedRegularHeight = expandedAvatarListSize.height
         } else {
-            resolvedRegularHeight = panelWithAvatarHeight + navigationHeight + bottomInset + ((self.isSettings || self.isMyProfile) ? 28.0 : 0.0)
+            resolvedRegularHeight = panelWithAvatarHeight + navigationHeight + bottomInset + (ayuMaxPlain ? 12.0 : ((self.isSettings || self.isMyProfile) ? 28.0 : 0.0))
         }
         
         let backgroundFrame: CGRect
@@ -2806,24 +2565,6 @@ final class PeerInfoHeaderNode: ASDisplayNode {
         }
         
         transition.updateFrame(node: self.regularContentNode, frame: CGRect(origin: CGPoint(), size: CGSize(width: width, height: resolvedHeight)))
-        
-        if let legacyBackgroundNode = self.legacyBackgroundNode, let legacySeparatorNode = self.legacySeparatorNode {
-            let legacySeparatorFrame: CGRect
-            if state.isEditing {
-                legacySeparatorFrame = CGRect(origin: CGPoint(x: 0.0, y: max(navigationHeight, resolvedHeight - contentOffset)), size: CGSize(width: width, height: UIScreenPixel))
-            } else {
-                legacySeparatorFrame = CGRect(origin: CGPoint(x: 0.0, y: apparentHeight), size: CGSize(width: width, height: UIScreenPixel))
-            }
-            if additive {
-                transition.updateFrameAdditive(node: legacyBackgroundNode, frame: backgroundFrame)
-                legacyBackgroundNode.update(size: legacyBackgroundNode.bounds.size, transition: transition)
-                transition.updateFrameAdditive(node: legacySeparatorNode, frame: legacySeparatorFrame)
-            } else {
-                transition.updateFrame(node: legacyBackgroundNode, frame: backgroundFrame)
-                legacyBackgroundNode.update(size: legacyBackgroundNode.bounds.size, transition: transition)
-                transition.updateFrame(node: legacySeparatorNode, frame: legacySeparatorFrame)
-            }
-        }
         
         transition.updateFrameAdditive(node: self.buttonsContainerNode, frame: CGRect(origin: CGPoint(x: 0.0, y: apparentBackgroundHeight - backgroundHeight), size: CGSize(width: width, height: 1000.0)))
         
@@ -2879,94 +2620,8 @@ final class PeerInfoHeaderNode: ASDisplayNode {
         }
         
         let ayuBannerContentFrame = CGRect(origin: CGPoint(x: 0.0, y: bannerFrame.height - backgroundCoverSize.height), size: CGSize(width: bannerFrame.width, height: backgroundCoverSize.height))
-        let ayuListMode = ayuStyle?.list ?? .none
-        let ayuExtends = ayuListMode == .extend && ayuBackgroundMedia != nil
-        var ayuBackdropMedia: AyuGramProfileLocalMedia?
-        if ayuExtends {
-            ayuBackdropMedia = ayuBackgroundMedia
-        } else if ayuListMode == .media, let peer, ayuGramProfileExtrasSupported(peer.id) {
-            ayuBackdropMedia = AyuGramProfileRelay.shared.localListMedia(rawId: ayuGramRawPeerId(peer.id))
-        }
         let ayuMediaActive = !self.isAvatarExpanded && !state.isEditing
-        if let ayuBackdropMedia {
-            self.ayuBackdropView.isHidden = false
-            let bounds = self.ayuBackdropView.bounds
-            let backdropMedia: AyuGramProfileMediaView
-            if let current = self.ayuBackdropMediaView {
-                backdropMedia = current
-            } else {
-                backdropMedia = AyuGramProfileMediaView(frame: bounds)
-                backdropMedia.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-                self.ayuBackdropView.insertSubview(backdropMedia, at: 0)
-                self.ayuBackdropMediaView = backdropMedia
-            }
-            let blurView: UIVisualEffectView
-            if let current = self.ayuBackdropBlurView {
-                blurView = current
-            } else {
-                blurView = UIVisualEffectView(effect: UIBlurEffect(style: .dark))
-                blurView.frame = bounds
-                blurView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-                self.ayuBackdropView.addSubview(blurView)
-                self.ayuBackdropBlurView = blurView
-            }
-            let dimView: UIView
-            if let current = self.ayuBackdropDimView {
-                dimView = current
-            } else {
-                dimView = UIView(frame: bounds)
-                dimView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-                dimView.backgroundColor = .black
-                self.ayuBackdropView.addSubview(dimView)
-                self.ayuBackdropDimView = dimView
-            }
-            self.ayuBackdropUsesMain = ayuExtends
-            if ayuExtends {
-                backdropMedia.audioAvailabilityChanged = { [weak self] _ in
-                    self?.requestUpdateLayout?(false)
-                }
-            } else {
-                backdropMedia.audioAvailabilityChanged = nil
-            }
-            backdropMedia.setMedia(url: ayuBackdropMedia.url, isVideo: ayuBackdropMedia.isVideo)
-            backdropMedia.isMuted = ayuExtends ? self.ayuSoundMuted : true
-            backdropMedia.brightness = ayuExtends ? CGFloat(ayuEntry?.brightness ?? 0.0) : 0.0
-            backdropMedia.isActive = ayuMediaActive
-            let blur = CGFloat(ayuStyle?.blur ?? 0.0)
-            blurView.alpha = blur
-            blurView.isHidden = blur <= 0.01
-            let dimBase: CGFloat = presentationData.theme.overallDarkAppearance ? 0.18 : 0.08
-            let dimScroll: CGFloat = max(0.0, min(1.0, (contentOffset - 40.0) / 260.0)) * 0.22
-            dimView.alpha = dimBase + dimScroll
-        } else {
-            self.ayuBackdropView.isHidden = true
-            if let backdropMedia = self.ayuBackdropMediaView {
-                self.ayuBackdropMediaView = nil
-                backdropMedia.isActive = false
-                backdropMedia.removeFromSuperview()
-            }
-            self.ayuBackdropBlurView?.removeFromSuperview()
-            self.ayuBackdropBlurView = nil
-            self.ayuBackdropDimView?.removeFromSuperview()
-            self.ayuBackdropDimView = nil
-            self.ayuBackdropUsesMain = false
-        }
-        if self.ayuBackdropActive {
-            let opacity = CGFloat(ayuStyle?.opacity ?? 0.55)
-            if let plate = ayuStyle?.plate {
-                self.ayuPlateColor = UIColor(rgb: plate).withAlphaComponent(opacity)
-            } else {
-                self.ayuPlateColor = presentationData.theme.list.itemBlocksBackgroundColor.withAlphaComponent(opacity)
-            }
-        } else if let plate = ayuStyle?.plate {
-            self.ayuPlateColor = presentationData.theme.list.itemBlocksBackgroundColor.mixedWith(UIColor(rgb: plate), alpha: max(0.15, CGFloat(ayuStyle?.opacity ?? 0.55)))
-        } else {
-            self.ayuPlateColor = nil
-        }
-        if let backgroundCoverView = self.backgroundCover.view {
-            backgroundCoverView.alpha = ayuExtends ? 0.0 : 1.0
-        }
-        if let ayuBackgroundMedia, !ayuExtends {
+        if let ayuBackgroundMedia {
             let mediaView: AyuGramProfileMediaView
             if let current = self.ayuMediaView {
                 mediaView = current
@@ -2991,7 +2646,6 @@ final class PeerInfoHeaderNode: ASDisplayNode {
             } else {
                 transition.updateFrame(view: mediaView, frame: ayuBannerContentFrame)
             }
-            mediaView.brightness = CGFloat(ayuEntry?.brightness ?? 0.0)
             mediaView.isActive = ayuMediaActive
         } else if let mediaView = self.ayuMediaView {
             self.ayuMediaView = nil
@@ -3001,9 +2655,8 @@ final class PeerInfoHeaderNode: ASDisplayNode {
             })
         }
         
-        let ayuAudioView = ayuExtends ? self.ayuBackdropMediaView : self.ayuMediaView
-        let ayuSoundAvailable = ayuBackgroundMedia?.isVideo == true && (ayuAudioView?.hasAudio ?? false) && !self.isAvatarExpanded && !state.isEditing
-        let ayuSoundVisible = ayuSoundAvailable && (backgroundBannerAlpha > 0.0 || ayuExtends)
+        let ayuSoundAvailable = ayuBackgroundMedia?.isVideo == true && (self.ayuMediaView?.hasAudio ?? false) && !self.isAvatarExpanded && !state.isEditing
+        let ayuSoundVisible = ayuSoundAvailable && backgroundBannerAlpha > 0.0
         let ayuSoundAlpha: CGFloat = ayuSoundVisible ? max(0.0, min(1.0, 1.0 - max(0.0, contentOffset) / 60.0)) : 0.0
         if ayuSoundAlpha > 0.0 || self.ayuSoundButton != nil {
             let button: UIButton
@@ -3042,90 +2695,15 @@ final class PeerInfoHeaderNode: ASDisplayNode {
                 background.frame = CGRect(x: 0.0, y: 0.0, width: 40.0, height: 40.0)
             }
             button.isUserInteractionEnabled = ayuSoundAlpha > 0.5
-            button.tintColor = ayuStyle?.accent.map { UIColor(rgb: $0) } ?? .white
-            if let background = button.viewWithTag(0x415955) {
-                background.backgroundColor = ayuStyle?.plate.map { UIColor(rgb: $0).withAlphaComponent(CGFloat(ayuStyle?.opacity ?? 0.55) * 0.6) } ?? .clear
-            }
             ContainedViewLayoutTransition.animated(duration: 0.2, curve: .easeInOut).updateAlpha(layer: button.layer, alpha: ayuSoundAlpha)
             if !ayuSoundAvailable {
                 if !self.ayuSoundMuted {
                     self.ayuSoundMuted = true
                     self.ayuMediaView?.isMuted = true
-                    self.ayuBackdropMediaView?.isMuted = true
                 }
             }
         }
 
-        var ayuBubbleItems: [AyuGramProfileBubblesView.Item] = []
-        var ayuPinnedFakeGifts: [ProfileGiftsContext.State.StarGift] = []
-        if let peer, ayuGramProfileExtrasSupported(peer.id), !isMediaOnly {
-            var statusGiftId: Int64?
-            if case let .starGift(id, _, _, _, _, _, _, _, _) = peer.emojiStatus?.content {
-                statusGiftId = id
-            }
-            var realSlugs = Set<String>()
-            var realItems: [AyuGramProfileBubblesView.Item] = []
-            for gift in (ayuHidesRealGifts ? [] : self.ayuRealPinnedGifts) {
-                guard case let .unique(uniqueGift) = gift.gift else {
-                    continue
-                }
-                let slug = uniqueGift.slug.lowercased()
-                if realSlugs.contains(slug) {
-                    continue
-                }
-                realSlugs.insert(slug)
-                if uniqueGift.id == statusGiftId {
-                    continue
-                }
-                realItems.append(AyuGramProfileBubblesView.Item(id: "real:" + slug, gift: gift, isFake: false))
-            }
-            var pinnedFakeItems: [AyuGramProfileBubblesView.Item] = []
-            var otherFakeItems: [AyuGramProfileBubblesView.Item] = []
-            var fakeSlugs = Set<String>()
-            for fake in self.ayuFakeItems {
-                guard let starGift = fake.starGift, case let .unique(uniqueGift) = starGift.gift else {
-                    continue
-                }
-                let slug = uniqueGift.slug.lowercased()
-                if realSlugs.contains(slug) || fakeSlugs.contains(slug) {
-                    continue
-                }
-                fakeSlugs.insert(slug)
-                let item = AyuGramProfileBubblesView.Item(id: "fake:" + slug, gift: starGift, isFake: true)
-                if fake.nft.pinned {
-                    pinnedFakeItems.append(item)
-                    ayuPinnedFakeGifts.append(starGift)
-                } else {
-                    otherFakeItems.append(item)
-                }
-            }
-            ayuBubbleItems = pinnedFakeItems + realItems + otherFakeItems
-        }
-        let ayuBubblesActive = !ayuBubbleItems.isEmpty && ayuGramProfileBubblesVisible(entry: ayuEntry) && !self.isSettings && !state.isEditing && !isSearching && self.customNavigationContentNode == nil
-        
-        self.ayuMediaView?.dimAlpha = ayuBubblesActive ? 0.22 : 0.0
-        
-        if ayuBubblesActive && ayuBackgroundMedia == nil {
-            let haloView: AyuGramProfileBubblesHaloView
-            if let current = self.ayuBubblesHaloView {
-                haloView = current
-            } else {
-                haloView = AyuGramProfileBubblesHaloView(frame: ayuBannerContentFrame)
-                self.ayuBubblesHaloView = haloView
-                if let backgroundCoverView = self.backgroundCover.view, backgroundCoverView.superview === self.backgroundBannerView {
-                    self.backgroundBannerView.insertSubview(haloView, aboveSubview: backgroundCoverView)
-                } else {
-                    self.backgroundBannerView.addSubview(haloView)
-                }
-            }
-            haloView.frame = ayuBannerContentFrame
-            haloView.update(size: ayuBannerContentFrame.size, center: CGPoint(x: apparentAvatarFrame.center.x + bannerInset, y: apparentAvatarFrame.center.y + bannerInset), radius: width * 0.62, isDark: presentationData.theme.overallDarkAppearance, dimsBackground: hasCoverColor)
-            haloView.alpha = max(0.0, min(1.0, 1.0 - titleCollapseFraction * 1.5))
-        } else if let haloView = self.ayuBubblesHaloView {
-            self.ayuBubblesHaloView = nil
-            haloView.removeFromSuperview()
-        }
-        
         if let profileGiftsContext, let peer {
             let giftsCoverSize = self.giftsCover.update(
                 transition: ComponentTransition(transition),
@@ -3145,17 +2723,11 @@ final class PeerInfoHeaderNode: ASDisplayNode {
                     titleCenterX: hasStrip ? titleFrame.midX : nil,
                     sideInsets: sideInsets,
                     bottomHeight: !buttonKeys.isEmpty ? 81.0 : 30.0,
-                    extraGifts: ayuPinnedFakeGifts,
-                    hidesRealGifts: ayuHidesRealGifts,
                     action: { [weak self] gift in
-                        guard let self, case let .unique(uniqueGift) = gift.gift else {
+                        guard let self, case let .unique(gift) = gift.gift else {
                             return
                         }
-                        if gift.reference == nil && (self.ayuFakeSlugs.contains(uniqueGift.slug.lowercased()) || self.ayuFakeGiftIds.contains(uniqueGift.id)) {
-                            self.ayuOpenFakeGift?(uniqueGift)
-                            return
-                        }
-                        self.openUniqueGift?(self.view, uniqueGift.slug)
+                        self.openUniqueGift?(self.view, gift.slug)
                     }
                 )),
                 environment: {},
@@ -3170,7 +2742,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
                 } else {
                     transition.updateFrame(view: giftsCoverView, frame: CGRect(origin: CGPoint(x: 0.0, y: 0.0), size: giftsCoverSize))
                 }
-                navigationTransition.updateAlpha(layer: giftsCoverView.layer, alpha: ayuBubblesActive ? 0.0 : backgroundBannerAlpha)
+                navigationTransition.updateAlpha(layer: giftsCoverView.layer, alpha: ayuMaxPlain ? 0.0 : backgroundBannerAlpha)
                 if backgroundCoverAnimateIn {
                     if !self.isAvatarExpanded {
                         giftsCoverView.willAnimateIn()
@@ -3180,68 +2752,6 @@ final class PeerInfoHeaderNode: ASDisplayNode {
                     }
                 }
             }
-        }
-        
-        if ayuBubblesActive {
-            let bubblesView: AyuGramProfileBubblesView
-            if let current = self.ayuBubblesView {
-                bubblesView = current
-            } else {
-                bubblesView = AyuGramProfileBubblesView(context: self.context)
-                bubblesView.action = { [weak self] item in
-                    guard let self, case let .unique(uniqueGift) = item.gift.gift else {
-                        return
-                    }
-                    if item.isFake {
-                        self.ayuOpenFakeGift?(uniqueGift)
-                    } else {
-                        self.openUniqueGift?(self.view, uniqueGift.slug)
-                    }
-                }
-                bubblesView.alpha = 0.0
-                bubblesView.backView.alpha = 0.0
-                self.ayuBubblesView = bubblesView
-                self.view.insertSubview(bubblesView.backView, belowSubview: self.regularContentNode.view)
-                self.view.insertSubview(bubblesView, aboveSubview: self.regularContentNode.view)
-            }
-            let bubbleAvatarDiameter = max(1.0, avatarSize * avatarScale)
-            let bubbleAvatarCenter = apparentAvatarFrame.center
-            let bubbleStoryCount = self.avatarListNode.avatarContainerNode.avatarNode.storyStats?.totalCount ?? 0
-            let bubblesFrame = CGRect(origin: CGPoint(), size: CGSize(width: width, height: max(1.0, apparentBackgroundHeight)))
-            if bubblesView.frame != bubblesFrame {
-                bubblesView.frame = bubblesFrame
-            }
-            if bubblesView.backView.frame != bubblesFrame {
-                bubblesView.backView.frame = bubblesFrame
-            }
-            bubblesView.fakeLabel = i18n("Ayu.FakeNft.Title", presentationData.strings.baseLanguageCode)
-            if let profileColor = peer?.effectiveProfileColor {
-                bubblesView.accentColor = self.context.peerNameColors.getProfile(profileColor, dark: presentationData.theme.overallDarkAppearance).main
-            } else {
-                bubblesView.accentColor = presentationData.theme.list.itemAccentColor
-            }
-            bubblesView.update(items: ayuBubbleItems, layout: AyuGramProfileBubblesView.Layout(
-                size: bubblesFrame.size,
-                avatarCenter: bubbleAvatarCenter,
-                avatarDiameter: bubbleAvatarDiameter,
-                collapseFraction: max(0.0, min(1.0, titleCollapseFraction)),
-                isDark: presentationData.theme.overallDarkAppearance || hasCoverColor,
-                showsAvatarRim: bubbleStoryCount == 0 && !self.isAvatarExpanded
-            ))
-            let bubblesAlpha: CGFloat = self.isAvatarExpanded ? 0.0 : backgroundBannerAlpha
-            navigationTransition.updateAlpha(layer: bubblesView.layer, alpha: bubblesAlpha)
-            navigationTransition.updateAlpha(layer: bubblesView.backView.layer, alpha: bubblesAlpha)
-            bubblesView.isActive = bubblesAlpha > 0.0
-        } else if let bubblesView = self.ayuBubblesView {
-            self.ayuBubblesView = nil
-            bubblesView.isActive = false
-            let backView = bubblesView.backView
-            ContainedViewLayoutTransition.animated(duration: 0.2, curve: .easeInOut).updateAlpha(layer: backView.layer, alpha: 0.0, completion: { [weak backView] _ in
-                backView?.removeFromSuperview()
-            })
-            ContainedViewLayoutTransition.animated(duration: 0.2, curve: .easeInOut).updateAlpha(layer: bubblesView.layer, alpha: 0.0, completion: { [weak bubblesView] _ in
-                bubblesView?.removeFromSuperview()
-            })
         }
         
         let edgeEffectHeight: CGFloat = 60.0
@@ -3587,17 +3097,11 @@ final class PeerInfoHeaderNode: ASDisplayNode {
     @objc private func ayuSoundPressed() {
         self.ayuSoundMuted = !self.ayuSoundMuted
         self.ayuMediaView?.isMuted = self.ayuSoundMuted
-        if self.ayuBackdropUsesMain {
-            self.ayuBackdropMediaView?.isMuted = self.ayuSoundMuted
-        }
         UISelectionFeedbackGenerator().selectionChanged()
         self.requestUpdateLayout?(false)
     }
 
     override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
-        if let button = self.ayuSoundButton, button.isUserInteractionEnabled, button.alpha > 0.5, !button.isHidden, button.frame.insetBy(dx: -6.0, dy: -6.0).contains(point) {
-            return button
-        }
         guard let result = super.hitTest(point, with: event) else {
             return nil
         }
@@ -3621,12 +3125,6 @@ final class PeerInfoHeaderNode: ASDisplayNode {
             return self.avatarListNode.listContainerNode.setByYouNode.view
         }
         
-        if !(self.state?.isEditing ?? false), self.ayuBadgeKind != nil {
-            let badge = self.isAvatarExpanded ? self.ayuExpandedOwnerBadge : self.ayuOwnerBadge
-            if !badge.isHidden, badge.convert(badge.bounds, to: self.view).insetBy(dx: -8.0, dy: -8.0).contains(point) {
-                return badge
-            }
-        }
         if !(self.state?.isEditing ?? false) {
             switch self.currentCredibilityIcon {
             case .premium:
@@ -3690,66 +3188,11 @@ final class PeerInfoHeaderNode: ASDisplayNode {
             return result
         }
         
-        if result == self.view || result == self.regularContentNode.view, let bubblesView = self.ayuBubblesView, bubblesView.superview != nil, bubblesView.backBubbleContains(self.view.convert(point, to: bubblesView)) {
-            return bubblesView
-        }
-        
         if result == self.view || result == self.regularContentNode.view || result == self.editingContentNode.view {
             return nil
         }
         
         return result
-    }
-    
-    func ayuSpinBandContains(_ point: CGPoint) -> Bool {
-        guard let bubblesView = self.ayuBubblesView, bubblesView.superview != nil, !self.isAvatarExpanded, !self.isSearching, !(self.state?.isEditing ?? false), self.customNavigationContentNode == nil else {
-            return false
-        }
-        return bubblesView.spinBandContains(self.view.convert(point, to: bubblesView))
-    }
-    
-    func ayuInstallSpinGesture(on hostView: UIView) {
-        if self.ayuSpinRecognizer != nil {
-            return
-        }
-        let recognizer = AyuGramOrbitPanGestureRecognizer(bandTest: { [weak self, weak hostView] point in
-            guard let self, let hostView else {
-                return false
-            }
-            return self.ayuSpinBandContains(hostView.convert(point, to: self.view))
-        }, isBlocked: { [weak self] in
-            guard let self, let bubblesView = self.ayuBubblesView else {
-                return true
-            }
-            return bubblesView.isInteracting
-        }, updated: { [weak self] recognizer in
-            self?.ayuHandleSpin(recognizer)
-        })
-        hostView.addGestureRecognizer(recognizer)
-        self.ayuSpinRecognizer = recognizer
-    }
-    
-    private func ayuHandleSpin(_ recognizer: AyuGramOrbitPanGestureRecognizer) {
-        guard let bubblesView = self.ayuBubblesView else {
-            return
-        }
-        switch recognizer.state {
-        case .began:
-            bubblesView.spinBegan()
-            let translation = recognizer.translation(in: recognizer.view)
-            recognizer.setTranslation(CGPoint(), in: recognizer.view)
-            bubblesView.spinChanged(translationX: translation.x)
-        case .changed:
-            let translation = recognizer.translation(in: recognizer.view)
-            recognizer.setTranslation(CGPoint(), in: recognizer.view)
-            bubblesView.spinChanged(translationX: translation.x)
-        case .ended:
-            bubblesView.spinEnded(velocityX: recognizer.velocity(in: recognizer.view).x)
-        case .cancelled, .failed:
-            bubblesView.spinEnded(velocityX: 0.0)
-        default:
-            break
-        }
     }
     
     func updateIsAvatarExpanded(_ isAvatarExpanded: Bool, transition: ContainedViewLayoutTransition) {

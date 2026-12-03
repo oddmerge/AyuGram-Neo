@@ -14,6 +14,7 @@ import Accelerate
 import ComponentFlow
 import AvatarStoryIndicatorComponent
 import DirectMediaImageCache
+import AvatarPlaceholderColors
 
 private let deletedIcon = UIImage(bundleImageName: "Avatar/DeletedIcon")?.precomposed()
 private let phoneIcon = generateTintedImage(image: UIImage(bundleImageName: "Avatar/PhoneIcon"), color: .white)
@@ -44,6 +45,11 @@ public enum AvatarNodeClipStyle {
     case round
     case roundedRect
     case bubble
+
+    /// What an avatar is drawn as when the caller does not say: round, unless the extra appearance plugin asks for squares.
+    public static var standard: AvatarNodeClipStyle {
+        return AyuGramLook.usesSquareAvatars ? .roundedRect : .round
+    }
 }
 
 public final class AvatarNodeParameters: NSObject {
@@ -144,47 +150,14 @@ public func calculateAvatarColors(context: AccountContext?, explicitColorIndex: 
         } else {
             colors = AvatarNode.grayscaleColors
         }
+    } else if let nameColor {
+        colors = AvatarNode.gradientColors[avatarPlaceholderGradientIndex(nameColor: nameColor, presetMainColor: context.flatMap { context in
+            return { color in
+                return context.peerNameColors.get(color).main
+            }
+        })]
     } else {
-        if let nameColor {
-            func colorIndexFromColor(color: UIColor) -> Int {
-                let hue = color.hsb.h
-                var index: Int = 0
-                if hue > 0.9 || hue < 0.02 {
-                    index = 0
-                } else if hue < 0.1 {
-                    index = 1
-                } else if hue < 0.4 {
-                    index = 3
-                } else if hue < 0.5 {
-                    index = 4
-                } else if hue < 0.6 {
-                    index = 5
-                } else if hue < 0.75 {
-                    index = 2
-                } else {
-                    index = 6
-                }
-                return index
-            }
-            
-            switch nameColor {
-            case let .preset(nameColor):
-                if let context, nameColor.rawValue > 13 {
-                    let nameColors = context.peerNameColors.get(nameColor)
-                    let index = colorIndexFromColor(color: nameColors.main)
-                    colors = AvatarNode.gradientColors[index % AvatarNode.gradientColors.count]
-                } else {
-                    colors = AvatarNode.gradientColors[Int(nameColor.rawValue) % AvatarNode.gradientColors.count]
-                }
-            case let .collectible(peerCollectibleColor):
-                let color = UIColor(rgb: peerCollectibleColor.accentColor)
-                let index = colorIndexFromColor(color: color)
-                colors = AvatarNode.gradientColors[index % AvatarNode.gradientColors.count]
-            }
-            
-        } else {
-            colors = AvatarNode.gradientColors[colorIndex % AvatarNode.gradientColors.count]
-        }
+        colors = AvatarNode.gradientColors[colorIndex % AvatarNode.gradientColors.count]
     }
     
     return colors
@@ -305,7 +278,7 @@ public func drawAvatarNodeContent(bounds: CGRect, parameters: Any?, isRasterizin
             context.clip()
         } else if case .roundedRect = parameters.clipStyle {
             context.beginPath()
-            context.addPath(UIBezierPath(roundedRect: CGRect(x: 0.0, y: 0.0, width: bounds.size.width, height: bounds.size.height), cornerRadius: floor(bounds.size.width * 0.25)).cgPath)
+            context.addPath(UIBezierPath(roundedRect: CGRect(x: 0.0, y: 0.0, width: bounds.size.width, height: bounds.size.height), cornerRadius: floor(bounds.size.width * AyuGramLook.avatarCornerFraction)).cgPath)
             context.clip()
         } else if case .bubble = parameters.clipStyle {
             context.beginPath()
@@ -487,6 +460,10 @@ public func drawAvatarNodeContent(bounds: CGRect, parameters: Any?, isRasterizin
     }
 }
 
+
+
+
+
 public enum AvatarNodeIcon: Equatable {
     case none
     case savedMessagesIcon
@@ -597,19 +574,9 @@ public final class AvatarNode: ASDisplayNode {
         context.addPath(transformedPath)
     }
     
-    public static let gradientColors: [[UIColor]] = [
-        [UIColor(rgb: 0xff516a), UIColor(rgb: 0xff885e)],
-        [UIColor(rgb: 0xffa85c), UIColor(rgb: 0xffcd6a)],
-        [UIColor(rgb: 0x665fff), UIColor(rgb: 0x82b1ff)],
-        [UIColor(rgb: 0x54cb68), UIColor(rgb: 0xa0de7e)],
-        [UIColor(rgb: 0x4acccd), UIColor(rgb: 0x00fcfd)],
-        [UIColor(rgb: 0x2a9ef1), UIColor(rgb: 0x72d5fd)],
-        [UIColor(rgb: 0xd669ed), UIColor(rgb: 0xe0a2f3)],
-    ]
+    public static let gradientColors: [[UIColor]] = avatarPlaceholderGradientColors
     
-    static let grayscaleColors: [UIColor] = [
-        UIColor(rgb: 0xb1b1b1), UIColor(rgb: 0xcdcdcd)
-    ]
+    static let grayscaleColors: [UIColor] = avatarPlaceholderGrayscaleColors
     
     static let grayscaleDarkColors: [UIColor] = [
         UIColor(white: 1.0, alpha: 0.22), UIColor(white: 1.0, alpha: 0.18)
@@ -867,7 +834,7 @@ public final class AvatarNode: ASDisplayNode {
             authorOfMessage: MessageReference? = nil,
             overrideImage: AvatarNodeImageOverride? = nil,
             emptyColor: UIColor? = nil,
-            clipStyle: AvatarNodeClipStyle = .round,
+            clipStyle: AvatarNodeClipStyle = .standard,
             synchronousLoad: Bool = false,
             displayDimensions: CGSize = CGSize(width: 60.0, height: 60.0),
             storeUnrounded: Bool = false,
@@ -996,7 +963,7 @@ public final class AvatarNode: ASDisplayNode {
             authorOfMessage: MessageReference? = nil,
             overrideImage: AvatarNodeImageOverride? = nil,
             emptyColor: UIColor? = nil,
-            clipStyle: AvatarNodeClipStyle = .round,
+            clipStyle: AvatarNodeClipStyle = .standard,
             synchronousLoad: Bool = false,
             displayDimensions: CGSize = CGSize(width: 60.0, height: 60.0),
             storeUnrounded: Bool = false
@@ -1023,7 +990,7 @@ public final class AvatarNode: ASDisplayNode {
                 self.imageNode.cornerRadius = displayDimensions.height * 0.5
             case .roundedRect:
                 self.imageNode.clipsToBounds = true
-                self.imageNode.cornerRadius = displayDimensions.height * 0.25
+                self.imageNode.cornerRadius = displayDimensions.height * AyuGramLook.avatarCornerFraction
             case .bubble:
                 break
             }
@@ -1074,7 +1041,7 @@ public final class AvatarNode: ASDisplayNode {
             authorOfMessage: MessageReference? = nil,
             overrideImage: AvatarNodeImageOverride? = nil,
             emptyColor: UIColor? = nil,
-            clipStyle: AvatarNodeClipStyle = .round,
+            clipStyle: AvatarNodeClipStyle = .standard,
             synchronousLoad: Bool = false,
             displayDimensions: CGSize = CGSize(width: 60.0, height: 60.0),
             storeUnrounded: Bool = false,
@@ -1332,7 +1299,7 @@ public final class AvatarNode: ASDisplayNode {
         authorOfMessage: MessageReference? = nil,
         overrideImage: AvatarNodeImageOverride? = nil,
         emptyColor: UIColor? = nil,
-        clipStyle: AvatarNodeClipStyle = .round,
+        clipStyle: AvatarNodeClipStyle = .standard,
         synchronousLoad: Bool = false,
         displayDimensions: CGSize = CGSize(width: 60.0, height: 60.0),
         storeUnrounded: Bool = false
@@ -1361,7 +1328,7 @@ public final class AvatarNode: ASDisplayNode {
         authorOfMessage: MessageReference? = nil,
         overrideImage: AvatarNodeImageOverride? = nil,
         emptyColor: UIColor? = nil,
-        clipStyle: AvatarNodeClipStyle = .round,
+        clipStyle: AvatarNodeClipStyle = .standard,
         synchronousLoad: Bool = false,
         displayDimensions: CGSize = CGSize(width: 60.0, height: 60.0),
         storeUnrounded: Bool = false
@@ -1388,7 +1355,7 @@ public final class AvatarNode: ASDisplayNode {
         authorOfMessage: MessageReference? = nil,
         overrideImage: AvatarNodeImageOverride? = nil,
         emptyColor: UIColor? = nil,
-        clipStyle: AvatarNodeClipStyle = .round,
+        clipStyle: AvatarNodeClipStyle = .standard,
         synchronousLoad: Bool = false,
         displayDimensions: CGSize = CGSize(width: 60.0, height: 60.0),
         storeUnrounded: Bool = false,
@@ -1592,4 +1559,3 @@ public final class AvatarNode: ASDisplayNode {
         }
     }
 }
-

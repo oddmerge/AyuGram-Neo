@@ -396,7 +396,7 @@ public final class ChatMessageItemImpl: ChatMessageItem, CustomStringConvertible
             if self.message.attributes.first(where: { $0 is QuickTranslationMessageAttribute }) as? QuickTranslationMessageAttribute != nil {
                 needsQuickTranslateButton = true
             } else {
-                let (canTranslate, _) = canTranslateText(context: self.context, text: self.message.text, showTranslate: SGSimpleSettings.shared.quickTranslateButton, showTranslateIfTopical: false, ignoredLanguages: self.associatedData.translationSettings?.ignoredLanguages)
+                let (canTranslate, _) = canTranslateText(context: self.context, text: self.message.text, showTranslate: SGSimpleSettings.shared.quickTranslateButton, showTranslateIfTopical: false, ignoredLanguages: nil)
                 needsQuickTranslateButton = canTranslate
             }
         } else {

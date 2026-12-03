@@ -80,9 +80,6 @@
 "Ayu.HistoryNoChats" = "Wähle Chats für den Verlauf. Gespeichert wird erst, wenn mindestens einer hinzugefügt ist.";
 "Ayu.HistoryEmptyInfo" = "Gelöschte und bearbeitete Nachrichten erscheinen hier.";
 "Ayu.AddAccountHelp" = "Du kannst bis zu 500 Konten mit verschiedenen Telefonnummern hinzufügen.";
-"Ayu.HeroGhostOn" = "Geistmodus ist an";
-"Ayu.HeroGhostOff" = "Geistmodus ist aus";
-"Ayu.HeroHidden" = "Verborgen: %@ von %@";
 "Ayu.GhostSubtitle" = "Online, Lesen, Tippen, Aufnehmen, Hochladen und Storys";
 "Ayu.GhostFooter" = "Der Geistmodus aktiviert alle Schalter unten und behält ihre eigenen Werte bei.";
 "Ayu.HideSection" = "Was verbergen";
@@ -92,7 +89,6 @@
 "Ayu.ReadOnSend" = "Chat beim Antworten lesen";
 "Ayu.ReadOnSendInfo" = "Eine gesendete Nachricht markiert den Chat als gelesen";
 "Ayu.QuickToggle" = "Schalter im Chats-Tab";
-"Ayu.QuickToggleInfo" = "Halte den Chats-Tab gedrückt, um den Geistmodus schnell ein- oder auszuschalten.";
 "Ayu.ContentSection" = "Inhalte";
 "Ayu.IgnoreProtection" = "Inhaltsschutz ignorieren";
 "Ayu.IgnoreProtectionInfo" = "Speichern, Kopieren und Weiterleiten aus geschützten Chats";
@@ -129,7 +125,6 @@
 /* Example: Hide "All Chats" */
 "Settings.Folders.AllChatsHidden" = "Verberge \"%@\"";
 "Settings.Folders.RememberLast" = "Letzten Ordner öffnen";
-"Settings.Folders.RememberLast.Notice" = "Swiftgram wird den zuletzt genutzten Order öffnen, wenn du den Account wechselst oder die App neustartest";
 
 "Settings.Folders.CompactNames" = "Kleinerer Abstand";
 "Settings.Folders.AllChatsTitle" = "Titel \"Alle Chats\"";
@@ -139,10 +134,10 @@
 "Settings.Folders.AllChatsTitle.none" = "Standard";
 
 
-"Settings.ChatList.Header" = "CHAT LISTE";
+"Settings.ChatList.Header" = "Chat liste";
 "Settings.CompactChatList" = "Kompakte Chat-Liste";
 
-"Settings.Profiles.Header" = "PROFILES";
+"Settings.Profiles.Header" = "Profiles";
 
 "Settings.Stories.Hide" = "Stories verbergen";
 "Settings.Stories.WarnBeforeView" = "Vor dem Ansehen fragen";
@@ -160,10 +155,10 @@
 "Settings.Photo.SendLarge" = "Sende große Fotos";
 "Settings.Photo.SendLarge.Notice" = "Seitenlimit für komprimierte Bilder auf 2560px erhöhen";
 
-"Settings.VideoNotes.Header" = "RUNDE VIDEOS";
+"Settings.VideoNotes.Header" = "Runde videos";
 "Settings.VideoNotes.StartWithRearCam" = "Starte mit umgedrehter Kamera";
 
-"Settings.CustomColors.Header" = "ACCOUNT FARBEN";
+"Settings.CustomColors.Header" = "Account farben";
 "Settings.CustomColors.Saturation" = "SÄTTIGUNG";
 /* Make sure to escape Percentage sign % */
 "Settings.CustomColors.Saturation.Notice" = "Setze Sättigung auf 0%% um Kontofarben zu deaktivieren";
@@ -197,7 +192,7 @@
 "Common.RestartRequired" = "Benötigt Neustart";
 "Common.RestartNow" = "Jetzt neustarten";
 "Common.OpenTelegram" = "Telegram öffnen";
-"Common.UseTelegramForPremium" = "Bitte beachten Sie, dass Sie die offizielle Telegram-App verwenden müssen, um Telegram Premium zu erhalten. Sobald Sie Telegram Premium erhalten haben, werden alle Funktionen in Swiftgram verfügbar.";
+"Common.UseTelegramForPremium" = "Bitte beachten Sie, dass Sie die offizielle Telegram-App verwenden müssen, um Telegram Premium zu erhalten. Sobald Sie Telegram Premium erhalten haben, werden alle Funktionen in AyuGram verfügbar.";
 
 "Message.HoldToShowOrReport" = "Halten, zum Ansehen oder melden.";
 
@@ -210,8 +205,8 @@
 "ContextMenu.SaveToCloud" = "In Cloud speichern";
 "ContextMenu.SelectFromUser" = "Vom Autor auswählen";
 
-"Settings.ContextMenu" = "KONTEXTMENÜ";
-"Settings.ContextMenu.Notice" = "Deaktivierte Einträge sind im 'Swiftgram'-Untermenü verfügbar.";
+"Settings.ContextMenu" = "Kontextmenü";
+"Settings.ContextMenu.Notice" = "Deaktivierte Einträge sind im 'AyuGram'-Untermenü verfügbar.";
 
 
 "Settings.ChatSwipeOptions" = "Chatlisten-Wisch-Optionen";
@@ -225,7 +220,7 @@
 "Settings.SendAsButton" = "\"%@\" Schaltfläche";
 "Settings.SnapDeletionEffect" = "Nachrichtenlösch-Effekte";
 
-"Settings.Stickers.Size" = "GRÖSSE";
+"Settings.Stickers.Size" = "Größe";
 "Settings.Stickers.Timestamp" = "Zeitstempel anzeigen";
 
 "Settings.RecordingButton" = "Sprachaufnahme-Button";
@@ -236,7 +231,7 @@
 /* Date when chat was created. "created: 24 May 2016" */
 "Chat.Created" = "erstellt: %@";
 
-/* Date when user joined the chat. "Joined Swiftgram Chat" */
+/* Date when user joined the chat. "Joined AyuGram Chat" */
 "Chat.JoinedDateTitle" = "Beigetreten am %@";
 /* Date when user registered in Telegram. Will be shown like "Registered\n24 May 2016" */
 "Chat.RegDate" = "Registriert";
@@ -252,7 +247,6 @@
 "Settings.hideChannelBottomButton" = "Kanalunteres Bedienfeld ausblenden";
 
 "Settings.CallConfirmation" = "Anrufbestätigung";
-"Settings.CallConfirmation.Notice" = "Swiftgram wird um Ihre Bestätigung bitten, bevor ein Anruf getätigt wird.";
 
 /* Confirmation before making a Call */
 "CallConfirmation.Audio.Title" = "Einen Anruf tätigen?";
@@ -280,7 +274,6 @@
 "Ayu.SaveMedia" = "Medien aus dem Cache speichern";
 "Ayu.BeforeEdit" = "Vor Bearbeitung";
 "Ayu.Deleted" = "Gelöscht";
-"Ayu.ServerPresence" = "Auf dem Server: %@";
 "Ayu.ServerUnavailable" = "Serverstatus nicht verfügbar";
 "Ayu.SendReadReceipt" = "Lesebestätigung senden";
 "Ayu.ViewWithoutReceipt" = "Ohne Bestätigung ansehen";
@@ -302,7 +295,6 @@
 "Ayu.SilentAlways" = "Immer";
 "Ayu.ScheduleInGhost" = "Als geplant senden";
 "Ayu.ScheduleInGhostInfo" = "Im Geistmodus werden Nachrichten in 12 Sekunden geplant gesendet, sodass du nie online erscheinst";
-"Ayu.ChatsSection" = "Chats";
 "Ayu.DisableAds" = "Gesponserte Nachrichten ausblenden";
 "Ayu.DisableLinkWarning" = "Keine Warnung bei versteckten Links";
 "Ayu.DisableGreeting" = "Kein Begrüßungssticker";

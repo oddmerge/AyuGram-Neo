@@ -383,7 +383,6 @@ public final class AyuGramCopilotView: UIView, UITextFieldDelegate {
         self.buttonBlur.isUserInteractionEnabled = false
         self.buttonBlur.clipsToBounds = true
         self.button.addSubview(self.buttonBlur)
-        self.button.addSubview(self.buttonGhost)
         self.button.layer.shadowColor = UIColor.black.cgColor
         self.button.layer.shadowOpacity = 0.18
         self.button.layer.shadowRadius = 8.0
@@ -391,6 +390,8 @@ public final class AyuGramCopilotView: UIView, UITextFieldDelegate {
         self.button.addTarget(self, action: #selector(self.expandPressed), for: .touchUpInside)
         self.button.addTarget(self, action: #selector(self.buttonDown), for: .touchDown)
         self.button.addTarget(self, action: #selector(self.buttonUp), for: [.touchUpOutside, .touchCancel, .touchUpInside])
+        // The panel no longer has a button floating over the chat. It opens from the chat avatar's menu (setExpanded).
+        self.button.isHidden = true
         self.addSubview(self.button)
 
         self.panel.isHidden = true
@@ -442,7 +443,7 @@ public final class AyuGramCopilotView: UIView, UITextFieldDelegate {
         self.sendButton.setImage(UIImage(systemName: "arrow.up.circle.fill", withConfiguration: UIImage.SymbolConfiguration(pointSize: 26.0)), for: .normal)
         self.sendButton.addTarget(self, action: #selector(self.askPressed), for: .touchUpInside)
         self.scroll.addSubview(self.sendButton)
-        self.addSubview(self.panel)
+        // The panel joins the view tree only while it is open: a ghost in a hidden panel would still be animated.
 
         self.applyTheme()
     }
@@ -505,7 +506,11 @@ public final class AyuGramCopilotView: UIView, UITextFieldDelegate {
         self.buttonSize = buttonSize
         self.maxWidth = maxWidth
         self.maxHeight = maxHeight
-        self.relayout()
+        // The chat calls this on every layout pass, keyboard animation frames included. While the panel is closed
+        // there is nothing to lay out; opening it lays everything out first.
+        if self.expanded {
+            self.relayout()
+        }
     }
 
     private func relayout() {
@@ -621,6 +626,9 @@ public final class AyuGramCopilotView: UIView, UITextFieldDelegate {
         UIImpactFeedbackGenerator(style: .light).impactOccurred()
         let scale = max(0.12, self.buttonSize / max(1.0, min(self.maxWidth, 340.0)))
         if value {
+            if self.panel.superview == nil {
+                self.addSubview(self.panel)
+            }
             self.relayout()
             self.panel.isHidden = false
             self.dim.isHidden = false
@@ -646,6 +654,7 @@ public final class AyuGramCopilotView: UIView, UITextFieldDelegate {
                     self.panel.isHidden = true
                     self.dim.isHidden = true
                     self.panel.transform = .identity
+                    self.panel.removeFromSuperview()
                 }
             })
             UIView.animate(withDuration: 0.45, delay: 0.1, usingSpringWithDamping: 0.6, initialSpringVelocity: 0.0, options: [], animations: {

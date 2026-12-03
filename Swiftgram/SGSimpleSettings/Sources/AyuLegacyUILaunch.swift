@@ -17,10 +17,6 @@ public enum AyuLegacyUILaunch {
         return AyuGramSettings.shared.extra.disableLiquidGlass
     }()
 
-    public static var isEnabledOnNextLaunch: Bool {
-        return AyuGramSettings.shared.extra.disableLiquidGlass
-    }
-
     public static func prime(countsAsUserLaunch: Bool) {
         if !isAppExtension && AyuGramSettings.shared.extra.disableLiquidGlass {
             let defaults = UserDefaults.standard

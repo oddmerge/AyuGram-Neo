@@ -15,7 +15,7 @@ import ZipArchive
 import SGSimpleSettings
 import SGStrings
 
-public let ayuGramPluginPermissions: [String] = ["messages.read", "messages.send", "messages.intercept", "account.basic", "ui.inject", "network.client", "notifications"]
+public let ayuGramPluginPermissions: [String] = ["messages.read", "messages.send", "messages.intercept", "account.basic", "ui.inject", "network.client", "notifications", "appearance", "larp", "assistant"]
 
 public struct AyuGramPluginInfo: Codable, Equatable {
     public var id: String
@@ -27,6 +27,17 @@ public struct AyuGramPluginInfo: Codable, Equatable {
     public var domains: [String]
     public var enabled: Bool
     public var installedAt: Double
+    /// `@name.ru`, `@description.de` and so on in the manifest: the text of the plugin in the app's languages.
+    public var names: [String: String]? = nil
+    public var descriptions: [String: String]? = nil
+
+    public func displayName(_ locale: String) -> String {
+        return self.names?[locale] ?? self.name
+    }
+
+    public func displayDescription(_ locale: String) -> String {
+        return self.descriptions?[locale] ?? self.description
+    }
 }
 
 public struct AyuGramPluginMenuItem: Equatable {
@@ -56,7 +67,7 @@ private let ayuGramPluginPrelude = """
   function callAsync(m, a) {
     return new Promise(function(resolve, reject) {
       var id = String(++seq);
-      pending[id] = { resolve: resolve, reject: reject };
+      pending[id] = { resolve: resolve, reject: reject, method: m };
       native.callAsync(m, JSON.stringify(a === undefined ? [] : a), id);
     });
   }
@@ -64,7 +75,7 @@ private let ayuGramPluginPrelude = """
     var p = pending[id];
     if (!p) { return; }
     delete pending[id];
-    if (err) { p.reject(new Error(err)); } else { p.resolve(json ? JSON.parse(json).value : undefined); }
+    if (err) { native.log("warn", p.method + " failed: " + err); p.reject(new Error(err)); } else { p.resolve(json ? JSON.parse(json).value : undefined); }
   };
   function match(pattern, name) {
     if (pattern === "*" || pattern === name) { return true; }
@@ -178,6 +189,11 @@ private let ayuGramPluginPrelude = """
     },
     net: { fetch: function(url, opts) { return callAsync("net.fetch", [String(url), opts || {}]); } },
     notifications: { show: function(opts) { return callAsync("notifications.show", [opts || {}]); } },
+    appearance: {
+      get: function(key) { return call("appearance.get", [String(key)]); },
+      set: function(key, value) { return call("appearance.set", [String(key), value === undefined ? null : value]); },
+      keys: function() { return call("appearance.keys", []); }
+    },
     system: {
       clipboardGet: function() { return call("system.clipboardGet", []); },
       clipboardSet: function(text) { return call("system.clipboardSet", [String(text)]); },
@@ -228,13 +244,39 @@ private func ayuGramPluginPeerId(_ value: Any?) -> EnginePeer.Id? {
     return nil
 }
 
+/// Carries a plugin's answer to whoever asked. Whichever comes first, the answer or the deadline, is delivered and
+/// the other one is dropped.
+private final class AyuGramPluginAnswer {
+    private let lock = NSLock()
+    private var completion: (([String: Any]?) -> Void)?
+
+    init(_ completion: @escaping ([String: Any]?) -> Void) {
+        self.completion = completion
+    }
+
+    /// Returns true when this call was the one that delivered.
+    @discardableResult
+    func deliver(_ value: [String: Any]?) -> Bool {
+        self.lock.lock()
+        let completion = self.completion
+        self.completion = nil
+        self.lock.unlock()
+        guard let completion else {
+            return false
+        }
+        completion(value)
+        return true
+    }
+}
+
 final class AyuGramPluginRuntime {
     let info: AyuGramPluginInfo
     let directory: URL
     let queue: DispatchQueue
-    private let queueKey = DispatchSpecificKey<Bool>()
     private var context: JSContext?
     private var interceptNames = Set<String>()
+    private var missedDeadlines = 0
+    private static let allowedMissedDeadlines = 3
     private let interceptLock = NSLock()
     var intercepts: Set<String> {
         self.interceptLock.lock()
@@ -252,11 +294,6 @@ final class AyuGramPluginRuntime {
         self.directory = directory
         self.manager = manager
         self.queue = DispatchQueue(label: "ayugram.plugin." + info.id, qos: .userInitiated)
-        self.queue.setSpecific(key: self.queueKey, value: true)
-    }
-
-    var isCurrentQueue: Bool {
-        return DispatchQueue.getSpecific(key: self.queueKey) == true
     }
 
     func has(_ permission: String) -> Bool {
@@ -264,7 +301,10 @@ final class AyuGramPluginRuntime {
     }
 
     func start(source: String) {
-        self.queue.async {
+        self.queue.async { [weak self] in
+            guard let self else {
+                return
+            }
             self.loadStore()
             let context: JSContext = JSContext()
             context.name = self.info.name
@@ -324,25 +364,56 @@ final class AyuGramPluginRuntime {
         }
     }
 
-    func interceptSync(name: String, payload: [String: Any], timeout: Double) -> [String: Any]? {
-        guard self.intercepts.contains(name), !self.isCurrentQueue else {
-            return nil
+    /// Runs the plugin's interceptors for an event and reports what they decided. Nobody waits for the plugin: if it
+    /// does not answer within `timeout` the answer is nil, and a plugin that keeps missing the deadline is left out
+    /// of interception until it is reloaded.
+    func intercept(name: String, payload: [String: Any], timeout: Double, completion: @escaping ([String: Any]?) -> Void) {
+        guard self.intercepts.contains(name), !self.isUnresponsive else {
+            completion(nil)
+            return
         }
         let json = ayuGramPluginEncode(payload)
-        var result: String?
-        let semaphore = DispatchSemaphore(value: 0)
-        self.queue.async {
-            result = self.context?.objectForKeyedSubscript("__ayuIntercept")?.call(withArguments: [name, json])?.toString()
-            semaphore.signal()
+        let answer = AyuGramPluginAnswer(completion)
+        self.queue.async { [weak self] in
+            guard let self else {
+                answer.deliver(nil)
+                return
+            }
+            var object: [String: Any]?
+            if let text = self.context?.objectForKeyedSubscript("__ayuIntercept")?.call(withArguments: [name, json])?.toString(), let data = text.data(using: .utf8) {
+                object = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+            }
+            if answer.deliver(object) {
+                self.noteInterceptAnswered()
+            }
         }
-        if semaphore.wait(timeout: .now() + timeout) == .timedOut {
-            self.manager?.appendLog(pluginId: self.info.id, level: "warn", text: name + " took too long and was skipped")
-            return nil
+        DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: .now() + timeout) { [weak self] in
+            if answer.deliver(nil) {
+                self?.noteInterceptMissed(name)
+            }
         }
-        guard let result, let data = result.data(using: .utf8), let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
-            return nil
+    }
+
+    private var isUnresponsive: Bool {
+        self.interceptLock.lock()
+        defer {
+            self.interceptLock.unlock()
         }
-        return object
+        return self.missedDeadlines >= AyuGramPluginRuntime.allowedMissedDeadlines
+    }
+
+    private func noteInterceptAnswered() {
+        self.interceptLock.lock()
+        self.missedDeadlines = 0
+        self.interceptLock.unlock()
+    }
+
+    private func noteInterceptMissed(_ name: String) {
+        self.interceptLock.lock()
+        self.missedDeadlines += 1
+        let skipped = self.missedDeadlines >= AyuGramPluginRuntime.allowedMissedDeadlines
+        self.interceptLock.unlock()
+        self.manager?.appendLog(pluginId: self.info.id, level: "warn", text: name + (skipped ? " keeps taking too long; the plugin is skipped until it is reloaded" : " took too long and was skipped"))
     }
 
     private func resolve(_ callbackId: String, value: Any?, error: String?) {
@@ -386,6 +457,8 @@ final class AyuGramPluginRuntime {
             return "network.client"
         case "notifications.show":
             return "notifications"
+        case "appearance.get", "appearance.set", "appearance.keys":
+            return "appearance"
         default:
             return nil
         }
@@ -400,7 +473,7 @@ final class AyuGramPluginRuntime {
             return ayuGramPluginJSON(["id": self.info.id, "name": self.info.name, "version": self.info.version, "author": self.info.author, "permissions": self.info.permissions, "domains": self.info.domains])
         case "sdk.has":
             let name = args.first as? String ?? ""
-            let known = ["events", "intercept", "kv", "messages.send", "messages.getList", "menu", "ui.toast", "ui.alert", "ui.confirm", "ui.prompt", "net.fetch", "notifications", "accounts.getMe"]
+            let known = ["events", "intercept", "kv", "messages.send", "messages.getList", "menu", "ui.toast", "ui.alert", "ui.confirm", "ui.prompt", "net.fetch", "notifications", "accounts.getMe", "appearance"]
             return ayuGramPluginJSON(known.contains(where: { name == $0 || name.hasPrefix($0) }))
         case "events.subscribe":
             if let pattern = args.first as? String {
@@ -421,6 +494,21 @@ final class AyuGramPluginRuntime {
                 self.interceptLock.lock()
                 self.interceptNames.insert(name)
                 self.interceptLock.unlock()
+            }
+            return ayuGramPluginJSON(true)
+        case "appearance.keys":
+            return ayuGramPluginJSON(AyuGramAppearancePack.keys)
+        case "appearance.get":
+            return ayuGramPluginJSON(AyuGramAppearancePack.value(forKey: args.first as? String ?? ""))
+        case "appearance.set":
+            guard let key = args.first as? String, args.count > 1, AyuGramAppearancePack.keys.contains(key) else {
+                return ayuGramPluginError("unknown appearance key")
+            }
+            let value = args[1]
+            DispatchQueue.main.async {
+                if !AyuGramAppearancePack.set(key: key, value: value) {
+                    self.manager?.appendLog(pluginId: self.info.id, level: "warn", text: "appearance." + key + " did not accept the value")
+                }
             }
             return ayuGramPluginJSON(true)
         case "kv.get":
@@ -480,11 +568,9 @@ final class AyuGramPluginRuntime {
             }
             return ayuGramPluginJSON(true)
         case "system.clipboardGet":
-            var text: String?
-            DispatchQueue.main.sync {
-                text = UIPasteboard.general.string
-            }
-            return ayuGramPluginJSON(text)
+            // Read right here: the plugin queue must never wait for the main thread, which may itself be waiting for
+            // this queue. The system's paste prompt then holds up this plugin only.
+            return ayuGramPluginJSON(UIPasteboard.general.string)
         case "system.clipboardSet":
             let text = args.first as? String ?? ""
             DispatchQueue.main.async {
@@ -561,23 +647,26 @@ final class AyuGramPluginRuntime {
         case "ui.alert":
             let title = args.first as? String ?? ""
             let text = args.count > 1 ? args[1] as? String ?? "" : ""
+            let heading = self.info.name + (title.isEmpty ? "" : " · " + title)
             DispatchQueue.main.async {
-                manager.alert(title: self.info.name + (title.isEmpty ? "" : " · " + title), text: text, confirm: false, completion: { [weak self] _ in
+                manager.alert(title: heading, text: text, confirm: false, completion: { [weak self] _ in
                     self?.resolve(callbackId, value: true, error: nil)
                 })
             }
         case "ui.confirm":
             let text = args.first as? String ?? ""
+            let heading = self.info.name
             DispatchQueue.main.async {
-                manager.alert(title: self.info.name, text: text, confirm: true, completion: { [weak self] value in
+                manager.alert(title: heading, text: text, confirm: true, completion: { [weak self] value in
                     self?.resolve(callbackId, value: value, error: nil)
                 })
             }
         case "ui.prompt":
             let title = args.first as? String ?? ""
             let options = args.count > 1 ? args[1] as? [String: Any] : nil
+            let heading = self.info.name + (title.isEmpty ? "" : " · " + title)
             DispatchQueue.main.async {
-                manager.prompt(title: self.info.name + (title.isEmpty ? "" : " · " + title), value: options?["value"] as? String, placeholder: options?["placeholder"] as? String, completion: { [weak self] value in
+                manager.prompt(title: heading, value: options?["value"] as? String, placeholder: options?["placeholder"] as? String, completion: { [weak self] value in
                     self?.resolve(callbackId, value: value, error: nil)
                 })
             }
@@ -704,7 +793,19 @@ public func ayuGramParsePluginSource(_ source: String, fallbackName: String) -> 
     }
     let rawId = fields["id"] ?? name.lowercased().components(separatedBy: CharacterSet.alphanumerics.inverted).filter { !$0.isEmpty }.joined(separator: "-")
     let id = String((rawId.isEmpty ? UUID().uuidString : rawId).filter { $0.isLetter || $0.isNumber || $0 == "." || $0 == "-" || $0 == "_" }.prefix(80))
-    return AyuGramPluginInfo(id: id.isEmpty ? UUID().uuidString : id, name: String(name.prefix(60)), version: fields["version"] ?? "1.0", description: String((fields["description"] ?? "").prefix(300)), author: fields["author"] ?? "", permissions: split(fields["permissions"]).filter { ayuGramPluginPermissions.contains($0) }, domains: split(fields["domains"]).filter { $0.contains(".") }, enabled: true, installedAt: Date().timeIntervalSince1970)
+    var names: [String: String] = [:]
+    var descriptions: [String: String] = [:]
+    for (key, value) in fields {
+        if key.hasPrefix("name.") {
+            names[String(key.dropFirst(5))] = String(value.prefix(60))
+        } else if key.hasPrefix("description.") {
+            descriptions[String(key.dropFirst(12))] = String(value.prefix(300))
+        }
+    }
+    var info = AyuGramPluginInfo(id: id.isEmpty ? UUID().uuidString : id, name: String(name.prefix(60)), version: fields["version"] ?? "1.0", description: String((fields["description"] ?? "").prefix(300)), author: fields["author"] ?? "", permissions: split(fields["permissions"]).filter { ayuGramPluginPermissions.contains($0) }, domains: split(fields["domains"]).filter { $0.contains(".") }, enabled: true, installedAt: Date().timeIntervalSince1970)
+    info.names = names.isEmpty ? nil : names
+    info.descriptions = descriptions.isEmpty ? nil : descriptions
+    return info
 }
 
 public func ayuGramReadPluginPackage(at url: URL) throws -> AyuGramPluginPackage {
@@ -774,8 +875,24 @@ public final class AyuGramPluginManager {
     private let lock = NSLock()
     private var observers: [NSObjectProtocol] = []
     private let incomingDisposable = MetaDisposable()
-    private(set) var currentChat: EnginePeer.Id?
+    private var openChat: EnginePeer.Id?
     private var started = false
+
+    /// The chat on screen. Set on the main thread, read from the plugins' queues.
+    private(set) var currentChat: EnginePeer.Id? {
+        get {
+            self.lock.lock()
+            defer {
+                self.lock.unlock()
+            }
+            return self.openChat
+        }
+        set {
+            self.lock.lock()
+            self.openChat = newValue
+            self.lock.unlock()
+        }
+    }
 
     var accountPeerId: EnginePeer.Id? {
         return self.context?.account.peerId
@@ -796,8 +913,36 @@ public final class AyuGramPluginManager {
         }
     }
 
+    /// A plugin that came with the app shows the text of the file that is in the app now, in the app's languages.
+    private func refreshBuiltInInfo() {
+        var changed = false
+        for package in ayuGramBuiltInPackages() {
+            guard let index = self.plugins.firstIndex(where: { $0.id == package.info.id }) else {
+                continue
+            }
+            var info = self.plugins[index]
+            info.name = package.info.name
+            info.description = package.info.description
+            info.version = package.info.version
+            info.names = package.info.names
+            info.descriptions = package.info.descriptions
+            if info != self.plugins[index] {
+                self.plugins[index] = info
+                changed = true
+            }
+        }
+        if changed {
+            self.saveIndex()
+        }
+    }
+
     public func start(context: AccountContext) {
         self.context = context
+        self.refreshBuiltInInfo()
+        AyuGramAppearancePack.sync()
+        AyuGramLarpPack.sync()
+        AyuGramAssistantPack.sync()
+        ayuGramPresentMaxTourIfNeeded(locale: context.sharedContext.currentPresentationData.with { $0 }.strings.baseLanguageCode)
         if !self.started {
             self.started = true
             self.observers = [
@@ -824,8 +969,12 @@ public final class AyuGramPluginManager {
                     self?.broadcast(name: "app.background", payload: [:])
                 })
             ]
-            AyuGramPluginHooks.beforeSend = { [weak self] peerId, text in
-                return self?.beforeSend(peerId: peerId, text: text) ?? .keep
+            AyuGramPluginHooks.beforeSend = { [weak self] peerId, text, completion in
+                guard let self else {
+                    completion(.keep)
+                    return
+                }
+                self.beforeSend(peerId: peerId, text: text, completion: completion)
             }
             AyuGramPluginHooks.didSend = { [weak self] peerId, text in
                 self?.broadcast(name: "message.sent", payload: ["peerId": String(peerId), "text": text])
@@ -866,6 +1015,9 @@ public final class AyuGramPluginManager {
     }
 
     private func saveIndex() {
+        AyuGramAppearancePack.sync()
+        AyuGramLarpPack.sync()
+        AyuGramAssistantPack.sync()
         try? FileManager.default.createDirectory(at: AyuGramPluginManager.baseDirectory, withIntermediateDirectories: true)
         if let data = try? JSONEncoder().encode(self.plugins) {
             try? data.write(to: AyuGramPluginManager.indexURL, options: .atomic)
@@ -936,10 +1088,14 @@ public final class AyuGramPluginManager {
         self.saveIndex()
     }
 
-    func appendLog(pluginId: String, level: String, text: String) {
+    private static let logTime: DateFormatter = {
         let formatter = DateFormatter()
         formatter.dateFormat = "HH:mm:ss"
-        let line = formatter.string(from: Date()) + " " + level.uppercased() + " " + String(text.prefix(2000))
+        return formatter
+    }()
+
+    func appendLog(pluginId: String, level: String, text: String) {
+        let line = AyuGramPluginManager.logTime.string(from: Date()) + " " + level.uppercased() + " " + String(text.prefix(2000))
         self.lock.lock()
         var list = self.logs[pluginId] ?? []
         list.append(line)
@@ -970,23 +1126,35 @@ public final class AyuGramPluginManager {
         }
     }
 
-    private func beforeSend(peerId: Int64, text: String) -> AyuGramPluginSendDecision {
+    /// Passes a text through the interceptors of the plugins that registered one. They run one after another,
+    /// oldest plugin first, because each one sees the text its predecessor left. Nothing blocks the caller.
+    private func beforeSend(peerId: Int64, text: String, completion: @escaping (AyuGramPluginSendDecision) -> Void) {
         self.lock.lock()
-        let runtimes = Array(self.runtimes.values)
+        let interested = self.runtimes.values.filter { $0.has("messages.intercept") && $0.intercepts.contains("message.beforeSend") }
         self.lock.unlock()
-        var current = text
-        for runtime in runtimes where runtime.has("messages.intercept") && runtime.intercepts.contains("message.beforeSend") {
-            guard let result = runtime.interceptSync(name: "message.beforeSend", payload: ["peerId": String(peerId), "text": current], timeout: 0.8) else {
-                continue
+        let runtimes = interested.sorted { ($0.info.installedAt, $0.info.id) < ($1.info.installedAt, $1.info.id) }
+        func next(_ index: Int, _ current: String) {
+            guard index < runtimes.count else {
+                completion(current == text ? .keep : .replace(current))
+                return
             }
-            if result["cancel"] as? Bool == true {
-                return .cancel
-            }
-            if let data = result["data"] as? [String: Any], let updated = data["text"] as? String {
-                current = String(updated.prefix(4096))
+            runtimes[index].intercept(name: "message.beforeSend", payload: ["peerId": String(peerId), "text": current], timeout: 0.6) { result in
+                guard let result else {
+                    next(index + 1, current)
+                    return
+                }
+                if result["cancel"] as? Bool == true {
+                    completion(.cancel)
+                    return
+                }
+                var updatedText = current
+                if let data = result["data"] as? [String: Any], let updated = data["text"] as? String {
+                    updatedText = String(updated.prefix(4096))
+                }
+                next(index + 1, updatedText)
             }
         }
-        return current == text ? .keep : .replace(current)
+        next(0, text)
     }
 
     func setMenuItem(_ item: AyuGramPluginMenuItem) {

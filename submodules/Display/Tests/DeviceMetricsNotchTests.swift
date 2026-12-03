@@ -24,6 +24,32 @@ final class DeviceMetricsNotchTests: XCTestCase {
         }
     }
 
+    /// iPhone 18 Pro and Pro Max share a screen size with the 16 Pro family, but the island is narrower.
+    /// A badge built from the 16 Pro cutout (126 pt) spills past the real 18 Pro island.
+    func test_iPhone18Pro_islandIsNarrowerThan16Pro() throws {
+        let pro16 = DeviceMetrics(screenSize: CGSize(width: 440.0, height: 956.0), scale: 3.0, statusBarHeight: 54.0, onScreenNavigationHeight: 34.0, modelIdentifier: "iPhone17,2")
+        XCTAssertEqual(pro16, .iPhone16ProMax)
+        let island16 = try XCTUnwrap(pro16.cutoutFrame)
+        XCTAssertEqual(island16.width, CGFloat(126.0), accuracy: CGFloat(0.1))
+
+        let proMax = DeviceMetrics(screenSize: CGSize(width: 440.0, height: 956.0), scale: 3.0, statusBarHeight: 54.0, onScreenNavigationHeight: 34.0, modelIdentifier: "iPhone19,3")
+        XCTAssertEqual(proMax, .iPhone18ProMax)
+        let island = try XCTUnwrap(proMax.cutoutFrame)
+        XCTAssertEqual(island.width, CGFloat(284.0 / 3.0), accuracy: CGFloat(0.01))
+        XCTAssertEqual(island.height, CGFloat(110.0 / 3.0), accuracy: CGFloat(0.01))
+        XCTAssertEqual(island.minY, CGFloat(14.0), accuracy: CGFloat(0.01))
+        XCTAssertGreaterThan(island16.width - island.width, CGFloat(20.0))
+
+        let proMaxAlt = DeviceMetrics(screenSize: CGSize(width: 440.0, height: 956.0), scale: 3.0, statusBarHeight: 54.0, onScreenNavigationHeight: 34.0, modelIdentifier: "iPhone19,7")
+        XCTAssertEqual(proMaxAlt, .iPhone18ProMax)
+
+        let pro = DeviceMetrics(screenSize: CGSize(width: 402.0, height: 874.0), scale: 3.0, statusBarHeight: 54.0, onScreenNavigationHeight: 34.0, modelIdentifier: "iPhone19,2")
+        XCTAssertEqual(pro, .iPhone18Pro)
+        let islandPro = try XCTUnwrap(pro.cutoutFrame)
+        XCTAssertEqual(islandPro.width, CGFloat(284.0 / 3.0), accuracy: CGFloat(0.01))
+        XCTAssertEqual(islandPro.midX, CGFloat(201.0), accuracy: CGFloat(0.1))
+    }
+
     /// Every phone with a top cutout that is not a Dynamic Island has a notch.
     func test_everyCutoutThatIsNotAnIsland_isANotch() {
         for device in DeviceMetrics.allCases {

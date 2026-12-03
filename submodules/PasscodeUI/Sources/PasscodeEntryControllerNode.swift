@@ -163,7 +163,7 @@ final class PasscodeEntryControllerNode: ASDisplayNode {
         if self.arguments.displayAppLock {
             self.addSubnode(self.iconNode)
         } else {
-            self.titleNode.setAttributedText(NSAttributedString(string: self.strings.EnterPasscode_EnterPasscode.replacingOccurrences(of: "Telegram", with: "Swiftgram") /* MARK: Swiftgram */, font: titleFont, textColor: .white), animation: .none)
+            self.titleNode.setAttributedText(NSAttributedString(string: self.strings.EnterPasscode_EnterPasscode.replacingOccurrences(of: "Telegram", with: "AyuGram") /* MARK: Swiftgram */, font: titleFont, textColor: .white), animation: .none)
         }
         self.addSubnode(self.titleNode)
         self.addSubnode(self.inputFieldNode)
@@ -235,6 +235,10 @@ final class PasscodeEntryControllerNode: ASDisplayNode {
     }
     
     func updatePresentationData(_ presentationData: PresentationData) {
+        if presentationData.theme !== self.theme || presentationData.chatWallpaper != self.wallpaper {
+            // The background is cached by size only.
+            self.background = nil
+        }
         self.presentationData = presentationData
         self.theme = presentationData.theme
         self.strings = presentationData.strings
@@ -242,7 +246,7 @@ final class PasscodeEntryControllerNode: ASDisplayNode {
         
         self.deleteButtonNode.setTitle(self.strings.Common_Delete, with: buttonFont, with: .white, for: .normal)
         if !self.arguments.displayAppLock {
-            self.titleNode.setAttributedText(NSAttributedString(string: self.strings.EnterPasscode_EnterPasscode.replacingOccurrences(of: "Telegram", with: "Swiftgram") /* MARK: Swiftgram */, font: titleFont, textColor: .white), animation: .none)
+            self.titleNode.setAttributedText(NSAttributedString(string: self.strings.EnterPasscode_EnterPasscode.replacingOccurrences(of: "Telegram", with: "AyuGram") /* MARK: Swiftgram */, font: titleFont, textColor: .white), animation: .none)
         }
         self.updateSubtitle()
         if let validLayout = self.validLayout {
@@ -317,6 +321,7 @@ final class PasscodeEntryControllerNode: ASDisplayNode {
                 self.backgroundImageNode.image = backgroundImage
                 self.backgroundDimNode.isHidden = true
             } else if let customBackgroundNode = background.makeBackgroundNode() {
+                self.backgroundImageNode.image = nil
                 self.backgroundCustomNode = customBackgroundNode
                 customBackgroundNode.accessibilityElementsHidden = true
                 self.insertSubnode(customBackgroundNode, aboveSubnode: self.backgroundImageNode)
@@ -416,7 +421,7 @@ final class PasscodeEntryControllerNode: ASDisplayNode {
                 }
             }
         }
-        self.titleNode.setAttributedText(NSAttributedString(string: self.strings.EnterPasscode_EnterPasscode.replacingOccurrences(of: "Telegram", with: "Swiftgram") /* MARK: Swiftgram */, font: titleFont, textColor: .white), animation: .none)
+        self.titleNode.setAttributedText(NSAttributedString(string: self.strings.EnterPasscode_EnterPasscode.replacingOccurrences(of: "Telegram", with: "AyuGram") /* MARK: Swiftgram */, font: titleFont, textColor: .white), animation: .none)
     }
     
     func animateIn(iconFrame: CGRect, completion: @escaping () -> Void = {}) {
@@ -462,7 +467,7 @@ final class PasscodeEntryControllerNode: ASDisplayNode {
         
         let title = self.arguments.displayAppLock
             ? self.strings.Passcode_AppLockedAlert.replacingOccurrences(of: "\n", with: " ")
-            : self.strings.EnterPasscode_EnterPasscode.replacingOccurrences(of: "Telegram", with: "Swiftgram") /* MARK: Swiftgram */
+            : self.strings.EnterPasscode_EnterPasscode.replacingOccurrences(of: "Telegram", with: "AyuGram") /* MARK: Swiftgram */
         self.titleNode.setAttributedText(NSAttributedString(string: title, font: titleFont, textColor: .white), animation: self.arguments.displayAppLock ? .slideIn : .none, completion: {
             self.subtitleNode.isHidden = false
             self.inputFieldNode.isHidden = false
@@ -491,7 +496,7 @@ final class PasscodeEntryControllerNode: ASDisplayNode {
             
             if self.arguments.displayAppLock {
                 Queue.mainQueue().after(1.5, {
-                    self.titleNode.setAttributedText(NSAttributedString(string: self.strings.EnterPasscode_EnterPasscode.replacingOccurrences(of: "Telegram", with: "Swiftgram") /* MARK: Swiftgram */, font: titleFont, textColor: .white), animation: .crossFade)
+                    self.titleNode.setAttributedText(NSAttributedString(string: self.strings.EnterPasscode_EnterPasscode.replacingOccurrences(of: "Telegram", with: "AyuGram") /* MARK: Swiftgram */, font: titleFont, textColor: .white), animation: .crossFade)
                     if let validLayout = self.validLayout {
                         self.containerLayoutUpdated(validLayout, navigationBarHeight: 0.0, transition: .animated(duration: 0.5, curve: .easeInOut))
                     }

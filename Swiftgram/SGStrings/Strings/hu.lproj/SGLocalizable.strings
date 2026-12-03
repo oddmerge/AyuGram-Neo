@@ -80,9 +80,6 @@
 "Ayu.HistoryNoChats" = "Válaszd ki az előzményekhez a csevegéseket. Amíg legalább egyet nem adsz hozzá, semmi sem mentődik.";
 "Ayu.HistoryEmptyInfo" = "Itt jelennek meg a törölt és szerkesztett üzenetek.";
 "Ayu.AddAccountHelp" = "Legfeljebb 500 fiókot adhatsz hozzá különböző telefonszámokkal.";
-"Ayu.HeroGhostOn" = "Szellemmód bekapcsolva";
-"Ayu.HeroGhostOff" = "Szellemmód kikapcsolva";
-"Ayu.HeroHidden" = "Elrejtve: %@ / %@";
 "Ayu.GhostSubtitle" = "Online, olvasás, gépelés, felvétel, feltöltés és történetek";
 "Ayu.GhostFooter" = "A szellemmód bekapcsolja az összes alábbi kapcsolót, és megőrzi saját értékeiket.";
 "Ayu.HideSection" = "Mit rejtsen el";
@@ -92,7 +89,6 @@
 "Ayu.ReadOnSend" = "Csevegés olvasása válaszkor";
 "Ayu.ReadOnSendInfo" = "Az elküldött üzenet olvasottnak jelöli a csevegést";
 "Ayu.QuickToggle" = "Kapcsoló a Csevegések lapon";
-"Ayu.QuickToggleInfo" = "Tartsd lenyomva a Csevegések lapot a szellemmód gyors be- vagy kikapcsolásához.";
 "Ayu.ContentSection" = "Tartalom";
 "Ayu.IgnoreProtection" = "Tartalomvédelem figyelmen kívül hagyása";
 "Ayu.IgnoreProtectionInfo" = "Mentés, másolás és továbbítás védett csevegésekből";
@@ -114,7 +110,7 @@
 
 "Settings.ContentSettings" = "Tartalombeállítások";
 
-"Settings.Tabs.Header" = "FÜLEK";
+"Settings.Tabs.Header" = "Fülek";
 "Settings.Tabs.HideTabBar" = "Feliratcsík elrejtése";
 "Settings.Tabs.ShowContacts" = "Kapcsolatok fül megjelenítése";
 "Settings.Tabs.ShowNames" = "Feliratcsík nevek megjelenítése";
@@ -129,7 +125,6 @@
 /* Example: Hide "All Chats" */
 "Settings.Folders.AllChatsHidden" = "Elrejtése \"%@\"";
 "Settings.Folders.RememberLast" = "Utolsó mappa megnyitása";
-"Settings.Folders.RememberLast.Notice" = "A Swiftgram az utoljára használt mappát fogja megnyitni, amikor újraindítja az alkalmazást vagy fiókok között vált.";
 
 "Settings.Folders.CompactNames" = "Kisebb térköz";
 "Settings.Folders.AllChatsTitle" = "\"Minden Beszélgetés\" cím";
@@ -139,10 +134,10 @@
 "Settings.Folders.AllChatsTitle.none" = "Alapértelmezett";
 
 
-"Settings.ChatList.Header" = "BESZÉLGETÉS LISTA";
+"Settings.ChatList.Header" = "Beszélgetés lista";
 "Settings.CompactChatList" = "Kompakt Beszélgetés Lista";
 
-"Settings.Profiles.Header" = "PROFIL";
+"Settings.Profiles.Header" = "Profil";
 
 "Settings.Stories.Hide" = "Történetek elrejtése";
 "Settings.Stories.WarnBeforeView" = "Kérdezzen megtekintés előtt";
@@ -160,10 +155,10 @@
 "Settings.Photo.SendLarge" = "Nagy fényképek küldése";
 "Settings.Photo.SendLarge.Notice" = "Növelje a tömörített képek oldalméretének határát 2560px-re.";
 
-"Settings.VideoNotes.Header" = "KEREK VIDEÓK";
+"Settings.VideoNotes.Header" = "Kerek videók";
 "Settings.VideoNotes.StartWithRearCam" = "Kezdje a hátsó kamerával";
 
-"Settings.CustomColors.Header" = "FIÓK SZÍNEI";
+"Settings.CustomColors.Header" = "Fiók színei";
 "Settings.CustomColors.Saturation" = "TELÍTETTSÉG";
 /* Make sure to escape Percentage sign % */
 "Settings.CustomColors.Saturation.Notice" = "Színértéket 0%%-ra állítva az fiókszíneket letiltja.";
@@ -197,7 +192,7 @@
 "Common.RestartRequired" = "Újraindítás szükséges";
 "Common.RestartNow" = "Újraindítás most";
 "Common.OpenTelegram" = "Telegram megnyitása";
-"Common.UseTelegramForPremium" = "Kérjük vegye figyelembe, hogy a Telegram Prémiumhoz az hivatalos Telegram appot kell használnia. Amint megkapta a Telegram Prémiumot, Swiftgram összes funkciója elérhető lesz.";
+"Common.UseTelegramForPremium" = "Kérjük vegye figyelembe, hogy a Telegram Prémiumhoz az hivatalos Telegram appot kell használnia. Amint megkapta a Telegram Prémiumot, AyuGram összes funkciója elérhető lesz.";
 
 "Message.HoldToShowOrReport" = "Tartsa lenyomva a Megjelenítéshez vagy Jelentéshez.";
 
@@ -210,8 +205,8 @@
 "ContextMenu.SaveToCloud" = "Mentés a Felhőbe";
 "ContextMenu.SelectFromUser" = "Kiválasztás a Szerzőtől";
 
-"Settings.ContextMenu" = "KONTEXTUS MENÜ";
-"Settings.ContextMenu.Notice" = "A kikapcsolt bejegyzések elérhetők lesznek a 'Swiftgram' almenüjében.";
+"Settings.ContextMenu" = "Kontextus menü";
+"Settings.ContextMenu.Notice" = "A kikapcsolt bejegyzések elérhetők lesznek a 'AyuGram' almenüjében.";
 
 
 "Settings.ChatSwipeOptions" = "Csevegőlista húzás opciók";
@@ -225,7 +220,7 @@
 "Settings.SendAsButton" = "\"%@\" Gomb";
 "Settings.SnapDeletionEffect" = "Üzenet törlés hatások";
 
-"Settings.Stickers.Size" = "MÉRET";
+"Settings.Stickers.Size" = "Méret";
 "Settings.Stickers.Timestamp" = "Időbélyeg Megjelenítése";
 
 "Settings.RecordingButton" = "Hangrögzítés Gomb";
@@ -236,7 +231,7 @@
 /* Date when chat was created. "created: 24 May 2016" */
 "Chat.Created" = "létrehozva: %@";
 
-/* Date when user joined the chat. "Joined Swiftgram Chat" */
+/* Date when user joined the chat. "Joined AyuGram Chat" */
 "Chat.JoinedDateTitle" = "Csatlakozott %@";
 /* Date when user registered in Telegram. Will be shown like "Registered\n24 May 2016" */
 "Chat.RegDate" = "Regisztrált";
@@ -252,7 +247,6 @@
 "Settings.hideChannelBottomButton" = "Kanal Alsó Panel Elrejtése";
 
 "Settings.CallConfirmation" = "Hívás megerősítése";
-"Settings.CallConfirmation.Notice" = "A Swiftgram megkéri a megerősítését, mielőtt hívást indítana.";
 
 /* Confirmation before making a Call */
 "CallConfirmation.Audio.Title" = "Hívást kezdeni?";
@@ -280,7 +274,6 @@
 "Ayu.SaveMedia" = "Gyorsítótárazott média mentése";
 "Ayu.BeforeEdit" = "Szerkesztés előtt";
 "Ayu.Deleted" = "Törölve";
-"Ayu.ServerPresence" = "A szerveren: %@";
 "Ayu.ServerUnavailable" = "A szerver állapota nem elérhető";
 "Ayu.SendReadReceipt" = "Olvasási visszaigazolás küldése";
 "Ayu.ViewWithoutReceipt" = "Megtekintés visszaigazolás nélkül";
@@ -302,7 +295,6 @@
 "Ayu.SilentAlways" = "Mindig";
 "Ayu.ScheduleInGhost" = "Küldés ütemezettként";
 "Ayu.ScheduleInGhostInfo" = "Szellemmódban az üzenetek 12 másodperc múlva ütemezve mennek ki, így sosem látszol online";
-"Ayu.ChatsSection" = "Csevegések";
 "Ayu.DisableAds" = "Szponzorált üzenetek elrejtése";
 "Ayu.DisableLinkWarning" = "Nincs figyelmeztetés rejtett linkeknél";
 "Ayu.DisableGreeting" = "Nincs üdvözlő matrica";

@@ -41,17 +41,16 @@ final class AyuOfflineGuard {
             return
         }
         self.queue.async { [weak self] in
-            self?.schedule(after: name)
+            self?.schedule()
         }
     }
 
-    private func schedule(after name: String) {
+    private func schedule() {
         if self.pending {
             return
         }
         self.pending = true
         let delay = max(0.0, self.lastSent + 1.0 - CFAbsoluteTimeGetCurrent())
-        Logger.shared.log("AyuGhost", "offline after \(name) in \(delay)")
         self.queue.after(delay) { [weak self] in
             self?.fire()
         }

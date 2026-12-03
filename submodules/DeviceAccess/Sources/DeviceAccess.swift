@@ -11,6 +11,7 @@ import UserNotifications
 import CoreTelephony
 import TelegramPresentationData
 import AccountContext
+import AlertComponent
 
 public enum DeviceAccessCameraSubject {
     case video
@@ -53,8 +54,13 @@ public enum DeviceAccessSubject {
 private let cachedMediaLibraryAccessStatus = Atomic<Bool?>(value: nil)
 
 public func shouldDisplayNotificationsPermissionWarning(status: AccessType, suppressed: Bool) -> Bool {
-    switch (status, suppressed) {
-        case (.allowed, _), (.unreachable, true), (.notDetermined, true):
+    // AyuGram: a warning that was dismissed stays dismissed, whatever the status is. A re-signed app may never get
+    // notifications turned on, and a red mark that cannot be cleared is only noise.
+    if suppressed {
+        return false
+    }
+    switch status {
+        case .allowed:
             return false
         default:
             return true
@@ -66,6 +72,20 @@ public func shouldDisplayNotificationsPermissionWarning(status: AccessType, supp
 // per subscription (on whichever queue happened to subscribe) is both wasteful and at odds
 // with CLLocationManager's threading guidance, so keep exactly one.
 private let sharedLocationAuthorizationManager = CLLocationManager()
+
+private func accessDeniedAlert(presentationData: PresentationData, title: String, text: String, openSettings: @escaping () -> Void) -> ViewController {
+    return AlertScreen(
+        title: title,
+        text: text,
+        actions: [
+            AlertScreen.Action(title: presentationData.strings.Common_NotNow),
+            AlertScreen.Action(title: presentationData.strings.AccessDenied_Settings, type: .default, action: {
+                openSettings()
+            })
+        ],
+        updatedPresentationData: (initial: presentationData, signal: .single(presentationData))
+    )
+}
 
 public final class DeviceAccess {
     private static let contactsPromise = Promise<Bool?>(nil)
@@ -105,6 +125,16 @@ public final class DeviceAccess {
     
     public static func isCameraAccessAuthorized() -> Bool {
         return AVCaptureDevice.authorizationStatus(for: .video) == .authorized
+    }
+    
+    /// Whether `authorizeAccess(to: .microphone(...))` would show the system prompt.
+    public static func isMicrophoneAccessUndetermined() -> Bool {
+        return AVAudioSession.sharedInstance().recordPermission == .undetermined
+    }
+    
+    /// Whether `authorizeAccess(to: .camera(...))` would show the system prompt.
+    public static func isCameraAccessUndetermined() -> Bool {
+        return AVCaptureDevice.authorizationStatus(for: .video) == .notDetermined
     }
         
     public static func authorizationStatus(applicationInForeground: Signal<Bool, NoError>? = nil, siriAuthorization: (() -> AccessType)? = nil, subject: DeviceAccessSubject) -> Signal<AccessType, NoError> {
@@ -342,9 +372,7 @@ public final class DeviceAccess {
                                             case .ageVerification:
                                                 text = presentationData.strings.AccessDenied_AgeVerificationCamera
                                         }
-                                        present(standardTextAlertController(theme: AlertControllerTheme(presentationData: presentationData), title: presentationData.strings.AccessDenied_Title, text: text, actions: [TextAlertAction(type: .genericAction, title: presentationData.strings.Common_NotNow, action: {}), TextAlertAction(type: .defaultAction, title: presentationData.strings.AccessDenied_Settings, action: {
-                                            openSettings()
-                                        })]), nil)
+                                        present(accessDeniedAlert(presentationData: presentationData, title: presentationData.strings.AccessDenied_Title, text: text, openSettings: openSettings), nil)
                                     }
                                 }
                             }
@@ -369,9 +397,7 @@ public final class DeviceAccess {
                                         text = presentationData.strings.AccessDenied_AgeVerificationCamera
                                 }
                             }
-                            present(standardTextAlertController(theme: AlertControllerTheme(presentationData: presentationData), title: presentationData.strings.AccessDenied_Title, text: text, actions: [TextAlertAction(type: .genericAction, title: presentationData.strings.Common_NotNow, action: {}), TextAlertAction(type: .defaultAction, title: presentationData.strings.AccessDenied_Settings, action: {
-                                openSettings()
-                            })]), nil)
+                            present(accessDeniedAlert(presentationData: presentationData, title: presentationData.strings.AccessDenied_Title, text: text, openSettings: openSettings), nil)
                         }
                     } else if case .authorized = status {
                         completion(true)
@@ -398,9 +424,7 @@ public final class DeviceAccess {
                                         case .voiceCall:
                                             text = presentationData.strings.AccessDenied_CallMicrophone
                                     }
-                                    present(standardTextAlertController(theme: AlertControllerTheme(presentationData: presentationData), title: presentationData.strings.AccessDenied_Title, text: text, actions: [TextAlertAction(type: .genericAction, title: presentationData.strings.Common_NotNow, action: {}), TextAlertAction(type: .defaultAction, title: presentationData.strings.AccessDenied_Settings, action: {
-                                        openSettings()
-                                    })]), nil)
+                                    present(accessDeniedAlert(presentationData: presentationData, title: presentationData.strings.AccessDenied_Title, text: text, openSettings: openSettings), nil)
                                     if case .voiceCall = microphoneSubject {
                                         displayNotificationFromBackground(text)
                                     }
@@ -427,9 +451,7 @@ public final class DeviceAccess {
                                     case .qrCode:
                                         text = presentationData.strings.AccessDenied_QrCode
                                 }
-                                present(standardTextAlertController(theme: AlertControllerTheme(presentationData: presentationData), title: presentationData.strings.AccessDenied_Title, text: text, actions: [TextAlertAction(type: .genericAction, title: presentationData.strings.Common_NotNow, action: {}), TextAlertAction(type: .defaultAction, title: presentationData.strings.AccessDenied_Settings, action: {
-                                    openSettings()
-                                })]), nil)
+                                present(accessDeniedAlert(presentationData: presentationData, title: presentationData.strings.AccessDenied_Title, text: text, openSettings: openSettings), nil)
                             }
                         }
                     }
@@ -468,9 +490,7 @@ public final class DeviceAccess {
                                 completion(false)
                                 if let presentationData = presentationData {
                                     let text = presentationData.strings.AccessDenied_LocationPreciseDenied
-                                    present(standardTextAlertController(theme: AlertControllerTheme(presentationData: presentationData), title: presentationData.strings.AccessDenied_Title, text: text, actions: [TextAlertAction(type: .genericAction, title: presentationData.strings.Common_NotNow, action: {}), TextAlertAction(type: .defaultAction, title: presentationData.strings.AccessDenied_Settings, action: {
-                                        openSettings()
-                                    })]), nil)
+                                    present(accessDeniedAlert(presentationData: presentationData, title: presentationData.strings.AccessDenied_Title, text: text, openSettings: openSettings), nil)
                                 }
                             } else {
                                 completion(true)
@@ -483,9 +503,7 @@ public final class DeviceAccess {
                                     completion(false)
                                     if let presentationData = presentationData {
                                         let text = presentationData.strings.AccessDenied_LocationAlwaysDenied
-                                        present(standardTextAlertController(theme: AlertControllerTheme(presentationData: presentationData), title: presentationData.strings.AccessDenied_Title, text: text, actions: [TextAlertAction(type: .genericAction, title: presentationData.strings.Common_NotNow, action: {}), TextAlertAction(type: .defaultAction, title: presentationData.strings.AccessDenied_Settings, action: {
-                                            openSettings()
-                                        })]), nil)
+                                        present(accessDeniedAlert(presentationData: presentationData, title: presentationData.strings.AccessDenied_Title, text: text, openSettings: openSettings), nil)
                                     }
                             }
                         case .denied, .restricted:
@@ -504,9 +522,7 @@ public final class DeviceAccess {
                                 } else {
                                     text = presentationData.strings.AccessDenied_LocationDisabled
                                 }
-                                present(standardTextAlertController(theme: AlertControllerTheme(presentationData: presentationData), title: presentationData.strings.AccessDenied_Title, text: text, actions: [TextAlertAction(type: .genericAction, title: presentationData.strings.Common_NotNow, action: {}), TextAlertAction(type: .defaultAction, title: presentationData.strings.AccessDenied_Settings, action: {
-                                    openSettings()
-                                })]), nil)
+                                present(accessDeniedAlert(presentationData: presentationData, title: presentationData.strings.AccessDenied_Title, text: text, openSettings: openSettings), nil)
                             }
                         case .notDetermined:
                             switch locationSubject {
@@ -564,9 +580,7 @@ public final class DeviceAccess {
                     }
                 case .cellularData:
                     if let presentationData = presentationData {
-                        present(standardTextAlertController(theme: AlertControllerTheme(presentationData: presentationData), title: presentationData.strings.Permissions_CellularDataTitle_v0, text: presentationData.strings.Permissions_CellularDataText_v0, actions: [TextAlertAction(type: .genericAction, title: presentationData.strings.Common_NotNow, action: {}), TextAlertAction(type: .defaultAction, title: presentationData.strings.AccessDenied_Settings, action: {
-                            openSettings()
-                        })]), nil)
+                        present(accessDeniedAlert(presentationData: presentationData, title: presentationData.strings.Permissions_CellularDataTitle_v0, text: presentationData.strings.Permissions_CellularDataText_v0, openSettings: openSettings), nil)
                     }
             }
     }

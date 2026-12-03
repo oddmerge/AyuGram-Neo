@@ -80,9 +80,6 @@
 "Ayu.HistoryNoChats" = "기록을 남길 채팅을 선택하세요. 하나 이상 추가하기 전에는 아무것도 저장되지 않습니다.";
 "Ayu.HistoryEmptyInfo" = "삭제되거나 수정된 메시지가 여기에 표시됩니다.";
 "Ayu.AddAccountHelp" = "서로 다른 전화번호로 최대 500개의 계정을 추가할 수 있습니다.";
-"Ayu.HeroGhostOn" = "고스트 모드 켜짐";
-"Ayu.HeroGhostOff" = "고스트 모드 꺼짐";
-"Ayu.HeroHidden" = "숨김: %@ / %@";
 "Ayu.GhostSubtitle" = "온라인, 읽음, 입력, 녹음, 업로드, 스토리";
 "Ayu.GhostFooter" = "고스트 모드는 아래 모든 스위치를 켜고 각자의 값은 그대로 유지합니다.";
 "Ayu.HideSection" = "숨길 항목";
@@ -92,7 +89,6 @@
 "Ayu.ReadOnSend" = "답장 시 채팅 읽음";
 "Ayu.ReadOnSendInfo" = "보낸 메시지로 해당 채팅을 읽음으로 표시";
 "Ayu.QuickToggle" = "채팅 탭 스위치";
-"Ayu.QuickToggleInfo" = "채팅 탭을 길게 눌러 고스트 모드를 빠르게 켜거나 끕니다.";
 "Ayu.ContentSection" = "콘텐츠";
 "Ayu.IgnoreProtection" = "콘텐츠 보호 무시";
 "Ayu.IgnoreProtectionInfo" = "보호된 채팅에서 저장, 복사, 전달";
@@ -129,7 +125,6 @@
 /* Example: Hide "All Chats" */
 "Settings.Folders.AllChatsHidden" = "\"%@\" 숨기기";
 "Settings.Folders.RememberLast" = "마지막 폴더 열기";
-"Settings.Folders.RememberLast.Notice" = "Swiftgram은 재시작하거나 계정을 전환한 후 마지막으로 사용한 폴더를 엽니다";
 
 "Settings.Folders.CompactNames" = "간격 작게";
 "Settings.Folders.AllChatsTitle" = "\"모든 채팅\" 제목";
@@ -197,7 +192,7 @@
 "Common.RestartRequired" = "재시작 필요";
 "Common.RestartNow" = "지금 재시작";
 "Common.OpenTelegram" = "텔레그램 열기";
-"Common.UseTelegramForPremium" = "텔레그램 프리미엄을 받으려면 공식 텔레그램 앱을 사용해야 합니다. 텔레그램 프리미엄을 획득하면 모든 기능이 Swiftgram에서 사용 가능해집니다.";
+"Common.UseTelegramForPremium" = "텔레그램 프리미엄을 받으려면 공식 텔레그램 앱을 사용해야 합니다. 텔레그램 프리미엄을 획득하면 모든 기능이 AyuGram에서 사용 가능해집니다.";
 
 "Message.HoldToShowOrReport" = "보여주거나 신고하기 위해 길게 누르세요.";
 
@@ -211,7 +206,7 @@
 "ContextMenu.SelectFromUser" = "사용자에서 선택";
 
 "Settings.ContextMenu" = "컨텍스트 메뉴";
-"Settings.ContextMenu.Notice" = "'Swiftgram' 하위 메뉴에서 비활성화된 항목을 사용할 수 있습니다.";
+"Settings.ContextMenu.Notice" = "'AyuGram' 하위 메뉴에서 비활성화된 항목을 사용할 수 있습니다.";
 
 
 "Settings.ChatSwipeOptions" = "채팅 목록 스와이프 옵션";
@@ -236,7 +231,7 @@
 /* Date when chat was created. "created: 24 May 2016" */
 "Chat.Created" = "생성됨: %@";
 
-/* Date when user joined the chat. "Joined Swiftgram Chat" */
+/* Date when user joined the chat. "Joined AyuGram Chat" */
 "Chat.JoinedDateTitle" = "%@에 가입함";
 /* Date when user registered in Telegram. Will be shown like "Registered\n24 May 2016" */
 "Chat.RegDate" = "가입함";
@@ -252,7 +247,6 @@
 "Settings.hideChannelBottomButton" = "채널 하단 패널 숨기기";
 
 "Settings.CallConfirmation" = "통화 확인";
-"Settings.CallConfirmation.Notice" = "Swiftgram은 전화를 걸기 전에 귀하의 확인을 요청할 것입니다.";
 
 /* Confirmation before making a Call */
 "CallConfirmation.Audio.Title" = "통화를 하시겠습니까?";
@@ -280,7 +274,6 @@
 "Ayu.SaveMedia" = "캐시된 미디어 저장";
 "Ayu.BeforeEdit" = "수정 전";
 "Ayu.Deleted" = "삭제됨";
-"Ayu.ServerPresence" = "서버 상태: %@";
 "Ayu.ServerUnavailable" = "서버 상태를 확인할 수 없음";
 "Ayu.SendReadReceipt" = "읽음 확인 보내기";
 "Ayu.ViewWithoutReceipt" = "확인 없이 보기";
@@ -302,7 +295,6 @@
 "Ayu.SilentAlways" = "항상";
 "Ayu.ScheduleInGhost" = "예약 메시지로 보내기";
 "Ayu.ScheduleInGhostInfo" = "고스트 모드에서는 메시지가 12초 뒤 예약 메시지로 전송되어 온라인으로 표시되지 않습니다";
-"Ayu.ChatsSection" = "채팅";
 "Ayu.DisableAds" = "스폰서 메시지 숨기기";
 "Ayu.DisableLinkWarning" = "숨겨진 링크 경고 끄기";
 "Ayu.DisableGreeting" = "인사 스티커 끄기";

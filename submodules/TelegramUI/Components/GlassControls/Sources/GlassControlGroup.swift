@@ -86,6 +86,9 @@ public final class GlassControlGroupComponent: Component {
     public let items: [Item]
     public let minWidth: CGFloat
     public let textHorizontalInset: CGFloat
+    /// Blurs what shows through the glass (`GlassBackgroundView.nativeBlurRadius`); clear glass over a busy backdrop.
+    public let glassBlurRadius: CGFloat?
+    /// Draws no glass while the classic or MAX interface is on.
     public let legacyPlain: Bool
 
     public init(
@@ -95,6 +98,7 @@ public final class GlassControlGroupComponent: Component {
         items: [Item],
         minWidth: CGFloat,
         textHorizontalInset: CGFloat = 10.0,
+        glassBlurRadius: CGFloat? = nil,
         legacyPlain: Bool = false
     ) {
         self.theme = theme
@@ -103,6 +107,7 @@ public final class GlassControlGroupComponent: Component {
         self.items = items
         self.minWidth = minWidth
         self.textHorizontalInset = textHorizontalInset
+        self.glassBlurRadius = glassBlurRadius
         self.legacyPlain = legacyPlain
     }
 
@@ -123,6 +128,9 @@ public final class GlassControlGroupComponent: Component {
             return false
         }
         if lhs.textHorizontalInset != rhs.textHorizontalInset {
+            return false
+        }
+        if lhs.glassBlurRadius != rhs.glassBlurRadius {
             return false
         }
         if lhs.legacyPlain != rhs.legacyPlain {
@@ -149,14 +157,22 @@ public final class GlassControlGroupComponent: Component {
         private var component: GlassControlGroupComponent?
         private weak var state: EmptyComponentState?
         private var isGlassHidden = false
+        /// In the legacy look a group asking for it draws no glass: its items sit on the plain background of the screen.
+        private var isPlain: Bool {
+            guard let component = self.component else {
+                return false
+            }
+            return component.legacyPlain && AyuLegacyUI.isEnabled
+        }
         private var lastGlassParams: (size: CGSize, tintColor: GlassBackgroundView.TintColor, isDark: Bool)?
+
 
         public func setGlassHidden(_ isHidden: Bool, transition: ComponentTransition) {
             self.isGlassHidden = isHidden
             guard let params = self.lastGlassParams else {
                 return
             }
-            self.backgroundView.update(size: params.size, cornerRadius: params.size.height * 0.5, isDark: params.isDark, tintColor: params.tintColor, isInteractive: true, isVisible: !isHidden && !(self.component.map { $0.legacyPlain && AyuLegacyUI.isEnabled } ?? false), transition: transition)
+            self.backgroundView.update(size: params.size, cornerRadius: params.size.height * 0.5, isDark: params.isDark, tintColor: params.tintColor, isInteractive: true, isVisible: !isHidden && !self.isPlain, transition: transition)
         }
 
         /// The source for a context menu one of the group's items opens: the group's glass, which morphs into the menu
@@ -193,8 +209,6 @@ public final class GlassControlGroupComponent: Component {
             self.component = component
             self.state = state
             
-            let isPlain = component.legacyPlain && AyuLegacyUI.isEnabled
-            
             let foregroundColor: UIColor
             let tintColor: GlassBackgroundView.TintColor
             switch component.background {
@@ -202,14 +216,14 @@ public final class GlassControlGroupComponent: Component {
                 foregroundColor = component.theme.chat.inputPanel.panelControlColor
                 tintColor = .init(kind: component.preferClearGlass ? .clear : .panel)
             case let .activeTint(inset):
-                foregroundColor = isPlain ? component.theme.list.itemAccentColor : component.theme.list.itemCheckColors.foregroundColor
+                foregroundColor = component.theme.list.itemCheckColors.foregroundColor
                 if inset {
                     tintColor = .init(kind: component.preferClearGlass ? .clear : .panel, innerColor: component.theme.list.itemCheckColors.fillColor)
                 } else {
                     tintColor = .init(kind: .custom(style: component.preferClearGlass ? .clear : .default, color: component.theme.list.itemCheckColors.fillColor))
                 }
             case let .color(color):
-                foregroundColor = isPlain ? color : .white
+                foregroundColor = .white
                 tintColor = .init(kind: .custom(style: component.preferClearGlass ? .clear : .default, color: color))
             }
             
@@ -246,7 +260,7 @@ public final class GlassControlGroupComponent: Component {
                     ))
                 case let .text(string):
                     content = AnyComponent(MultilineTextComponent(
-                        text: .plain(NSAttributedString(string: string, font: isPlain ? Font.regular(17.0) : Font.medium(17.0), textColor: itemForegroundColor))
+                        text: .plain(NSAttributedString(string: string, font: Font.medium(17.0), textColor: itemForegroundColor))
                     ))
                     itemInsets.left = component.textHorizontalInset
                     itemInsets.right = itemInsets.left
@@ -289,7 +303,7 @@ public final class GlassControlGroupComponent: Component {
                             }
                         },
                         isEnabled: item.action != nil,
-                        animateAlpha: isPlain,
+                        animateAlpha: false,
                         animateScale: false,
                         animateContents: false,
                         accessibility: glassControlItemAccessibilityLabel(item).map { ComponentAccessibility(label: $0) }
@@ -338,7 +352,8 @@ public final class GlassControlGroupComponent: Component {
             transition.setFrame(view: self.backgroundView, frame: CGRect(origin: CGPoint(), size: size))
             
             self.lastGlassParams = (size, tintColor, component.theme.overallDarkAppearance)
-            self.backgroundView.update(size: size, cornerRadius: size.height * 0.5, isDark: component.theme.overallDarkAppearance, tintColor: tintColor, isInteractive: !isPlain, isVisible: !self.isGlassHidden && !isPlain, transition: transition)
+            self.backgroundView.nativeBlurRadius = component.glassBlurRadius
+            self.backgroundView.update(size: size, cornerRadius: size.height * 0.5, isDark: component.theme.overallDarkAppearance, tintColor: tintColor, isInteractive: true, isVisible: !self.isGlassHidden && !self.isPlain, transition: transition)
             self.backgroundView.isUserInteractionEnabled = isInteractive
             
             return size

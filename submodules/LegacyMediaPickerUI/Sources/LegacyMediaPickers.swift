@@ -412,7 +412,7 @@ public func legacyAssetPickerEnqueueMessages(
                                     var randomId: Int64 = 0
                                     arc4random_buf(&randomId, 8)
                                     let tempFilePath = NSTemporaryDirectory() + "\(randomId).jpeg"
-                                    let maxSize = item.forceHd ? CGSize(width: 2560.0, height: 2560.0) : CGSize(width: 1280.0, height: 1280.0)
+                                    let maxSize = (item.forceHd || SGSimpleSettings.shared.sendLargePhotos) ? CGSize(width: 2560.0, height: 2560.0) : CGSize(width: 1280.0, height: 1280.0)
                                     let scaledSize = image.size.aspectFittedOrSmaller(maxSize)
                                 
                                     if let scaledImage = TGScaleImageToPixelSize(image, scaledSize) {
@@ -888,6 +888,9 @@ public func legacyAssetPickerEnqueueMessages(
                             }
                             if asAnimation {
                                 preset = TGMediaVideoConversionPresetAnimation
+                            } else if AyuGramSettings.shared.video.videoBestQuality {
+                                // AyuGram: "Always best quality" sends the video in the highest preset.
+                                preset = TGMediaVideoConversionPresetCompressedVeryHigh
                             }
                             // MARK: Swiftgram
                             // TODO(swiftgram): Nice thumbnail
@@ -983,6 +986,12 @@ public func legacyAssetPickerEnqueueMessages(
                                 case let .asset(asset):
                                     if let assetFileName = asset.fileName, !assetFileName.isEmpty {
                                         fileName = (assetFileName as NSString).lastPathComponent
+                                        // Sent as a video, it is re-encoded to MP4: keep the stem, not the ".mov" the server
+                                        // refuses for a self-destructing video (TTL_MEDIA_INVALID, bugs.telegram.org/c/68342).
+                                        if !asFile {
+                                            let stem = (fileName as NSString).deletingPathExtension
+                                            fileName = stem.isEmpty ? "video.mp4" : stem + ".mp4"
+                                        }
                                     }
                                     resource = VideoLibraryMediaResource(localIdentifier: asset.backingAsset.localIdentifier, conversion: asFile ? .passthrough : .compress(resourceAdjustments))
                                 case let .tempFile(path, _, _):

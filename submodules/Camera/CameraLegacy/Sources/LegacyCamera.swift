@@ -36,13 +36,6 @@ final class CameraSession {
         }
     }
     
-    var multiCamCostsAreSupported: Bool {
-        if #available(iOS 13.0, *), let multiSession = self.multiSession as? AVCaptureMultiCamSession {
-            return multiSession.hardwareCost <= 1.0 && multiSession.systemPressureCost <= 1.0
-        }
-        return true
-    }
-    
     var supportsDualCam: Bool {
         return self.multiSession != nil
     }
@@ -59,11 +52,6 @@ final class CameraDeviceContext {
     let device = CameraDevice()
     let input = CameraInput()
     let output: CameraOutput
-    var allowsUltraWide = true
-    
-    var usesUltraWide: Bool {
-        return self.device.isVirtualDevice && self.isRoundVideo && !self.exclusive && !self.additional
-    }
         
     init(session: CameraSession, exclusive: Bool, additional: Bool, ciContext: CIContext, colorSpace: CGColorSpace, isRoundVideo: Bool = false) {
         self.session = session
@@ -83,14 +71,8 @@ final class CameraDeviceContext {
         let captureMode = self.exclusive && !self.additional && !self.isRoundVideo ? captureMode : nil
         let audio = cameraAttachesAudio(captureMode: captureMode, configuredAudio: audio)
                 
-        let ultraWide = self.isRoundVideo && !self.exclusive && !self.additional && self.allowsUltraWide && session.hasMultiCam
-        self.device.configure(for: session, position: position, dual: !self.exclusive || self.additional, switchAudio: switchAudio, ultraWide: ultraWide)
+        self.device.configure(for: session, position: position, dual: !self.exclusive || self.additional, switchAudio: switchAudio)
         self.device.configureDeviceFormat(maxDimensions: self.maxDimensions(additional: self.additional, preferWide: preferWide), maxFramerate: self.preferredMaxFrameRate(useLower: preferLowerFramerate), captureMode: captureMode)
-        if ultraWide && self.device.isVirtualDevice && !self.device.activeFormatSupportsMultiCam {
-            self.allowsUltraWide = false
-            self.device.configure(for: session, position: position, dual: !self.exclusive || self.additional, switchAudio: switchAudio, ultraWide: false)
-            self.device.configureDeviceFormat(maxDimensions: self.maxDimensions(additional: self.additional, preferWide: preferWide), maxFramerate: self.preferredMaxFrameRate(useLower: preferLowerFramerate), captureMode: captureMode)
-        }
         self.input.configure(for: session, device: self.device, audio: audio && switchAudio)
         self.output.configure(for: session, device: self.device, input: self.input, previewView: previewView, audio: audio && switchAudio, photo: photo, metadata: metadata, captureMode: captureMode)
         
@@ -364,13 +346,6 @@ private final class CameraContext {
                 self.additionalDeviceContext?.device.queue = self.queue
                 self.additionalDeviceContext?.configure(position: .front, previewView: self.secondaryPreviewView, audio: false, photo: true, metadata: false)
             }
-            if let mainDeviceContext = self.mainDeviceContext, mainDeviceContext.usesUltraWide, !self.session.multiCamCostsAreSupported {
-                self.configure {
-                    mainDeviceContext.invalidate()
-                    mainDeviceContext.allowsUltraWide = false
-                    mainDeviceContext.configure(position: .back, previewView: self.simplePreviewView, audio: self.initialConfiguration.audio, photo: self.initialConfiguration.photo, metadata: self.initialConfiguration.metadata)
-                }
-            }
             self.mainDeviceContext?.output.processSampleBuffer = { [weak self] sampleBuffer, pixelBuffer, connection in
                 guard let self, let mainDeviceContext = self.mainDeviceContext else {
                     return
@@ -632,8 +607,8 @@ private final class CameraContext {
     
     func setZoomLevel(_ zoomLevel: CGFloat) {
         if self.initialConfiguration.isRoundVideo {
-            if self.positionValue == .front, let additionalDeviceContext = self.additionalDeviceContext {
-                additionalDeviceContext.device.setZoomLevel(zoomLevel)
+            if self.positionValue == .front {
+                self.additionalDeviceContext?.device.setZoomLevel(zoomLevel)
             } else {
                 self.mainDeviceContext?.device.setZoomLevel(zoomLevel)
             }
@@ -644,8 +619,8 @@ private final class CameraContext {
     
     func setZoomDelta(_ zoomDelta: CGFloat) {
         if self.initialConfiguration.isRoundVideo {
-            if self.positionValue == .front, let additionalDeviceContext = self.additionalDeviceContext {
-                additionalDeviceContext.device.setZoomDelta(zoomDelta)
+            if self.positionValue == .front {
+                self.additionalDeviceContext?.device.setZoomDelta(zoomDelta)
             } else {
                 self.mainDeviceContext?.device.setZoomDelta(zoomDelta)
             }
@@ -663,17 +638,17 @@ private final class CameraContext {
 
     func rampZoom(_ zoomLevel: CGFloat, rate: CGFloat) {
         if self.initialConfiguration.isRoundVideo {
-            if self.positionValue == .front, let additionalDeviceContext = self.additionalDeviceContext {
-                additionalDeviceContext.device.rampZoomRelative(zoomLevel, rate: rate)
+            if self.positionValue == .front {
+                self.additionalDeviceContext?.device.rampZoom(zoomLevel, rate: rate)
             } else {
-                self.mainDeviceContext?.device.rampZoomRelative(zoomLevel, rate: rate)
+                self.mainDeviceContext?.device.rampZoom(zoomLevel, rate: rate)
             }
         } else {
             self.mainDeviceContext?.device.rampZoom(zoomLevel, rate: rate)
         }
     }
     
-    func takePhoto() -> Signal<PhotoCaptureResult, NoError> {
+    func takePhoto(orientation captureOrientation: CameraVideoOrientation?) -> Signal<PhotoCaptureResult, NoError> {
         guard let mainDeviceContext = self.mainDeviceContext else {
             #if targetEnvironment(simulator)
             return simulatorSyntheticPhoto(position: self.positionValue)
@@ -681,7 +656,7 @@ private final class CameraContext {
             return .complete()
             #endif
         }
-        let orientation = self.simplePreviewView?.videoPreviewLayer.connection?.videoOrientation ?? .portrait
+        let orientation = captureOrientation?.avCaptureVideoOrientation ?? self.simplePreviewView?.videoPreviewLayer.connection?.videoOrientation ?? .portrait
         if let additionalDeviceContext = self.additionalDeviceContext {
             let dualPosition = self.positionValue
             return combineLatest(
@@ -708,7 +683,7 @@ private final class CameraContext {
         }
     }
     
-    func startRecording() -> Signal<CameraRecordingData, CameraRecordingError> {
+    func startRecording(orientation captureOrientation: CameraVideoOrientation?) -> Signal<CameraRecordingData, CameraRecordingError> {
         guard let mainDeviceContext = self.mainDeviceContext else {
             return .complete()
         }
@@ -722,10 +697,11 @@ private final class CameraContext {
         self.lastSnapshotTimestamp = timestamp
         self.lastAdditionalSnapshotTimestamp = timestamp
         
-        let orientation = self.simplePreviewView?.videoPreviewLayer.connection?.videoOrientation ?? .portrait
+        let previewOrientation = self.simplePreviewView?.videoPreviewLayer.connection?.videoOrientation ?? .portrait
         if self.initialConfiguration.isRoundVideo {
-            return mainDeviceContext.output.startRecording(mode: .roundVideo, orientation: cameraRecordsRoundVideoInPreviewOrientation ? orientation : .portrait, additionalOutput: self.additionalDeviceContext?.output)
+            return mainDeviceContext.output.startRecording(mode: .roundVideo, orientation: cameraRecordsRoundVideoInPreviewOrientation ? previewOrientation : .portrait, additionalOutput: self.additionalDeviceContext?.output)
         } else {
+            let orientation = captureOrientation?.avCaptureVideoOrientation ?? previewOrientation
             if let additionalDeviceContext = self.additionalDeviceContext {
                 return combineLatest(
                     mainDeviceContext.output.startRecording(mode: .dualCamera, position: self.positionValue, orientation: orientation),
@@ -846,6 +822,7 @@ final class LegacyCamera: CameraProtocol {
     private var contextRef: Unmanaged<CameraContext>?
 
     private weak var previewView: LegacyCameraPreviewView?
+    private let captureOrientation = Atomic<CameraVideoOrientation?>(value: nil)
     
     let metrics: Camera.Metrics
     
@@ -1006,12 +983,17 @@ final class LegacyCamera: CameraProtocol {
         }
     }
     
+    func setCaptureOrientation(_ orientation: CameraVideoOrientation?) {
+        let _ = self.captureOrientation.swap(orientation)
+    }
+
     func takePhoto() -> Signal<PhotoCaptureResult, NoError> {
         return Signal { subscriber in
             let disposable = MetaDisposable()
+            let orientation = self.captureOrientation.with { $0 }
             self.queue.async {
                 if let context = self.contextRef?.takeUnretainedValue() {
-                    disposable.set(context.takePhoto().start(next: { value in
+                    disposable.set(context.takePhoto(orientation: orientation).start(next: { value in
                         subscriber.putNext(value)
                     }, completed: {
                         subscriber.putCompletion()
@@ -1025,9 +1007,10 @@ final class LegacyCamera: CameraProtocol {
     func startRecording() -> Signal<CameraRecordingData, CameraRecordingError> {
         return Signal { subscriber in
             let disposable = MetaDisposable()
+            let orientation = self.captureOrientation.with { $0 }
             self.queue.async {
                 if let context = self.contextRef?.takeUnretainedValue() {
-                    disposable.set(context.startRecording().start(next: { value in
+                    disposable.set(context.startRecording(orientation: orientation).start(next: { value in
                         subscriber.putNext(value)
                     }, completed: {
                         subscriber.putCompletion()
@@ -1042,6 +1025,7 @@ final class LegacyCamera: CameraProtocol {
         return Signal { subscriber in
             let disposable = MetaDisposable()
             let started = CameraOneShot()
+            let orientation = self.captureOrientation.with { $0 }
             self.queue.async {
                 guard let context = self.contextRef?.takeUnretainedValue() else {
                     subscriber.putCompletion()
@@ -1052,7 +1036,7 @@ final class LegacyCamera: CameraProtocol {
                         subscriber.putCompletion()
                         return
                     }
-                    disposable.set(context.startRecording().start(next: { value in
+                    disposable.set(context.startRecording(orientation: orientation).start(next: { value in
                         subscriber.putNext(value)
                     }, completed: {
                         subscriber.putCompletion()

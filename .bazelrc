@@ -27,3 +27,6 @@ build:macos --strategy=SwiftCompile=worker
 
 common:macos --features=swift.use_global_module_cache
 common:macos --features=oso_prefix_is_pwd
+
+# Per-machine settings (unsigned device build, job limits). Not tracked: see build-input/.
+try-import %workspace%/build-input/local.bazelrc

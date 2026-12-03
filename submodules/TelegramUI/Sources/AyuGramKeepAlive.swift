@@ -13,6 +13,19 @@ import SGSimpleSettings
 import SGStrings
 import AvatarNode
 
+/// Communication notifications need an entitlement that the signing profile may or may not carry.
+private let ayuGramAllowsCommunicationNotifications: Bool = {
+    guard let path = Bundle.main.path(forResource: "embedded", ofType: "mobileprovision"),
+          let data = FileManager.default.contents(atPath: path),
+          let start = data.range(of: Data("<?xml".utf8)),
+          let end = data.range(of: Data("</plist>".utf8), in: start.lowerBound ..< data.endIndex),
+          let plist = (try? PropertyListSerialization.propertyList(from: data.subdata(in: start.lowerBound ..< end.upperBound), options: [], format: nil)) as? [String: Any],
+          let entitlements = plist["Entitlements"] as? [String: Any] else {
+        return true
+    }
+    return (entitlements["com.apple.developer.usernotifications.communication"] as? Bool) == true
+}()
+
 private func ayuGramSilentWav() -> Data {
     let sampleRate: UInt32 = 8000
     let samples: UInt32 = sampleRate
@@ -82,6 +95,9 @@ private final class AyuGramAudioKeepAlive {
             NotificationCenter.default.removeObserver(observer)
         }
         self.retryTimer?.invalidate()
+        if let retryTask = self.retryTask {
+            self.endBackgroundTask(retryTask)
+        }
     }
 
     func update(wanted: Bool, telegramAudioActive: Bool) {
@@ -421,21 +437,11 @@ final class AyuGramBackgroundNotifier {
         self.readDisposables.dispose()
     }
 
-    private static var usesBark: Bool {
-        if let barkKey = UserDefaults.standard.string(forKey: "ayuGram.pushRelay.barkKey"), !barkKey.isEmpty {
-            return true
-        }
-        return false
-    }
-
     private static var isEnabled: Bool {
         return UIApplication.shared.applicationState != .active
     }
 
     func notifyTerminated() {
-        if AyuGramBackgroundNotifier.usesBark {
-            return
-        }
         let locale = self.presentationData()?.strings.baseLanguageCode ?? "en"
         let content = UNMutableNotificationContent()
         content.title = "AyuGram"
@@ -823,7 +829,7 @@ final class AyuGramBackgroundNotifier {
     private func deliver(content: UNMutableNotificationContent, identifier: String, title: String, conversationId: String, avatar: Data?, picture: Data?) {
         let plain = (content.copy() as? UNNotificationContent) ?? content
         var result: UNNotificationContent = content
-        let allowsCommunication = AyuGramSecurity.allowsCommunicationNotifications
+        let allowsCommunication = ayuGramAllowsCommunicationNotifications
         var attachment: (data: Data, pathExtension: String)?
         if let picture {
             attachment = (picture, "jpg")

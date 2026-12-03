@@ -434,7 +434,7 @@ private enum NotificationsAndSoundsEntry: ItemListNodeEntry {
             case let .accountsHeader(_, text):
                 return ItemListSectionHeaderItem(presentationData: presentationData, text: text, sectionId: self.section)
             case let .allAccounts(_, text, value):
-                return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: text, value: value, sectionId: self.section, style: .blocks, updated: { updatedValue in
+                return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, icon: ayuGramRowIconTile(symbol: "person.2.fill", color: AyuGramTint.blue.color), title: text, value: value, sectionId: self.section, style: .blocks, updated: { updatedValue in
                     arguments.updateNotificationsFromAllAccounts(updatedValue)
                 }, tag: self.tag)
             case let .accountsInfo(_, text):
@@ -472,19 +472,19 @@ private enum NotificationsAndSoundsEntry: ItemListNodeEntry {
             case let .inAppHeader(_, text):
                 return ItemListSectionHeaderItem(presentationData: presentationData, text: text, sectionId: self.section)
             case let .inAppSounds(_, text, value):
-                return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: text, value: value, sectionId: self.section, style: .blocks, updated: { updatedValue in
+                return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, icon: ayuGramRowIconTile(symbol: "speaker.wave.2.fill", color: AyuGramTint.blue.color), title: text, value: value, sectionId: self.section, style: .blocks, updated: { updatedValue in
                     arguments.updateInAppSounds(updatedValue)
                 }, tag: self.tag)
             case let .inAppVibrate(_, text, value):
-                return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: text, value: value, sectionId: self.section, style: .blocks, updated: { updatedValue in
+                return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, icon: ayuGramRowIconTile(symbol: "iphone.radiowaves.left.and.right", color: AyuGramTint.green.color), title: text, value: value, sectionId: self.section, style: .blocks, updated: { updatedValue in
                     arguments.updateInAppVibration(updatedValue)
                 }, tag: self.tag)
             case let .inAppPreviews(_, text, value):
-                return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: text, value: value, sectionId: self.section, style: .blocks, updated: { updatedValue in
+                return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, icon: ayuGramRowIconTile(symbol: "text.bubble.fill", color: AyuGramTint.orange.color), title: text, value: value, sectionId: self.section, style: .blocks, updated: { updatedValue in
                     arguments.updateInAppPreviews(updatedValue)
                 }, tag: self.tag)
             case let .displayNamesOnLockscreen(_, text, value):
-                return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: text, value: value, sectionId: self.section, style: .blocks, updated: { updatedValue in
+                return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, icon: ayuGramRowIconTile(symbol: "lock.iphone", color: AyuGramTint.indigo.color), title: text, value: value, sectionId: self.section, style: .blocks, updated: { updatedValue in
                     arguments.updateDisplayNameOnLockscreen(updatedValue)
                 }, tag: self.tag)
             case let .displayNamesOnLockscreenInfo(_, text):
@@ -494,17 +494,17 @@ private enum NotificationsAndSoundsEntry: ItemListNodeEntry {
             case let .badgeHeader(_, text):
                 return ItemListSectionHeaderItem(presentationData: presentationData, text: text, sectionId: self.section)
             case let .includeChannels(_, text, value):
-                return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: text, value: value, sectionId: self.section, style: .blocks, updated: { updatedValue in
+                return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, icon: ayuGramRowIconTile(symbol: "megaphone.fill", color: AyuGramTint.orange.color), title: text, value: value, sectionId: self.section, style: .blocks, updated: { updatedValue in
                     arguments.updateIncludeTag(.channels, updatedValue)
                 }, tag: self.tag)
             case let .unreadCountCategory(_, text, value):
-                return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: text, value: value, sectionId: self.section, style: .blocks, updated: { updatedValue in
+                return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, icon: ayuGramRowIconTile(symbol: "number.circle.fill", color: AyuGramTint.teal.color), title: text, value: value, sectionId: self.section, style: .blocks, updated: { updatedValue in
                     arguments.updateTotalUnreadCountCategory(updatedValue)
                 }, tag: self.tag)
             case let .unreadCountCategoryInfo(_, text):
                 return ItemListTextItem(presentationData: presentationData, text: .plain(text), sectionId: self.section)
             case let .joinedNotifications(_, text, value):
-                return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: text, value: value, sectionId: self.section, style: .blocks, updated: { updatedValue in
+                return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, icon: ayuGramRowIconTile(symbol: "person.badge.plus", color: AyuGramTint.green.color), title: text, value: value, sectionId: self.section, style: .blocks, updated: { updatedValue in
                     arguments.updateJoinedNotifications(updatedValue)
                 }, tag: self.tag)
             case let .joinedNotificationsInfo(_, text):
@@ -547,14 +547,14 @@ private func notificationsAndSoundsEntries(authorizationStatus: AccessType, warn
     }
 
     switch (authorizationStatus, warningSuppressed) {
-        case (.denied, _):
-            entries.append(.permissionInfo(presentationData.theme, title, text, true))
+        case (.denied, false):
+            entries.append(.permissionInfo(presentationData.theme, title, text, false))
             entries.append(.permissionEnable(presentationData.theme, presentationData.strings.Notifications_PermissionsAllowInSettings))
         case (.unreachable, false):
             entries.append(.permissionInfo(presentationData.theme, title, text, false))
             entries.append(.permissionEnable(presentationData.theme, presentationData.strings.Notifications_PermissionsOpenSettings))
-        case (.notDetermined, _):
-            entries.append(.permissionInfo(presentationData.theme, title, text, true))
+        case (.notDetermined, false):
+            entries.append(.permissionInfo(presentationData.theme, title, text, false))
             entries.append(.permissionEnable(presentationData.theme, presentationData.strings.Notifications_PermissionsAllow))
         default:
             break

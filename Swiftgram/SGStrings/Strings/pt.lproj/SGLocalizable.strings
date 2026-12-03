@@ -80,9 +80,6 @@
 "Ayu.HistoryNoChats" = "Escolha os chats para o histórico. Nada é salvo até adicionar pelo menos um.";
 "Ayu.HistoryEmptyInfo" = "Mensagens apagadas e editadas aparecerão aqui.";
 "Ayu.AddAccountHelp" = "Você pode adicionar até 500 contas com números de telefone diferentes.";
-"Ayu.HeroGhostOn" = "Modo fantasma ativado";
-"Ayu.HeroGhostOff" = "Modo fantasma desativado";
-"Ayu.HeroHidden" = "Ocultos: %@ de %@";
 "Ayu.GhostSubtitle" = "Online, leitura, digitação, gravação, envio e stories";
 "Ayu.GhostFooter" = "O modo fantasma ativa todas as opções abaixo e mantém os valores delas.";
 "Ayu.HideSection" = "O que ocultar";
@@ -92,7 +89,6 @@
 "Ayu.ReadOnSend" = "Ler o chat ao responder";
 "Ayu.ReadOnSendInfo" = "Uma mensagem enviada marca o chat como lido";
 "Ayu.QuickToggle" = "Botão na aba Conversas";
-"Ayu.QuickToggleInfo" = "Mantenha pressionada a aba Conversas para ligar ou desligar rapidamente o modo fantasma.";
 "Ayu.ContentSection" = "Conteúdo";
 "Ayu.IgnoreProtection" = "Ignorar proteção de conteúdo";
 "Ayu.IgnoreProtectionInfo" = "Salvar, copiar e encaminhar de chats protegidos";
@@ -114,7 +110,7 @@
 
 "Settings.ContentSettings" = "Configurações de Conteúdo";
 
-"Settings.Tabs.Header" = "ABAS";
+"Settings.Tabs.Header" = "Abas";
 "Settings.Tabs.HideTabBar" = "Ocultar Abas de Guias";
 "Settings.Tabs.ShowContacts" = "Mostrar Aba dos Contatos";
 "Settings.Tabs.ShowNames" = "Mostrar nomes das abas";
@@ -132,7 +128,6 @@
 /* Example: Hide "All Chats" */
 "Settings.Folders.AllChatsHidden" = "Ocultar \"%@\"";
 "Settings.Folders.RememberLast" = "Abrir última pasta";
-"Settings.Folders.RememberLast.Notice" = "O Swiftgram abrirá a última pasta usada após reiniciar ou trocar de conta";
 
 "Settings.Folders.CompactNames" = "Espaçamento Menor";
 "Settings.Folders.AllChatsTitle" = "Título \"Todos os bate-papos\"";
@@ -142,7 +137,7 @@
 "Settings.Folders.AllChatsTitle.none" = "Padrão";
 
 
-"Settings.ChatList.Header" = "LISTA DE CHAT";
+"Settings.ChatList.Header" = "Lista de chat";
 "Settings.CompactChatList" = "Lista de Bate-Papo Compacta";
 
 "Settings.Profiles.Header" = "Perfis";
@@ -158,15 +153,13 @@
 /* Do not translate */
 "Settings.Translation.Backend.gtranslate" = "GTranslate";
 "Settings.Translation.Backend.system" = "Sistema";
-"Settings.Translation.Backend.Notice" = "O Swiftgram usará %@ caso o serviço de tradução selecionado não esteja disponível.";
 
-"Settings.Transcription.Header" = "VOZ PARA TEXTO";
+"Settings.Transcription.Header" = "Voz para texto";
 "Settings.Transcription.Backend" = "Serviço";
 /* Do not translate */
 "Settings.Transcription.Backend.default" = "Telegram";
 /* Do not translate */
 "Settings.Transcription.Backend.apple" = "Apple";
-"Settings.Transcription.Backend.Notice" = "O Swiftgram usará %@ caso o serviço de transcrição selecionado não esteja disponível.";
 
 "Stories.Warning.Author" = "Autor";
 "Stories.Warning.ViewStory" = "Ver Story?";
@@ -178,10 +171,10 @@
 "Settings.Photo.SendLarge" = "Enviar fotos grandes";
 "Settings.Photo.SendLarge.Notice" = "Aumentar o limite de tamanho de imagens comprimidas para 2560px";
 
-"Settings.VideoNotes.Header" = "VÍDEOS REDONDOS";
+"Settings.VideoNotes.Header" = "Vídeos redondos";
 "Settings.VideoNotes.StartWithRearCam" = "Iniciar com a câmera traseira";
 
-"Settings.CustomColors.Header" = "CORES DA CONTA";
+"Settings.CustomColors.Header" = "Cores da conta";
 "Settings.CustomColors.Saturation" = "SATURAÇÃO";
 /* Make sure to escape Percentage sign % */
 "Settings.CustomColors.Saturation.Notice" = "Defina a saturação para 0%% para desativar as cores da conta";
@@ -215,7 +208,7 @@
 "Common.RestartRequired" = "Reinício necessário";
 "Common.RestartNow" = "Reiniciar agora";
 "Common.OpenTelegram" = "Abrir Telegram";
-"Common.UseTelegramForPremium" = "Observe que para obter o Telegram Premium, você precisa usar o aplicativo oficial do Telegram. Depois de obter o Telegram Premium, todos os seus recursos ficarão disponíveis no Swiftgram.";
+"Common.UseTelegramForPremium" = "Observe que para obter o Telegram Premium, você precisa usar o aplicativo oficial do Telegram. Depois de obter o Telegram Premium, todos os seus recursos ficarão disponíveis no AyuGram.";
 "Common.UpdateOS" = "Atualização do iOS necessária";
 "Common.KnowWhatYouDo" = "Por favor, mude estas configurações apenas se souber o que elas fazem.";
 
@@ -230,8 +223,8 @@
 "ContextMenu.SaveToCloud" = "Salvar na Nuvem";
 "ContextMenu.SelectFromUser" = "Selecionar do Autor";
 
-"Settings.ContextMenu" = "MENU DE CONTEXTO";
-"Settings.ContextMenu.Notice" = "Entradas desativadas estarão disponíveis no sub-menu 'Swiftgram'.";
+"Settings.ContextMenu" = "Menu de contexto";
+"Settings.ContextMenu.Notice" = "Entradas desativadas estarão disponíveis no sub-menu 'AyuGram'.";
 
 
 "Settings.ChatSwipeOptions" = "Opções de deslizar Lista de Chat";
@@ -246,7 +239,7 @@
 "Settings.SendAsButton" = "Botão \"%@\"";
 "Settings.SnapDeletionEffect" = "Efeitos de exclusão de mensagens";
 
-"Settings.Stickers.Size" = "TAMANHO";
+"Settings.Stickers.Size" = "Tamanho";
 "Settings.Stickers.Timestamp" = "Mostrar Data/Hora";
 
 "Settings.RecordingButton" = "Botão de gravação de voz";
@@ -257,7 +250,7 @@
 /* Date when chat was created. "created: 24 May 2016" */
 "Chat.Created" = "criado: %@";
 
-/* Date when user joined the chat. "Joined Swiftgram Chat" */
+/* Date when user joined the chat. "Joined AyuGram Chat" */
 "Chat.JoinedDateTitle" = "Entrou em %@";
 /* Date when user registered in Telegram. Will be shown like "Registered\n24 May 2016" */
 "Chat.RegDate" = "Registrado";
@@ -275,7 +268,6 @@
 "Settings.secondsInMessages" = "Segundos em Mensagens";
 
 "Settings.CallConfirmation" = "Confirmação de chamada";
-"Settings.CallConfirmation.Notice" = "O Swiftgram pedirá sua confirmação antes de fazer uma chamada.";
 
 /* Confirmation before making a Call */
 "CallConfirmation.Audio.Title" = "Fazer uma Chamada?";
@@ -289,23 +281,9 @@
 "Settings.swipeForVideoPIP.Notice" = "Se habilitado, deslizar o vídeo o abrirá em modo Picture-in-Picture.";
 
 "SessionBackup.Title" = "Backup de Sessão";
-"SessionBackup.Sessions.Title" = "Sessões";
-"SessionBackup.Actions.Backup" = "Backup para o Keychain";
-"SessionBackup.Actions.Restore" = "Restaurar do Keychain";
-"SessionBackup.Actions.DeleteAll" = "Excluir Backup do Keychain";
-"SessionBackup.Actions.DeleteOne" = "Excluir do Backup";
-"SessionBackup.Actions.RemoveFromApp" = "Remover do App";
 "SessionBackup.LastBackupAt" = "Último Backup: %@";
 "SessionBackup.RestoreOK" = "OK. Sessões restauradas: %@";
-"SessionBackup.LoggedIn" = "Conectado";
-"SessionBackup.LoggedOut" = "Desconectado";
 "SessionBackup.DeleteAll.Title" = "Excluir Todas as Sessões?";
-"SessionBackup.DeleteAll.Text" = "Todas as sessões serão removidas do Keychain.\n\nAs contas não serão desconectadas do Swiftgram.";
-"SessionBackup.DeleteSingle.Title" = "Excluir 1 (uma) Sessão?";
-"SessionBackup.DeleteSingle.Text" = "%@ sessão será removida do Keychain.\n\nA conta não será desconectada do Swiftgram.";
-"SessionBackup.RemoveFromApp.Title" = "Remover conta do App?";
-"SessionBackup.RemoveFromApp.Text" = "%@ sessão SERÁ REMOVIDA do Swiftgram! A sessão permanecerá ativa, para que você possa restaurá-la mais tarde.";
-"SessionBackup.Notice" = "As sessões são criptografadas e armazenadas no Acesso às Chaves do dispositivo. As sessões nunca saem do seu dispositivo.\n\nIMPORTANTE: Para restaurar sessões em um novo dispositivo ou após a redefinição do sistema operacional, você DEVE habilitar backups criptografados, caso contrário o Keychain não será transferido.\n\nNOTA: as sessões ainda podem ser revogadas pelo Telegram ou de outro dispositivo.";
 
 "MessageFilter.Title" = "Filtro de Mensagens";
 "MessageFilter.SubTitle" = "Remova distrações e reduza a visibilidade de mensagens contendo palavras-chave abaixo.\nAs palavras-chave são sensíveis a maiúsculas e minúsculas.";
@@ -314,7 +292,7 @@
 
 "InputToolbar.Title" = "Painel de Formatação";
 
-"Notifications.MentionsAndReplies.Title" = "@Menções e Respostas";
+"Notifications.MentionsAndReplies.Title" = "Menções e Respostas";
 "Notifications.MentionsAndReplies.value.default" = "Padrão";
 "Notifications.MentionsAndReplies.value.silenced" = "Silenciado";
 "Notifications.MentionsAndReplies.value.disabled" = "Desativado";
@@ -324,63 +302,20 @@
 "Notifications.PinnedMessages.value.disabled" = "Desativado";
 
 
-"PayWall.Text" = "Supercarregado com recursos Pro";
 
-"PayWall.SessionBackup.Title" = "Backup de Sessão";
-"PayWall.SessionBackup.Notice" = "Faça login em contas sem código, mesmo depois de reinstalar. Armazenamento seguro com Keychain no dispositivo.";
-"PayWall.SessionBackup.Description" = "Alterar o dispositivo ou excluir o Swiftgram não é mais um problema. Restaure todas as sessões que ainda estão ativas nos servidores do Telegram.";
 
-"PayWall.MessageFilter.Title" = "Filtro de Mensagens";
-"PayWall.MessageFilter.Notice" = "Reduza a visibilidade de SPAM, promoções e mensagens irritantes.";
-"PayWall.MessageFilter.Description" = "Crie uma lista de palavras-chave que você não quer ver frequentemente e o Swiftgram reduzirá as distrações.";
 
-"PayWall.Notifications.Title" = "Desativar @menções e respostas";
-"PayWall.Notifications.Notice" = "Oculte ou silencie notificações não importantes.";
-"PayWall.Notifications.Description" = "Não há mais mensagens fixadas ou @menções quando você precisa de alguma coisa.";
 
-"PayWall.InputToolbar.Title" = "Painel de Formatação";
-"PayWall.InputToolbar.Notice" = "Economize tempo formatando as mensagens com apenas um único toque.";
-"PayWall.InputToolbar.Description" = "Aplique e limpe a formatação ou insira novas linhas como um profissional.";
 
-"PayWall.AppIcons.Title" = "Ícones de Aplicativos Exclusivos";
-"PayWall.AppIcons.Notice" = "Personalize a aparência do Swiftgram na sua tela inicial.";
 
-"PayWall.About.Title" = "Sobre o Swiftgram Pro";
-"PayWall.About.Notice" = "A versão gratuita do Swiftgram oferece dezenas de recursos e melhorias em relação ao aplicativo Telegram. Inovar e manter o Swiftgram em sincronia com as atualizações mensais do Telegram é um grande esforço que requer muito tempo e hardware caro.\n\nO Swiftgram é um aplicativo de código aberto que respeita sua privacidade e não incomoda você com anúncios. Ao se inscrever no Swiftgram Pro, você obtém acesso a recursos exclusivos e apoia um desenvolvedor independente.";
-/* DO NOT TRANSLATE */
-"PayWall.About.Signature" = "@Kylmakalle";
-/* DO NOT TRANSLATE */
-"PayWall.About.SignatureURL" = "https://t.me/Kylmakalle";
 
-"PayWall.ProSupport.Title" = "Problemas com pagamento?";
-"PayWall.ProSupport.Contact" = "Não se preocupe!";
 
-"PayWall.RestorePurchases" = "Restaurar Compras";
-"PayWall.Terms" = "Termos de Serviço";
-"PayWall.Privacy" = "Política de Privacidade";
-"PayWall.TermsURL" = "https://swiftgram.app/terms";
-"PayWall.PrivacyURL" = "https://swiftgram.app/privacy";
-"PayWall.Notice.Markdown" = "Ao se inscrever no Swiftgram Pro, você concorda com os [Termos de Serviço do Swiftgram](%1$@) e com a [Política de Privacidade](%2$@).";
-"PayWall.Notice.Raw" = "Ao se inscrever no Swiftgram Pro, você concorda com os Termos de Serviço e Política de Privacidade do Swiftgram.";
 
-"PayWall.Button.OpenPro" = "Usar recursos Pro";
-"PayWall.Button.Purchasing" = "Adquirindo...";
-"PayWall.Button.Restoring" = "Restaurando Compras...";
-"PayWall.Button.Validating" = "Validando Compra...";
-"PayWall.Button.PaymentsUnavailable" = "Pagamentos indisponíveis";
-"PayWall.Button.BuyInAppStore" = "Inscrever-se na versão da App Store";
-"PayWall.Button.Subscribe" = "Assinar por %@ / mês";
-"PayWall.Button.ContactingAppStore" = "Contatando App Store...";
 
 "Paywall.Error.Title" = "Erro";
-"PayWall.ValidationError" = "Erro de Validação";
-"PayWall.ValidationError.TryAgain" = "Algo deu errado durante a validação da compra. Sem problemas! Tente Restaurar Compras um pouco mais tarde.";
-"PayWall.ValidationError.Expired" = "Sua assinatura expirou. Inscreva-se novamente para recuperar o acesso aos recursos Pro.";
 
-"AppBadge.Title" = "Emblema do Aplicativo";
-"AppBadge.Notice" = "Personalizar Emblema do Aplicativo Exibido nas capturas de tela";
 
-"Settings.NY.Header" = "EFEITOS DE FERIADO";
+"Settings.NY.Header" = "Efeitos de feriado";
 "Settings.NY.Style" = "Estilo";
 "Settings.NY.Style.default" = "Desativado";
 "Settings.NY.Style.snow" = "Neve";
@@ -402,7 +337,6 @@
 "Ayu.SaveMedia" = "Guardar mídia em cache";
 "Ayu.BeforeEdit" = "Antes da edição";
 "Ayu.Deleted" = "Apagado";
-"Ayu.ServerPresence" = "No servidor: %@";
 "Ayu.ServerUnavailable" = "Estado do servidor indisponível";
 "Ayu.SendReadReceipt" = "Enviar confirmação de leitura";
 "Ayu.ViewWithoutReceipt" = "Ver sem confirmação";
@@ -424,7 +358,6 @@
 "Ayu.SilentAlways" = "Sempre";
 "Ayu.ScheduleInGhost" = "Enviar como agendada";
 "Ayu.ScheduleInGhostInfo" = "No modo fantasma as mensagens saem agendadas em 12 segundos, assim você nunca aparece online";
-"Ayu.ChatsSection" = "Conversas";
 "Ayu.DisableAds" = "Ocultar mensagens patrocinadas";
 "Ayu.DisableLinkWarning" = "Sem aviso para links ocultos";
 "Ayu.DisableGreeting" = "Sem figurinha de saudação";

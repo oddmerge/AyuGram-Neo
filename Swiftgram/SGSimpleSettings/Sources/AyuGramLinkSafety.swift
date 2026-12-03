@@ -1,28 +1,14 @@
 import Foundation
-import CryptoKit
 
 public enum AyuGramLinkSafety {
     public static let didChange = AyuGramSettings.didChange
 
-    private static let checkKey = "ayugram.links.check"
     private static let scriptGuardKey = "ayugram.links.scriptGuard"
     private static let allowedKey = "ayugram.links.scriptAllowed"
     private static let noticeKey = "ayugram.links.vulnerableNotice"
     private static let miniAppsKey = "ayugram.links.miniAppsAllowed"
-    private static let lock = NSLock()
-    private static var verdicts: [String: (Bool, Double)] = [:]
 
-    public static let trustedHosts: [String] = ["telegram.org", "t.me", "telegram.me", "telegra.ph", "telesco.pe", "fragment.com", "mapixdev.com", "apple.com", "icloud.com"]
-
-    public static var checkLinks: Bool {
-        get {
-            return UserDefaults.standard.object(forKey: checkKey) as? Bool ?? true
-        }
-        set {
-            UserDefaults.standard.set(newValue, forKey: checkKey)
-            NotificationCenter.default.post(name: didChange, object: nil)
-        }
-    }
+    public static let trustedHosts: [String] = ["telegram.org", "t.me", "telegram.me", "telegra.ph", "telesco.pe", "fragment.com", "apple.com", "icloud.com"]
 
     public static var scriptGuard: Bool {
         get {
@@ -30,18 +16,6 @@ public enum AyuGramLinkSafety {
         }
         set {
             UserDefaults.standard.set(newValue, forKey: scriptGuardKey)
-            NotificationCenter.default.post(name: didChange, object: nil)
-        }
-    }
-
-    private static let sessionGuardKey = "ayugram.links.sessionGuard"
-
-    public static var sessionGuard: Bool {
-        get {
-            return UserDefaults.standard.object(forKey: sessionGuardKey) as? Bool ?? true
-        }
-        set {
-            UserDefaults.standard.set(newValue, forKey: sessionGuardKey)
             NotificationCenter.default.post(name: didChange, object: nil)
         }
     }
@@ -103,11 +77,6 @@ public enum AyuGramLinkSafety {
         NotificationCenter.default.post(name: didChange, object: nil)
     }
 
-    public static func clearAllowedScripts() {
-        UserDefaults.standard.removeObject(forKey: allowedKey)
-        NotificationCenter.default.post(name: didChange, object: nil)
-    }
-
     public static func shouldBlockScript(host: String?) -> Bool {
         guard isVulnerableSystem, scriptGuard, let host = normalizedHost(host) else {
             return false
@@ -144,6 +113,7 @@ public enum AyuGramLinkSafety {
         UserDefaults.standard.set(Array(list.suffix(500)), forKey: miniAppsKey)
     }
 
+    /// The host and its parent domains (`a.b.example.com` -> `a.b.example.com`, `b.example.com`, `example.com`), at most five.
     public static func candidateHosts(_ host: String) -> [String] {
         if host.allSatisfy({ $0.isNumber || $0 == "." }) {
             return [host]
@@ -160,76 +130,5 @@ public enum AyuGramLinkSafety {
             }
         }
         return result
-    }
-
-    public static func hash(_ host: String) -> String {
-        let digest = SHA256.hash(data: Data(("ayugram-link|" + host).utf8))
-        return digest.map { String(format: "%02x", $0) }.joined()
-    }
-
-    public static func check(url: URL, completion: @escaping (_ dangerous: Bool, _ host: String) -> Void) {
-        guard let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https", let host = normalizedHost(url.host) else {
-            completion(false, url.host ?? "")
-            return
-        }
-        if !checkLinks || isTrusted(host: host) {
-            completion(false, host)
-            return
-        }
-        let hashes = candidateHosts(host).map(hash)
-        let now = CFAbsoluteTimeGetCurrent()
-        lock.lock()
-        let cached = verdicts[host]
-        lock.unlock()
-        if let cached, now - cached.1 < 15 * 60 {
-            completion(cached.0, host)
-            return
-        }
-        let prefixes = Set(hashes.map { String($0.prefix(8)) }).sorted().joined(separator: ",")
-        guard let request = URL(string: AyuGramSecurity.relayURL + "/links/check?p=" + prefixes) else {
-            completion(false, host)
-            return
-        }
-        var urlRequest = URLRequest(url: request, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 2.5)
-        urlRequest.httpMethod = "GET"
-        URLSession.shared.dataTask(with: urlRequest, completionHandler: { data, response, _ in
-            var dangerous = false
-            var known = false
-            if (response as? HTTPURLResponse)?.statusCode == 200, let data, let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any], let list = object["hashes"] as? [String] {
-                known = true
-                dangerous = hashes.contains(where: { list.contains($0) })
-            }
-            if known {
-                lock.lock()
-                verdicts[host] = (dangerous, CFAbsoluteTimeGetCurrent())
-                if verdicts.count > 2000 {
-                    verdicts.removeAll()
-                }
-                lock.unlock()
-            }
-            DispatchQueue.main.async {
-                completion(dangerous, host)
-            }
-        }).resume()
-    }
-
-    public static func currentAddress(completion: @escaping (_ ip: String, _ country: String) -> Void) {
-        guard let url = URL(string: AyuGramSecurity.relayURL + "/links/ip") else {
-            completion("", "")
-            return
-        }
-        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 10.0)
-        request.httpMethod = "GET"
-        URLSession.shared.dataTask(with: request, completionHandler: { data, response, _ in
-            var ip = ""
-            var country = ""
-            if (response as? HTTPURLResponse)?.statusCode == 200, let data, let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
-                ip = object["ip"] as? String ?? ""
-                country = object["country"] as? String ?? ""
-            }
-            DispatchQueue.main.async {
-                completion(ip, country)
-            }
-        }).resume()
     }
 }

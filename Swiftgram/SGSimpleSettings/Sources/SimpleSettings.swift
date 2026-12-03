@@ -74,8 +74,7 @@ public class SGSimpleSettings {
             { let _ = self.startTelescopeWithRearCam },
             { let _ = self.hideRecordingButton },
             { let _ = self.inputToolbar },
-            { let _ = self.dismissedSGSuggestions },
-            { let _ = self.customAppBadge }
+            { let _ = self.dismissedSGSuggestions }
         ]
 
         tasks.forEach { task in
@@ -168,7 +167,6 @@ public class SGSimpleSettings {
         case duckyAppIconAvailable
         case transcriptionBackend
         case translationBackend
-        case customAppBadge
         case canUseNY
         case nyStyle
         case wideTabBar
@@ -321,7 +319,6 @@ public class SGSimpleSettings {
         Keys.duckyAppIconAvailable.rawValue: true,
         Keys.transcriptionBackend.rawValue: TranscriptionBackend.default.rawValue,
         Keys.translationBackend.rawValue: TranslationBackend.default.rawValue,
-        Keys.customAppBadge.rawValue: "",
         Keys.canUseNY.rawValue: false,
         Keys.nyStyle.rawValue: NYStyle.default.rawValue,
         Keys.wideTabBar.rawValue: false,
@@ -578,9 +575,6 @@ public class SGSimpleSettings {
 
     @UserDefault(key: Keys.translationBackend.rawValue)
     public var translationBackend: String
-
-    @UserDefault(key: Keys.customAppBadge.rawValue)
-    public var customAppBadge: String
 
     @UserDefault(key: Keys.canUseNY.rawValue)
     public var canUseNY: Bool

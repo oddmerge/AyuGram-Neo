@@ -1911,14 +1911,18 @@ final class UniversalVideoGalleryItemNode: ZoomableContentGalleryItemNode {
                 self.imageNode = imageNode
             }
             
-            var hasSettingsButton = false
+            var isMessage = false
+            if let contentInfo = item.contentInfo, case .message = contentInfo {
+                isMessage = true
+            }
+            let controls = UniversalVideoGalleryItemControls(isSecret: item.isSecret, isMessage: isMessage, isAnimated: isAnimated, disablePlayerControls: disablePlayerControls, disablePictureInPicture: disablePictureInPicture, forceEnablePictureInPicture: forceEnablePiP)
                         
             var barButtonItems: [UIBarButtonItem] = []
             if hasLinkedStickers {
                 self.displayStickersButton = true
             }
             
-            if forceEnablePiP || (!isAnimated && !disablePlayerControls && !disablePictureInPicture) {
+            if controls.pictureInPicture {
                 /*let rightBarButtonItem = UIBarButtonItem(image: pictureInPictureButtonImage, style: .plain, target: self, action: #selector(self.pictureInPictureButtonPressed))
                 rightBarButtonItem.accessibilityLabel = self.presentationData.strings.Gallery_VoiceOver_PictureInPicture
                 self.pictureInPictureButton = rightBarButtonItem
@@ -1984,10 +1988,6 @@ final class UniversalVideoGalleryItemNode: ZoomableContentGalleryItemNode {
                     hasMoreButton = true
                 }
                 
-                if !isAnimated && !disablePlayerControls {
-                    hasSettingsButton = true
-                }
-                
                 if hasMoreButton {
                     let moreMenuItem = UIBarButtonItem(customDisplayNode: self.moreBarButton)!
                     moreMenuItem.accessibilityLabel = self.presentationData.strings.Common_More
@@ -1995,11 +1995,13 @@ final class UniversalVideoGalleryItemNode: ZoomableContentGalleryItemNode {
                 }
             }
 
-            if hasSettingsButton {
+            if controls.settings {
                 self.settingsButtonState = ChatItemGalleryFooterContentNode.SettingsButtonState(
                     speed: nil,
                     quality: nil
                 )
+            } else {
+                self.settingsButtonState = nil
             }
             self._rightBarButtonItems.set(.single(barButtonItems))
         
@@ -3117,6 +3119,11 @@ final class UniversalVideoGalleryItemNode: ZoomableContentGalleryItemNode {
         guard let item = self.item, let videoNode = self.videoNode else {
             return
         }
+        // Secret media stays in its protected viewer: without the content no path (button, link tap, automatic PiP
+        // on leaving the app) can start picture-in-picture.
+        if item.isSecret {
+            return
+        }
         
         if videoNode.getVideoLayer() == nil {
             return
@@ -3546,9 +3553,7 @@ final class UniversalVideoGalleryItemNode: ZoomableContentGalleryItemNode {
     }
 
 
-    private typealias SGContextMenuItems = (items: [ContextMenuItem], topItems: [ContextMenuItem])
-
-    private func contextMenuMainItems(isSettings: Bool, dismiss: @escaping () -> Void) -> Signal<SGContextMenuItems, NoError> {
+    private func contextMenuMainItems(isSettings: Bool, dismiss: @escaping () -> Void) -> Signal<(items: [ContextMenuItem], topItems: [ContextMenuItem]), NoError> {
         guard let videoNode = self.videoNode, let item = self.item else {
             return .single(([], []))
         }
@@ -3560,12 +3565,15 @@ final class UniversalVideoGalleryItemNode: ZoomableContentGalleryItemNode {
             peer = .single(nil)
         }
 
-        func mapMenu(values: (MediaPlayerStatus?, EnginePeer?, (current: Int, preferred: UniversalVideoContentVideoQuality, available: [Int])?)) -> SGContextMenuItems {
-            let (status, peer, videoQualityState) = values
-            guard let status = status else {
-                return (items: [], topItems: [])
+        return combineLatest(queue: Queue.mainQueue(),
+            videoNode.status |> take(1),
+            peer,
+            videoNode.videoQualityStateSignal()
+        )
+        |> map { [weak self] status, peer, videoQualityState -> (items: [ContextMenuItem], topItems: [ContextMenuItem]) in
+            guard let status = status, let strongSelf = self else {
+                return ([], [])
             }
-            let strongSelf = self
 
             var topItems: [ContextMenuItem] = []
             var items: [ContextMenuItem] = []
@@ -3596,7 +3604,7 @@ final class UniversalVideoGalleryItemNode: ZoomableContentGalleryItemNode {
                             } else {
                                 return UIImage()
                             }
-                        }), action: { [weak self] _, f in
+                        }), action: { _, f in
                             f(.default)
                             
                             guard let strongSelf = self, let videoNode = strongSelf.videoNode else {
@@ -3700,8 +3708,8 @@ final class UniversalVideoGalleryItemNode: ZoomableContentGalleryItemNode {
                     }
                 }
             } else {
-                if let (message, maybeFile, _) = strongSelf.contentInfo(), let file = maybeFile, !message.isCopyProtected() && !item.peerIsCopyProtected && message.paidContent == nil {
-                    items.append(.action(ContextMenuActionItem(text: strongSelf.presentationData.strings.Gallery_MenuSaveToGallery, icon: { theme in generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Download"), color: theme.actionSheet.primaryTextColor) }, action: { [weak self] c, _ in
+                if let (message, maybeFile, _) = strongSelf.contentInfo(), let file = maybeFile, !message.isCopyProtected() && !message.containsSecretMedia && !item.peerIsCopyProtected && message.paidContent == nil {
+                    items.append(.action(ContextMenuActionItem(text: strongSelf.presentationData.strings.Gallery_MenuSaveToGallery, icon: { theme in generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Download"), color: theme.actionSheet.primaryTextColor) }, action: { c, _ in
                         guard let self else {
                             c?.dismiss(result: .default, completion: nil)
                             return
@@ -3874,7 +3882,7 @@ final class UniversalVideoGalleryItemNode: ZoomableContentGalleryItemNode {
                     })))
                 }
                 
-                if let (message, _, _) = strongSelf.contentInfo(), let image = message.effectiveMedia.first(where: { $0 is TelegramMediaImage }) as? TelegramMediaImage, !message.isCopyProtected() && !item.peerIsCopyProtected && message.paidContent == nil {
+                if let (message, _, _) = strongSelf.contentInfo(), let image = message.effectiveMedia.first(where: { $0 is TelegramMediaImage }) as? TelegramMediaImage, !message.isCopyProtected() && !message.containsSecretMedia && !item.peerIsCopyProtected && message.paidContent == nil {
                     let context = strongSelf.context
                     var videoReference: AnyMediaReference?
                     if let video = image.video {
@@ -3905,7 +3913,7 @@ final class UniversalVideoGalleryItemNode: ZoomableContentGalleryItemNode {
                             
                             let item = OpenInItem.url(url: url)
                             let openText = strongSelf.presentationData.strings.Conversation_FileOpenIn
-                            items.append(.action(ContextMenuActionItem(text: openText, textColor: .primary, icon: { theme in generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Share"), color: theme.contextMenu.primaryColor) }, action: { [weak self] _, f in
+                            items.append(.action(ContextMenuActionItem(text: openText, textColor: .primary, icon: { theme in generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Share"), color: theme.contextMenu.primaryColor) }, action: { _, f in
                                 f(.default)
                                 
                                 if let strongSelf = self, let controller = strongSelf.galleryController() {
@@ -3947,7 +3955,7 @@ final class UniversalVideoGalleryItemNode: ZoomableContentGalleryItemNode {
                 }
                 
                 if strongSelf.canDelete() {
-                    items.append(.action(ContextMenuActionItem(text: strongSelf.presentationData.strings.Common_Delete, textColor: .destructive, icon: { theme in generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Delete"), color: theme.contextMenu.destructiveColor) }, action: { [weak self] _, f in
+                    items.append(.action(ContextMenuActionItem(text: strongSelf.presentationData.strings.Common_Delete, textColor: .destructive, icon: { theme in generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Delete"), color: theme.contextMenu.destructiveColor) }, action: { _, f in
                         f(.default)
                         
                         if let strongSelf = self {
@@ -3970,14 +3978,6 @@ final class UniversalVideoGalleryItemNode: ZoomableContentGalleryItemNode {
 
             return (items: items, topItems: topItems)
         }
-
-        return combineLatest(queue: Queue.mainQueue(),
-            videoNode.status |> take(1),
-            peer,
-            videoNode.videoQualityStateSignal() |> take(1)
-        )
-        |> take(1)
-        |> map(mapMenu(values:))
     }
 
     private var isAirPlayActive = false

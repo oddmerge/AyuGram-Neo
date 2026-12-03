@@ -141,30 +141,6 @@ public struct CustomSafeArea: ViewModifier {
 }
 
 @available(iOS 13.0, *)
-public extension View {
-    func sgTopSafeAreaInset(_ containerViewLayout: ContainerViewLayout?, _ navigationBarHeight: CGFloat) -> CGFloat {
-        return max(
-            (containerViewLayout?.safeInsets.top ?? 0) + (containerViewLayout?.intrinsicInsets.top ?? 0),
-            navigationBarHeight
-        )
-    }
-    
-    func sgBottomSafeAreaInset(_ containerViewLayout: ContainerViewLayout?) -> CGFloat {
-        return (containerViewLayout?.safeInsets.bottom ?? 0) + (containerViewLayout?.intrinsicInsets.bottom ?? 0)
-    }
-    
-    func sgLeftSafeAreaInset(_ containerViewLayout: ContainerViewLayout?) -> CGFloat {
-        return containerViewLayout?.safeInsets.left ?? 0
-    }
-
-    func sgRightSafeAreaInset(_ containerViewLayout: ContainerViewLayout?) -> CGFloat {
-        return containerViewLayout?.safeInsets.right ?? 0
-    }
-
-}
-
-
-@available(iOS 13.0, *)
 public final class LegacySwiftUIController: LegacyController {
     public var navigationBarHeightModel: ObservedValue<CGFloat>
     public var containerViewLayoutModel: ObservedValue<ContainerViewLayout?>
@@ -393,76 +369,6 @@ public extension Color {
     }
 }
 
-
-public enum BackgroundMaterial {
-    case ultraThinMaterial
-    case thinMaterial
-    case regularMaterial
-    case thickMaterial
-    case ultraThickMaterial
-    
-    @available(iOS 15.0, *)
-    var material: Material {
-        switch self {
-        case .ultraThinMaterial: return .ultraThinMaterial
-        case .thinMaterial: return .thinMaterial
-        case .regularMaterial: return .regularMaterial
-        case .thickMaterial: return .thickMaterial
-        case .ultraThickMaterial: return .ultraThickMaterial
-        }
-    }
-}
-
-public enum BounceBehavior {
-    case automatic
-    case always
-    case basedOnSize
-    
-    @available(iOS 16.4, *)
-    var behavior: ScrollBounceBehavior {
-        switch self {
-        case .automatic: return .automatic
-        case .always: return .always
-        case .basedOnSize: return .basedOnSize
-        }
-    }
-}
-
-
-@available(iOS 13.0, *)
-public extension View {
-    func fontWeightIfAvailable(_ weight: SwiftUI.Font.Weight) -> some View {
-        if #available(iOS 16.0, *) {
-            return self.fontWeight(weight)
-        } else {
-            return self
-        }
-    }
-    
-    func backgroundIfAvailable(material: BackgroundMaterial) -> some View {
-        if #available(iOS 15.0, *) {
-            return self.background(material.material)
-        } else {
-            return self.background(
-                Color(.systemBackground)
-                    .opacity(0.75)
-                    .blur(radius: 3)
-                    .overlay(Color.white.opacity(0.1))
-            )
-        }
-    }
-}
-
-@available(iOS 13.0, *)
-public extension View {
-    func scrollBounceBehaviorIfAvailable(_ behavior: BounceBehavior) -> some View {
-        if #available(iOS 16.4, *) {
-            return self.scrollBounceBehavior(behavior.behavior)
-        } else {
-            return self
-        }
-    }
-}
 
 @available(iOS 13.0, *)
 public extension View {

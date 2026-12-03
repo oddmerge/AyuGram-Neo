@@ -639,7 +639,8 @@ public func ayuGramFloatingMove(to navigationController: NavigationController) {
     }
 }
 
-private func ayuGramFloatingPresent(context: AccountContext, key: String, title: String, watchPeerId: EnginePeer.Id?, makeRoot: () -> ViewController?, openFull: (() -> Void)?) {
+private func ayuGramFloatingPresent(context: AccountContext, key: String, title: String, watchPeerId: EnginePeer.Id?, makeRoot: @escaping () async -> ViewController?, openFull: (() -> Void)?) {
+    Task { @MainActor in
     guard let rootNavigation = context.sharedContext.mainWindow?.viewController as? NavigationController else {
         return
     }
@@ -648,7 +649,7 @@ private func ayuGramFloatingPresent(context: AccountContext, key: String, title:
         host.bringToFront(existing)
         return
     }
-    guard let root = makeRoot() else {
+    guard let root = await makeRoot() else {
         return
     }
     let host: AyuGramFloatingHostController
@@ -675,6 +676,7 @@ private func ayuGramFloatingPresent(context: AccountContext, key: String, title:
     })
     host.add(panel)
     panel.appear()
+    }
 }
 
 public func ayuGramOpenFloatingChat(context: AccountContext, peerId: EnginePeer.Id, title: String, isGroup: Bool, openChat: @escaping () -> Void) {
@@ -685,12 +687,12 @@ public func ayuGramOpenFloatingChat(context: AccountContext, peerId: EnginePeer.
 
 public func ayuGramOpenFloatingProfile(context: AccountContext, peer: EnginePeer, openFull: @escaping () -> Void) {
     ayuGramFloatingPresent(context: context, key: "profile:\(peer.id.toInt64())", title: peer.compactDisplayTitle, watchPeerId: nil, makeRoot: {
-        return context.sharedContext.makePeerInfoController(context: context, updatedPresentationData: nil, peer: peer, mode: .generic, avatarInitiallyExpanded: false, fromChat: false, requestsContext: nil)
+        return await context.sharedContext.makePeerInfoController(context: context, updatedPresentationData: nil, peer: peer, mode: .generic, avatarInitiallyExpanded: false, fromChat: false, requestsContext: nil)
     }, openFull: openFull)
 }
 
 public func ayuGramOpenFloatingAccount(context: AccountContext, title: String, openFull: @escaping () -> Void) {
     ayuGramFloatingPresent(context: context, key: "account:\(context.account.id.int64)", title: title, watchPeerId: nil, makeRoot: {
-        return context.sharedContext.makeChatListController(context: context, location: .chatList(groupId: EngineChatList.Group(.root)), controlsHistoryPreload: false, hideNetworkActivityStatus: true, previewing: false, enableDebugActions: false)
+        return context.sharedContext.makeChatListController(context: context, location: .chatList(groupId: EngineChatList.Group(.root)), controlsHistoryPreload: false, hideNetworkActivityStatus: true, previewing: false, enableDebugActions: false, isSideList: false)
     }, openFull: openFull)
 }

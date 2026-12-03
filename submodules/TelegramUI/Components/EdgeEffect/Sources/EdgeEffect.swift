@@ -10,12 +10,12 @@ public class EdgeEffectView: UIView {
         case top
         case bottom
     }
-    
+
     public enum LegacyUIBehavior {
         case hidden
         case keep
     }
-    
+
     public var legacyUIBehavior: LegacyUIBehavior = .hidden
 
     private let contentView: UIView
@@ -79,7 +79,6 @@ public class EdgeEffectView: UIView {
             }
             self.contentView.isHidden = false
         }
-        
         #if DEBUG && false
         let content: UIColor = .blue
         //let blur: Bool = !"".isEmpty

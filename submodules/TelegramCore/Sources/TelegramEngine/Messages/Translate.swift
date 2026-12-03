@@ -1,5 +1,6 @@
 import SGGTranslate
 import SGTranslationLangFix
+import SGSimpleSettings
 
 import Foundation
 import Postbox
@@ -32,7 +33,67 @@ public enum TranslationTone: String {
     case formal
 }
 
+private func ayuUsesGoogleTranslate() -> Bool {
+    return SGSimpleSettings.shared.translationBackend == SGSimpleSettings.TranslationBackend.gtranslate.rawValue
+}
+
+/// Translates a rich post's own text and stores a page with the same pictures and layout.
+private func ayuTranslateRichPages(account: Account, messages: [Message], ids: [MessageId], toLang: String, translate: @escaping ([String]) -> Signal<[String], TranslationError>) -> Signal<Void, TranslationError> {
+    struct Job {
+        let id: MessageId
+        let page: InstantPage
+        let texts: [String]
+    }
+    var jobs: [Job] = []
+    for id in ids {
+        guard let message = messages.first(where: { $0.id == id }), let attribute = message.attributes.first(where: { $0 is RichTextMessageAttribute }) as? RichTextMessageAttribute else {
+            continue
+        }
+        let page = attribute.fullInstantPage ?? attribute.instantPage
+        jobs.append(Job(id: id, page: page, texts: ayuGramPageTexts(page)))
+    }
+    if jobs.isEmpty {
+        return .single(Void())
+    }
+    let signals: [Signal<(MessageId, InstantPage?), TranslationError>] = jobs.map { job in
+        if job.texts.isEmpty {
+            return .single((job.id, job.page))
+        }
+        return translate(job.texts)
+        |> map { translated -> (MessageId, InstantPage?) in
+            return (job.id, ayuGramTranslatedPage(job.page, texts: translated))
+        }
+    }
+    return combineLatest(signals)
+    |> mapToSignal { pages -> Signal<Void, TranslationError> in
+        return account.postbox.transaction { transaction in
+            for (id, page) in pages {
+                guard let page else {
+                    continue
+                }
+                let updatedAttribute = TranslationMessageAttribute(text: "", entities: [], toLang: toLang, instantPage: page)
+                transaction.updateMessage(id, update: { currentMessage in
+                    let storeForwardInfo = currentMessage.forwardInfo.flatMap(StoreMessageForwardInfo.init)
+                    var attributes = currentMessage.attributes.filter { !($0 is TranslationMessageAttribute) }
+                    attributes.append(updatedAttribute)
+                    return .update(StoreMessage(id: currentMessage.id, customStableId: nil, globallyUniqueId: currentMessage.globallyUniqueId, groupingKey: currentMessage.groupingKey, threadId: currentMessage.threadId, timestamp: currentMessage.timestamp, flags: StoreMessageFlags(currentMessage.flags), tags: currentMessage.tags, globalTags: currentMessage.globalTags, localTags: currentMessage.localTags, forwardInfo: storeForwardInfo, authorId: currentMessage.author?.id, text: currentMessage.text, attributes: attributes, media: currentMessage.media))
+                })
+            }
+        }
+        |> castError(TranslationError.self)
+    }
+}
+
 func _internal_translate(network: Network, text: String, toLang: String, entities: [MessageTextEntity] = [], tone: TranslationTone = .neutral, peer: Api.InputPeer? = nil, messageId: Int32? = nil) -> Signal<(String, [MessageTextEntity])?, TranslationError> {
+    if ayuUsesGoogleTranslate() {
+        return gtranslate(text, toLang)
+        |> map { translated -> (String, [MessageTextEntity])? in
+            return (translated, [])
+        }
+        |> mapError { _ -> TranslationError in
+            return .generic
+        }
+    }
     var flags: Int32 = 0
 
     if tone != .neutral {
@@ -108,7 +169,7 @@ func _internal_composeMessageWithAI(account: Account, text: String, entities: [M
             return .textIsEmpty
         } else if error.errorDescription == "INPUT_TEXT_TOO_LONG" {
             return .textTooLong
-        } else if error.errorDescription.hasPrefix("AICOMPOSE_FLOOD_PREMIUM ") {
+        } else if error.errorDescription.hasPrefix("AICOMPOSE_FLOOD_PREMIUM") {
             return .limitExceeded
         } else {
             return .generic
@@ -161,7 +222,7 @@ func _internal_composeRichMessageWithAI(account: Account, instantPage: InstantPa
             return .textIsEmpty
         } else if error.errorDescription == "INPUT_TEXT_TOO_LONG" {
             return .textTooLong
-        } else if error.errorDescription.hasPrefix("AICOMPOSE_FLOOD_PREMIUM ") {
+        } else if error.errorDescription.hasPrefix("AICOMPOSE_FLOOD_PREMIUM") {
             return .limitExceeded
         } else {
             return .generic
@@ -176,6 +237,21 @@ func _internal_composeRichMessageWithAI(account: Account, instantPage: InstantPa
 }
 
 func _internal_translateTexts(network: Network, texts: [(String, [MessageTextEntity])], toLang: String, tone: TranslationTone = .neutral) -> Signal<[(String, [MessageTextEntity])], TranslationError> {
+    if ayuUsesGoogleTranslate() {
+        if texts.isEmpty {
+            return .single([])
+        }
+        let signals: [Signal<(String, [MessageTextEntity]), TranslationError>] = texts.map { text, _ in
+            return gtranslate(text, toLang)
+            |> map { translated -> (String, [MessageTextEntity]) in
+                return (translated, [])
+            }
+            |> mapError { _ -> TranslationError in
+                return .generic
+            }
+        }
+        return combineLatest(signals)
+    }
     var flags: Int32 = 0
     flags |= (1 << 1)
     
@@ -237,8 +313,8 @@ public var engineExperimentalInternalTranslationService: ExperimentalInternalTra
 
 /// Translates rich messages (those carrying a `RichTextMessageAttribute`) by id via
 /// `messages.translateRichMessage`, stores each result as a `TranslationMessageAttribute` with the
-/// translated `InstantPage`, and returns the pages keyed by message id.
-func _internal_translateRichMessages(account: Account, inputPeer: Api.InputPeer, messageIds: [EngineMessage.Id], toLang: String, tone: TranslationTone = .neutral) -> Signal<[EngineMessage.Id: InstantPage], TranslationError> {
+/// translated `InstantPage` (unless `storeTranslation` is false), and returns the pages keyed by message id.
+func _internal_translateRichMessages(account: Account, inputPeer: Api.InputPeer, messageIds: [EngineMessage.Id], toLang: String, tone: TranslationTone = .neutral, storeTranslation: Bool = true) -> Signal<[EngineMessage.Id: InstantPage], TranslationError> {
     var flags: Int32 = 0
     flags |= (1 << 0)
     if tone != .neutral {
@@ -267,6 +343,9 @@ func _internal_translateRichMessages(account: Account, inputPeer: Api.InputPeer,
             for (i, richMessage) in data.result.enumerated() where i < messageIds.count {
                 pages[messageIds[i]] = RichTextMessageAttribute(apiRichMessage: richMessage).instantPage
             }
+        }
+        if !storeTranslation {
+            return .single(pages)
         }
         return account.postbox.transaction { transaction -> [EngineMessage.Id: InstantPage] in
             for (messageId, page) in pages {
@@ -338,6 +417,39 @@ private func _internal_translateMessagesByPeerId(account: Account, peerId: Engin
         let richSignal: Signal<Void, TranslationError>
         if richMessageIds.isEmpty {
             richSignal = .single(Void())
+        } else if ayuUsesGoogleTranslate() {
+            richSignal = ayuTranslateRichPages(account: account, messages: messages, ids: richMessageIds, toLang: toLang, translate: { texts in
+                let signals: [Signal<String, TranslationError>] = texts.map { text in
+                    return gtranslate(text, toLang)
+                    |> mapError { _ -> TranslationError in
+                        return .generic
+                    }
+                }
+                return combineLatest(signals)
+            })
+        } else if enableLocalIfPossible, let engineExperimentalInternalTranslationService {
+            let sourceLang = fromLang ?? ""
+            richSignal = ayuTranslateRichPages(account: account, messages: messages, ids: richMessageIds, toLang: toLang, translate: { texts in
+                var mapped: [AnyHashable: String] = [:]
+                for (index, text) in texts.enumerated() {
+                    mapped[AnyHashable(index)] = text
+                }
+                return engineExperimentalInternalTranslationService.translate(texts: mapped, fromLang: sourceLang, toLang: toLang)
+                |> castError(TranslationError.self)
+                |> mapToSignal { result -> Signal<[String], TranslationError> in
+                    guard let result else {
+                        return .fail(.generic)
+                    }
+                    var ordered: [String] = []
+                    for index in 0 ..< texts.count {
+                        guard let text = result[AnyHashable(index)] else {
+                            return .fail(.generic)
+                        }
+                        ordered.append(text)
+                    }
+                    return .single(ordered)
+                }
+            })
         } else {
             richSignal = _internal_translateRichMessages(account: account, inputPeer: inputPeer, messageIds: richMessageIds, toLang: toLang, tone: tone)
             |> map { _ in Void() }
@@ -348,8 +460,24 @@ private func _internal_translateMessagesByPeerId(account: Account, peerId: Engin
         let msgs: Signal<Api.messages.TranslatedText?, TranslationError>
         if id.isEmpty {
             msgs = .single(nil)
+        } else if ayuUsesGoogleTranslate() {
+            let texts = plainMessageIds.map { id -> String in
+                return messages.first(where: { $0.id == id })?.text ?? ""
+            }
+            let signals: [Signal<String, TranslationError>] = texts.map { text in
+                return gtranslate(text, toLang)
+                |> mapError { _ -> TranslationError in
+                    return .generic
+                }
+            }
+            msgs = combineLatest(signals)
+            |> map { translated -> Api.messages.TranslatedText? in
+                return .translateResult(.init(result: translated.map { text in
+                    return .textWithEntities(.init(text: text, entities: []))
+                }))
+            }
         } else {
-            if enableLocalIfPossible, let engineExperimentalInternalTranslationService, let fromLang {
+            if enableLocalIfPossible, let engineExperimentalInternalTranslationService {
                 msgs = account.postbox.transaction { transaction -> [MessageId: String] in
                     var texts: [MessageId: String] = [:]
                     for messageId in plainMessageIds {
@@ -365,7 +493,7 @@ private func _internal_translateMessagesByPeerId(account: Account, peerId: Engin
                     for (id, text) in messageTexts {
                         mappedTexts[AnyHashable(id)] = text
                     }
-                    return engineExperimentalInternalTranslationService.translate(texts: mappedTexts, fromLang: fromLang, toLang: toLang)
+                    return engineExperimentalInternalTranslationService.translate(texts: mappedTexts, fromLang: fromLang ?? "", toLang: toLang)
                     |> castError(TranslationError.self)
                     |> mapToSignal { resultTexts -> Signal<Api.messages.TranslatedText?, TranslationError> in
                         guard let resultTexts else {
@@ -486,39 +614,28 @@ private func _internal_translateMessagesByPeerId(account: Account, peerId: Engin
 }
 
 func _internal_translateMessagesViaText(account: Account, messagesDict: [EngineMessage.Id: String], fromLang: String?, toLang: String, enableLocalIfPossible: Bool, generateEntitiesFunction: @escaping (String) -> [MessageTextEntity]) -> Signal<Never, TranslationError> {
-    var listOfSignals: [Signal<Void, TranslationError>] = []
-    for (messageId, text) in messagesDict {
-        listOfSignals.append(
-            //                _internal_translate(network: account.network, text: text, toLang: toLang)
-            //                |> mapToSignal { result -> Signal<Void, TranslationError> in
-            //                guard let translatedText = result else {
-            //                    return .complete()
-            //                }
-            gtranslate(text, toLang)
-            |> mapError { _ -> TranslationError in
-                return .generic
-            }
-            |> mapToSignal { translatedText -> Signal<Void, TranslationError> in
-//                guard case let .result(translatedText) = result else {
-//                    return .complete()
-//                }
-                return account.postbox.transaction { transaction in
-                    transaction.updateMessage(messageId, update: { currentMessage in
-                        let updatedAttribute: TranslationMessageAttribute = TranslationMessageAttribute(text: translatedText, entities: generateEntitiesFunction(translatedText), toLang: toLang)
-                        let storeForwardInfo = currentMessage.forwardInfo.flatMap(StoreMessageForwardInfo.init)
-                        var attributes = currentMessage.attributes.filter { !($0 is TranslationMessageAttribute) }
-
-                        attributes.append(updatedAttribute)
-
-                        return .update(StoreMessage(id: currentMessage.id, customStableId: nil, globallyUniqueId: currentMessage.globallyUniqueId, groupingKey: currentMessage.groupingKey, threadId: currentMessage.threadId, timestamp: currentMessage.timestamp, flags: StoreMessageFlags(currentMessage.flags), tags: currentMessage.tags, globalTags: currentMessage.globalTags, localTags: currentMessage.localTags, forwardInfo: storeForwardInfo, authorId: currentMessage.author?.id, text: currentMessage.text, attributes: attributes, media: currentMessage.media))
-                    })
-                }
-                |> castError(TranslationError.self)
-//                |> castError(TranslateFetchError.self)
-            }
-        )
+    if messagesDict.isEmpty {
+        return .complete()
     }
-    return combineLatest(listOfSignals) |> ignoreValues
+    let signals: [Signal<Void, TranslationError>] = messagesDict.map { messageId, text in
+        return _internal_translate(network: account.network, text: text, toLang: toLang)
+        |> mapToSignal { result -> Signal<Void, TranslationError> in
+            guard let translated = result else {
+                return .complete()
+            }
+            return account.postbox.transaction { transaction in
+                transaction.updateMessage(messageId, update: { currentMessage in
+                    let updatedAttribute = TranslationMessageAttribute(text: translated.0, entities: generateEntitiesFunction(translated.0), toLang: toLang)
+                    let storeForwardInfo = currentMessage.forwardInfo.flatMap(StoreMessageForwardInfo.init)
+                    var attributes = currentMessage.attributes.filter { !($0 is TranslationMessageAttribute) }
+                    attributes.append(updatedAttribute)
+                    return .update(StoreMessage(id: currentMessage.id, customStableId: nil, globallyUniqueId: currentMessage.globallyUniqueId, groupingKey: currentMessage.groupingKey, threadId: currentMessage.threadId, timestamp: currentMessage.timestamp, flags: StoreMessageFlags(currentMessage.flags), tags: currentMessage.tags, globalTags: currentMessage.globalTags, localTags: currentMessage.localTags, forwardInfo: storeForwardInfo, authorId: currentMessage.author?.id, text: currentMessage.text, attributes: attributes, media: currentMessage.media))
+                })
+            }
+            |> castError(TranslationError.self)
+        }
+    }
+    return combineLatest(signals) |> ignoreValues
 }
 
 func _internal_togglePeerMessagesTranslationHidden(account: Account, peerId: EnginePeer.Id, hidden: Bool) -> Signal<Never, NoError> {
@@ -577,11 +694,13 @@ public enum TelegramComposeAIMessageMode {
         public enum Id: Hashable {
             case standard(String)
             case custom(Int64)
+            case slug(String)
         }
         
         public enum Reference: Hashable {
             case standard(String)
             case custom(id: Int64, accessHash: Int64)
+            case slug(String)
             
             public var id: Id {
                 switch self {
@@ -589,6 +708,8 @@ public enum TelegramComposeAIMessageMode {
                     return .standard(type)
                 case let .custom(id, _):
                     return .custom(id)
+                case let .slug(slug):
+                    return .slug(slug)
                 }
             }
         }
@@ -883,6 +1004,8 @@ extension TelegramComposeAIMessageMode.CloudStyle.Reference {
             return .inputAiComposeToneDefault(Api.InputAiComposeTone.Cons_inputAiComposeToneDefault(tone: type))
         case let .custom(id, accessHash):
             return .inputAiComposeToneID(Api.InputAiComposeTone.Cons_inputAiComposeToneID(id: id, accessHash: accessHash))
+        case let .slug(slug):
+            return .inputAiComposeToneSlug(.init(slug: slug))
         }
     }
 }
@@ -928,7 +1051,7 @@ func _internal_composeAIMessage(account: Account, text: ComposedRichMessage, mod
         flags |= (1 << 2)
         return account.network.request(Api.functions.messages.composeRichMessageWithAI(flags: flags, text: nil, translateToLang: nil, tone: .inputAiComposeToneSingleUse(Api.InputAiComposeTone.Cons_inputAiComposeToneSingleUse(customPrompt: prompt))))
         |> `catch` { error -> Signal<Api.messages.ComposedRichMessageWithAI, TelegramAIComposeMessageError> in
-            if error.errorDescription == "AICOMPOSE_FLOOD_PREMIUM" {
+            if error.errorDescription.hasPrefix("AICOMPOSE_FLOOD_PREMIUM") {
                 return .fail(.nonPremiumFlood)
             } else {
                 return .fail(.generic)
@@ -957,7 +1080,7 @@ func _internal_composeAIMessage(account: Account, text: ComposedRichMessage, mod
         
         return account.network.request(Api.functions.messages.composeMessageWithAI(flags: flags, text: inputText, translateToLang: translateToLang, tone: changeTone))
         |> `catch` { error -> Signal<Api.messages.ComposedMessageWithAI, TelegramAIComposeMessageError> in
-            if error.errorDescription == "AICOMPOSE_FLOOD_PREMIUM" {
+            if error.errorDescription.hasPrefix("AICOMPOSE_FLOOD_PREMIUM") {
                 return .fail(.nonPremiumFlood)
             } else {
                 return .fail(.generic)
@@ -999,7 +1122,7 @@ func _internal_composeAIMessage(account: Account, text: ComposedRichMessage, mod
         let inputText = RichTextMessageAttribute(instantPage: instantPage, fullInstantPage: nil).apiInputRichMessage(users: [])
         return account.network.request(Api.functions.messages.composeRichMessageWithAI(flags: flags, text: inputText, translateToLang: translateToLang, tone: changeTone))
         |> `catch` { error -> Signal<Api.messages.ComposedRichMessageWithAI, TelegramAIComposeMessageError> in
-            if error.errorDescription == "AICOMPOSE_FLOOD_PREMIUM" {
+            if error.errorDescription.hasPrefix("AICOMPOSE_FLOOD_PREMIUM") {
                 return .fail(.nonPremiumFlood)
             } else {
                 return .fail(.generic)
@@ -1296,41 +1419,39 @@ func _internal_installAIMessageStyle(account: Account, style: TelegramComposeAIM
     }
 }
 
-func managedSynchronizeCloudAITextStyles(postbox: Postbox, network: Network) -> Signal<Never, NoError> {
-    let poll = Signal<Never, NoError> { subscriber in
-        let signal: Signal<Never, NoError> = _internal_cachedCloudAITextStyles(postbox: postbox)
-        |> mapToSignal { current in
-            return (network.request(Api.functions.aicompose.getTones(hash: current?.hash ?? 0))
-            |> map(Optional.init)
-            |> `catch` { _ -> Signal<Api.aicompose.Tones?, NoError> in
-                return .single(nil)
-            }
-            |> mapToSignal { result -> Signal<Never, NoError> in
-                return postbox.transaction { transaction -> Signal<Never, NoError> in
-                    guard let result = result else {
-                        return .complete()
-                    }
-                    
-                    switch result {
-                    case let .tones(tones):
-                        _internal_setCachedCloudAITextStyles(transaction: transaction, styles: CachedCloudAITextStyles(
-                            items: tones.tones.map(TelegramComposeAIMessageMode.CloudStyle.init(apiTone:)),
-                            hash: tones.hash
-                        ))
-                    case .tonesNotModified:
-                        break
-                    }
-                    
-                    return .complete()
-                }
-                |> switchToLatest
-            })
-        }
-                
-        return signal.start(completed: {
-            subscriber.putCompletion()
-        })
+/// One refresh of the cloud AI text styles (launch sync time, Part 4b): `aicompose.getTones` with the stored hash when
+/// `sendsHash`, the answer stored, then the outcome; an error stores nothing.
+func synchronizeCloudAITextStylesOnce(postbox: Postbox, network: Network, sendsHash: Bool) -> Signal<RefreshOutcome, NoError> {
+    return _internal_cachedCloudAITextStyles(postbox: postbox)
+    |> mapToSignal { current -> Signal<RefreshAnswer<Api.aicompose.Tones>, NoError> in
+        return refreshAnswer(network.request(Api.functions.aicompose.getTones(hash: sendsHash ? (current?.hash ?? 0) : 0)))
     }
+    |> mapToSignal { answer -> Signal<RefreshOutcome, NoError> in
+        let result: Api.aicompose.Tones
+        switch answer {
+        case let .error(error):
+            return .single(refreshOutcome(failure: error))
+        case let .value(value):
+            result = value
+        }
+        return postbox.transaction { transaction -> RefreshOutcome in
+            switch result {
+            case let .tones(tones):
+                _internal_setCachedCloudAITextStyles(transaction: transaction, styles: CachedCloudAITextStyles(
+                    items: tones.tones.map(TelegramComposeAIMessageMode.CloudStyle.init(apiTone:)),
+                    hash: tones.hash
+                ))
+            case .tonesNotModified:
+                break
+            }
+            return .answered(nextMillis: nil)
+        }
+    }
+}
+
+func managedSynchronizeCloudAITextStyles(postbox: Postbox, network: Network) -> Signal<Never, NoError> {
+    let poll = synchronizeCloudAITextStylesOnce(postbox: postbox, network: network, sendsHash: true)
+    |> ignoreValues
     
     return (
         poll

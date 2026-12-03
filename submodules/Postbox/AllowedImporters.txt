@@ -37,6 +37,7 @@ submodules/MediaPlayer/Sources/FFMpegMediaFrameSource.swift
 submodules/MediaPlayer/Sources/FFMpegMediaFrameSourceContext.swift
 submodules/MediaPlayer/Sources/MediaPlayer.swift
 submodules/MediaPlayer/Sources/MediaPlayerFramePreview.swift
+submodules/MediaPlayer/Sources/SoftwareVideoSource.swift
 submodules/MediaPlayer/Sources/TimeBasedVideoPreload.swift
 submodules/MediaPlayer/Sources/UniversalSoftwareVideoSource.swift
 submodules/PassportUI/Sources/LegacySecureIdAttachmentMenu.swift
@@ -60,8 +61,6 @@ submodules/TelegramUI/Components/Chat/ChatMessageBubbleItemNode/Sources/ChatMess
 submodules/TelegramUI/Components/Chat/ChatRecentActionsController/Sources/ChatRecentActionsHistoryTransition.swift
 submodules/TelegramUI/Components/ChatControllerInteraction/Sources/ChatControllerInteraction.swift
 submodules/TelegramUI/Components/ChatEntityKeyboardInputNode/Sources/ChatEntityKeyboardInputNode.swift
-submodules/TelegramUI/Components/DebugCompanionScreen/Sources/CompanionCatalog.swift
-submodules/TelegramUI/Components/DebugCompanionScreen/Sources/DebugCompanionScreen.swift
 submodules/TelegramUI/Components/EmojiStatusComponent/Sources/EmojiStatusComponent.swift
 submodules/TelegramUI/Components/EmojiTextAttachmentView/Sources/EmojiTextAttachmentView.swift
 submodules/TelegramUI/Components/EntityKeyboard/Sources/EmojiPagerContentSignals.swift
@@ -83,7 +82,6 @@ submodules/TelegramUI/Sources/ChatControllerOpenAttachmentMenu.swift
 submodules/TelegramUI/Sources/ChatHistoryEntriesForView.swift
 submodules/TelegramUI/Sources/ChatHistoryListNode.swift
 submodules/TelegramUI/Sources/ChatHistoryViewForLocation.swift
-submodules/TelegramUI/Sources/ChatInterfaceStateContextMenus.swift
 submodules/TelegramUI/Sources/CreateGroupController.swift
 submodules/TelegramUI/Sources/DocumentPreviewController.swift
 submodules/TelegramUI/Sources/FetchCachedRepresentations.swift
@@ -97,6 +95,3 @@ submodules/TelegramUniversalVideoContent/Sources/SystemVideoContent.swift
 submodules/TelegramUniversalVideoContent/Sources/WebEmbedVideoContent.swift
 submodules/TemporaryCachedPeerDataManager/Sources/ChannelMemberCategoryListContext.swift
 submodules/TemporaryCachedPeerDataManager/Sources/PeerChannelMemberCategoriesContextsManager.swift
-submodules/WatchBridge/Sources/WatchBridge.swift
-submodules/WatchBridge/Sources/WatchCommunicationManager.swift
-submodules/WatchBridge/Sources/WatchRequestHandlers.swift

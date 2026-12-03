@@ -1,6 +1,14 @@
 import Foundation
 import UIKit
 import Display
+import SwiftSignalKit
+import ComponentFlow
+import NavigationBarComponent
+import ContextUI
+import TelegramPresentationData
+import AppBundle
+import SGSimpleSettings
+import SGStrings
 
 private func ayuGhostPath() -> UIBezierPath {
     let path = UIBezierPath()
@@ -59,6 +67,81 @@ private let ayuGhostIconOn: UIImage? = {
     return image?.withRenderingMode(.alwaysTemplate)
 }()
 
-func ayuGramGhostButtonIcon(enabled: Bool) -> UIImage {
+public func ayuGramGhostButtonIcon(enabled: Bool) -> UIImage {
     return (enabled ? ayuGhostIconOn : ayuGhostIconOff) ?? UIImage()
+}
+
+public func ayuGramGhostModeSignal() -> Signal<Bool, NoError> {
+    return Signal { subscriber in
+        subscriber.putNext(AyuGramSettings.shared.snapshot.ghostMode)
+        let observer = NotificationCenter.default.addObserver(forName: AyuGramSettings.didChange, object: nil, queue: .main) { _ in
+            subscriber.putNext(AyuGramSettings.shared.snapshot.ghostMode)
+        }
+        return ActionDisposable {
+            NotificationCenter.default.removeObserver(observer)
+        }
+    }
+    |> distinctUntilChanged
+}
+
+/// Turns ghost mode over and returns the toast text for the new state.
+public func ayuGramToggleGhostMode(locale: String) -> String {
+    let enabled = !AyuGramSettings.shared.snapshot.ghostMode
+    AyuGramSettings.shared.setGhostMode(enabled)
+    return i18n(enabled ? "Ayu.GhostEnabledToast" : "Ayu.GhostDisabledToast", locale)
+}
+
+/// The header button. Absent in the MAX header, which keeps the switch in its menu.
+public func ayuGramGhostHeaderButton(enabled: Bool, toggle: @escaping () -> Void, menu: @escaping (UIView, ContextGesture?) -> Void) -> NavigationBarComponent.Button? {
+    guard !AyuGramLook.isMax else {
+        return nil
+    }
+    return NavigationBarComponent.Button(
+        id: "ayuGhost",
+        content: .image(ayuGramGhostButtonIcon(enabled: enabled)),
+        action: { _ in
+            toggle()
+        },
+        contextAction: menu
+    )
+}
+
+public func ayuGramPresentGhostMenu(controller: ViewController, presentationData: PresentationData, sourceView: UIView, gesture: ContextGesture?) {
+    let locale = presentationData.strings.baseLanguageCode
+    let checkIcon: (Bool) -> (PresentationTheme) -> UIImage? = { checked in
+        return { theme in
+            return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Check"), color: checked ? theme.contextMenu.primaryColor : .clear)
+        }
+    }
+    func makeItems() -> [ContextMenuItem] {
+        let settings = AyuGramSettings.shared.snapshot
+        let ghost = settings.ghostMode
+        var items: [ContextMenuItem] = []
+        items.append(.action(ContextMenuActionItem(text: i18n("Ayu.Ghost", locale), icon: checkIcon(ghost), iconPosition: .left, action: { c, _ in
+            AyuGramSettings.shared.setGhostMode(!ghost)
+            c?.setItems(.single(ContextController.Items(id: AnyHashable("ayuGhost"), content: .list(makeItems()))), minHeight: nil, animated: true)
+        }, accessibilityIsSelected: ghost)))
+        items.append(.separator)
+        let options: [(String, Bool, WritableKeyPath<AyuGramPrivacySettings, Bool>)] = [
+            ("Ayu.HideRead", settings.suppressRead, \.antiRead),
+            ("Ayu.HideOnline", settings.suppressOnline, \.antiOnline),
+            ("Ayu.HideTyping", settings.suppressTyping, \.antiTyping),
+            ("Ayu.HideRecording", settings.suppressRecording, \.antiRecording),
+            ("Ayu.HideUploading", settings.suppressUploading, \.antiUploading),
+            ("Ayu.HideStories", settings.suppressStoryViews, \.storyPrivacy)
+        ]
+        for (key, value, keyPath) in options {
+            if ghost {
+                items.append(.action(ContextMenuActionItem(text: i18n(key, locale), textColor: .disabled, icon: checkIcon(value), iconPosition: .left, action: { _, _ in }, accessibilityIsSelected: value)))
+            } else {
+                items.append(.action(ContextMenuActionItem(text: i18n(key, locale), icon: checkIcon(value), iconPosition: .left, action: { c, _ in
+                    AyuGramSettings.shared.update { $0[keyPath: keyPath] = !value }
+                    c?.setItems(.single(ContextController.Items(id: AnyHashable("ayuGhost"), content: .list(makeItems()))), minHeight: nil, animated: true)
+                }, accessibilityIsSelected: value)))
+            }
+        }
+        return items
+    }
+    let contextController = makeContextController(presentationData: presentationData, source: .reference(HeaderContextReferenceContentSource(controller: controller, sourceView: sourceView)), items: .single(ContextController.Items(id: AnyHashable("ayuGhost"), content: .list(makeItems()))), gesture: gesture)
+    controller.presentInGlobalOverlay(contextController)
 }

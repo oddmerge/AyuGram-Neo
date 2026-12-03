@@ -6,9 +6,6 @@ sgdeps = [
     "//Swiftgram/SGSimpleSettings:SGSimpleSettings",
     "//Swiftgram/AyuGramProfileExtras:AyuGramProfileExtras",
 
-    "//Swiftgram/SGRegDate:SGRegDate",
-    "//Swiftgram/SGRegDateScheme:SGRegDateScheme",
-    "//Swiftgram/SGDebugUI:SGDebugUI",
 ]
 
 
@@ -41,6 +38,7 @@ swift_library(
         "//submodules/CalendarMessageScreen",
         "//submodules/CallListUI",
         "//submodules/ContactListUI:ContactListUI",
+        "//submodules/TelegramUI/Components/News/NewsFeedSupport",
         "//submodules/TelegramUI/Components/Chat/ChatAvatarNavigationNode",
         "//submodules/TelegramUI/Components/ChatControllerInteraction",
         "//submodules/ChatInterfaceState",
@@ -86,7 +84,6 @@ swift_library(
         "//submodules/MergeLists",
         "//submodules/TelegramUI/Components/MultiAnimationRenderer",
         "//submodules/TelegramUI/Components/NotificationExceptionsScreen",
-        "//submodules/NotificationMuteSettingsUI",
         "//submodules/TelegramUI/Components/NotificationPeerExceptionController",
         "//submodules/NotificationSoundSelectionUI",
         "//submodules/OpenInExternalAppUI",
@@ -116,7 +113,6 @@ swift_library(
         "//submodules/SearchUI",
         "//submodules/TelegramUI/Components/SendInviteLinkScreen",
         "//submodules/SettingsUI",
-        "//submodules/ShareController",
         "//submodules/TelegramUI/Components/ShareWithPeersScreen",
         "//submodules/StatisticsUI",
         "//submodules/StickerPackPreviewUI",
@@ -156,6 +152,9 @@ swift_library(
         "//submodules/TelegramUI/Components/LottieComponent",
         "//submodules/SolidRoundedButtonNode",
         "//submodules/TelegramUI/Components/PeerInfo/PeerInfoPaneNode",
+        "//submodules/TelegramUI/Components/PeerInfo/PeerInfoData",
+        "//submodules/TelegramUI/Components/PeerInfo/PeerInfoPanes",
+        "//submodules/TelegramUI/Components/PeerInfo/PeerInfoCommon",
         "//submodules/TelegramUI/Components/PeerInfo/PeerInfoChatListPaneNode",
         "//submodules/TelegramUI/Components/PeerInfo/PeerInfoChatPaneNode",
         "//submodules/MediaPickerUI",

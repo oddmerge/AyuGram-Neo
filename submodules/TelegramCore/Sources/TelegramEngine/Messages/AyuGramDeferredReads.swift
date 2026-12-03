@@ -12,8 +12,9 @@ private struct AyuGramSeenReactions: Codable {
 
 /// With read receipts hidden, mentions and reactions you have seen are read only on this
 /// device. The server is told when you next send a message in that chat. Mentions whose read
-/// state the sender can see (voice, round video, timer media) are never reported. Both lists
-/// also stop a later server sync from showing seen ones again.
+/// state the sender can see (voice, round video, timer media) are never reported, not even
+/// when the hiding is switched off. Both lists also stop a later server sync from showing
+/// seen ones again.
 private struct AyuGramDeferredReads: Codable {
     var mentions: [Int32]
     var reactions: [Int32]
@@ -42,6 +43,7 @@ private func ayuGramUpdateDeferredReads(transaction: Transaction, peerId: PeerId
     reads.seenReactions = seenReactions.isEmpty ? nil : seenReactions
     if reads.mentions.isEmpty && reads.reactions.isEmpty {
         transaction.removeItemCacheEntry(id: ayuGramDeferredReadsEntryId(peerId))
+        ayuGramForgetDeferredPeer(transaction: transaction, peerId: peerId)
     } else if let entry = CodableEntry(reads) {
         transaction.putItemCacheEntry(id: ayuGramDeferredReadsEntryId(peerId), entry: entry)
     }
@@ -60,6 +62,20 @@ private func ayuGramDeferredPeersEntryId() -> ItemCacheEntryId {
 private func ayuGramDeferredPeers(transaction: Transaction) -> [PeerId] {
     let stored = transaction.retrieveItemCacheEntry(id: ayuGramDeferredPeersEntryId())?.get(AyuGramDeferredPeers.self)
     return (stored?.peers ?? []).map { PeerId($0) }
+}
+
+private func ayuGramForgetDeferredPeer(transaction: Transaction, peerId: PeerId) {
+    var peers = transaction.retrieveItemCacheEntry(id: ayuGramDeferredPeersEntryId())?.get(AyuGramDeferredPeers.self)?.peers ?? []
+    let value = peerId.toInt64()
+    guard peers.contains(value) else {
+        return
+    }
+    peers.removeAll(where: { $0 == value })
+    if peers.isEmpty {
+        transaction.removeItemCacheEntry(id: ayuGramDeferredPeersEntryId())
+    } else if let entry = CodableEntry(AyuGramDeferredPeers(peers: peers)) {
+        transaction.putItemCacheEntry(id: ayuGramDeferredPeersEntryId(), entry: entry)
+    }
 }
 
 private func ayuGramRememberDeferredPeer(transaction: Transaction, peerId: PeerId) {
@@ -84,6 +100,7 @@ final class AyuDeferredReadsFlusher {
     private let network: Network
     private let stateManager: AccountStateManager
     private var observer: NSObjectProtocol?
+    private var publishedObserver: NSObjectProtocol?
     private var wasSuppressed: Bool
     private let disposable = MetaDisposable()
 
@@ -95,6 +112,9 @@ final class AyuDeferredReadsFlusher {
         self.observer = NotificationCenter.default.addObserver(forName: AyuGramSettings.didChange, object: nil, queue: nil) { [weak self] _ in
             self?.settingsChanged()
         }
+        self.publishedObserver = NotificationCenter.default.addObserver(forName: ayuGhostPublishedNotification, object: nil, queue: nil) { [weak self] _ in
+            self?.afterGhostPublished()
+        }
         if !self.wasSuppressed {
             self.flushAll()
         }
@@ -104,7 +124,28 @@ final class AyuDeferredReadsFlusher {
         if let observer = self.observer {
             NotificationCenter.default.removeObserver(observer)
         }
+        if let publishedObserver = self.publishedObserver {
+            NotificationCenter.default.removeObserver(publishedObserver)
+        }
         self.disposable.dispose()
+    }
+
+    /// A scheduled ghost-mode message counts as sent when the server publishes it: the follow-ups of a sent message (reading
+    /// the chat, going offline again, reporting the mentions and reactions read here) run for the newest one of each chat.
+    private func afterGhostPublished() {
+        let postbox = self.postbox
+        let network = self.network
+        let stateManager = self.stateManager
+        let _ = (postbox.transaction { transaction -> [MessageId] in
+            return ayuTakeGhostPublishedMessageIds(transaction: transaction)
+        }
+        |> mapToSignal { ids -> Signal<Void, NoError> in
+            let signals = ids.map { id in
+                return _internal_ayuAfterSending(postbox: postbox, network: network, stateManager: stateManager, accountPeerId: stateManager.accountPeerId, messageId: id)
+                |> map { _ in Void() }
+            }
+            return combineLatest(signals) |> map { _ in Void() }
+        }).startStandalone()
     }
 
     private func settingsChanged() {
@@ -124,7 +165,7 @@ final class AyuDeferredReadsFlusher {
             return ayuGramDeferredPeers(transaction: transaction)
         }
         |> mapToSignal { peerIds -> Signal<Void, NoError> in
-            let signals = peerIds.map { _internal_ayuFlushDeferredReads(postbox: postbox, network: network, stateManager: stateManager, peerId: $0, includeVisible: true) }
+            let signals = peerIds.map { _internal_ayuFlushDeferredReads(postbox: postbox, network: network, stateManager: stateManager, peerId: $0) }
             return combineLatest(signals) |> map { _ in Void() }
         }).start())
     }
@@ -159,8 +200,8 @@ private func ayuReactionKeys(transaction: Transaction, id: MessageId, unseen: Bo
 }
 
 func ayuDeferReactionRead(transaction: Transaction, id: MessageId) {
-    ayuGramRememberDeferredPeer(transaction: transaction, peerId: id.peerId)
     guard id.namespace == Namespaces.Message.Cloud else { return }
+    ayuGramRememberDeferredPeer(transaction: transaction, peerId: id.peerId)
     let keys = ayuReactionKeys(transaction: transaction, id: id, unseen: false)
     ayuGramUpdateDeferredReads(transaction: transaction, peerId: id.peerId) { reads in
         if !reads.reactions.contains(id.id) {
@@ -209,12 +250,12 @@ func ayuMarkReactionsSeenLocally(transaction: Transaction, id: MessageId) {
 }
 
 /// Reports the mentions and reactions read on this device in a chat you just wrote to.
-func _internal_ayuFlushDeferredReads(postbox: Postbox, network: Network, stateManager: AccountStateManager, peerId: PeerId, includeVisible: Bool = false) -> Signal<Void, NoError> {
+func _internal_ayuFlushDeferredReads(postbox: Postbox, network: Network, stateManager: AccountStateManager, peerId: PeerId) -> Signal<Void, NoError> {
     return postbox.transaction { transaction -> (Peer?, [Int32]) in
         let reads = ayuGramDeferredReads(transaction: transaction, peerId: peerId)
         let mentions = reads.mentions.filter { id in
             guard let message = transaction.getMessage(MessageId(peerId: peerId, namespace: Namespaces.Message.Cloud, id: id)) else { return false }
-            return includeVisible || ayuMentionReadIsPrivate(media: message.media, attributes: message.attributes)
+            return ayuMentionReadIsPrivate(media: message.media, attributes: message.attributes)
         }
         // At most 100 per request; the rest goes with the next message.
         return (transaction.getPeer(peerId), Array(Set(mentions + reads.reactions).sorted().suffix(100)))

@@ -32,7 +32,7 @@ private final class LocalFeedChannel {
 /// chat list's channels, whose new posts arrive as the chat list's do), so 40 channels cost the server nothing
 /// while the feed is open. "Older" asks every channel for more of its posts; there is never anything "newer" than
 /// the window, which is live.
-final class LocalChannelsFeedContextImpl: AddedFeedContextSource {
+final class LocalChannelsFeedContextImpl {
     private let queue: Queue
     /// The chat lists' flattening and the posts' merge run here, off `queue` (the main queue).
     private let workQueue = Queue()
@@ -64,7 +64,7 @@ final class LocalChannelsFeedContextImpl: AddedFeedContextSource {
     init(queue: Queue, account: Account) {
         self.queue = queue
         self.account = account
-        self.state = AddedFeedContext.State(entries: [], hasNewer: false, hasOlder: true, readMaxPosition: nil, newestKnownPosition: nil, isLoadingInitial: true, isLoadingNewer: false, isLoadingOlder: false, hasError: false, windowGeneration: 0, windowAnchor: .readMark, windowReadMarkPosition: nil)
+        self.state = AddedFeedContext.State(entries: [], hasNewer: false, hasOlder: true, readMaxPosition: nil, newestKnownPosition: nil, isLoadingInitial: true, isLoadingNewer: false, isLoadingOlder: false, hasError: false, windowGeneration: 0, windowAnchor: .readMark, windowReadMarkPosition: nil, didLoadSnapshot: false)
         self.pushState()
 
         // The read mark first: the first window opens at it.

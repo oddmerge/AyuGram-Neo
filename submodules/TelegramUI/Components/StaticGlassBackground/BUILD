@@ -15,8 +15,8 @@ swift_library(
         "-warnings-as-errors",
     ],
     deps = [
-        "//submodules/AppBundle",
         "//Swiftgram/SGSimpleSettings:SGSimpleSettings",
+        "//submodules/AppBundle",
     ],
     visibility = [
         "//visibility:public",

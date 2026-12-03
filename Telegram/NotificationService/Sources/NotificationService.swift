@@ -19,6 +19,7 @@ import AppLockState
 import NotificationsPresentationData
 import RangeSet
 import ConvertOpusToAAC
+import AvatarPlaceholderColors
 import CoreServices
 import ImageIO
 import UniformTypeIdentifiers
@@ -36,17 +37,6 @@ private var MENTION_AND_REPLY_ACTION: String {
 }
 private var MENTION_AND_REPLY_ACTION_EXCEPTIONS: [String: String] {
     return (groupUserDefaults?.dictionary(forKey: "mentionsAndRepliesNotificationsExceptions") as? [String: String]) ?? [:]
-}
-
-private func sgIsPinnedNotification(payload: [String: Any], aps: [String: Any]) -> Bool {
-    var locKeys: [String] = []
-    if let locKey = payload["loc-key"] as? String {
-        locKeys.append(locKey)
-    }
-    if let alert = aps["alert"] as? [String: Any], let locKey = alert["loc-key"] as? String {
-        locKeys.append(locKey)
-    }
-    return locKeys.contains(where: { $0.hasPrefix("PINNED_") || $0.contains("_PINNED_") })
 }
 
 private let queue = Queue()
@@ -387,17 +377,17 @@ private extension UIColor {
     }
 }
 
-private let gradientColors: [NSArray] = [
-    [UIColor(rgb: 0xff516a).cgColor, UIColor(rgb: 0xff885e).cgColor],
-    [UIColor(rgb: 0xffa85c).cgColor, UIColor(rgb: 0xffcd6a).cgColor],
-    [UIColor(rgb: 0x665fff).cgColor, UIColor(rgb: 0x82b1ff).cgColor],
-    [UIColor(rgb: 0x54cb68).cgColor, UIColor(rgb: 0xa0de7e).cgColor],
-    [UIColor(rgb: 0x4acccd).cgColor, UIColor(rgb: 0x00fcfd).cgColor],
-    [UIColor(rgb: 0x2a9ef1).cgColor, UIColor(rgb: 0x72d5fd).cgColor],
-    [UIColor(rgb: 0xd669ed).cgColor, UIColor(rgb: 0xe0a2f3).cgColor],
-]
+/// The gradient of `peer`'s placeholder avatar, as the app's `AvatarNode` picks it (nil: none, drawn gray).
+func notificationAvatarGradientIndex(peer: Peer, availableReplyColors: EngineAvailableColorOptions) -> Int? {
+    return avatarPlaceholderGradientIndex(peer: EnginePeer(peer), availableReplyColors: availableReplyColors)
+}
 
-private func avatarViewLettersImage(size: CGSize, peerId: PeerId, letters: [String], isStory: Bool) -> UIImage? {
+/// The cache key of a placeholder avatar: peers with the same letters can have different colours.
+func notificationLettersAvatarCacheKey(letters: [String], gradientIndex: Int?, isStory: Bool) -> String {
+    return "lettersAvatar3-\(avatarPlaceholderCacheKey(letters: letters, gradientIndex: gradientIndex))\(isStory ? "-story" : "")"
+}
+
+func avatarViewLettersImage(size: CGSize, peer: Peer, availableReplyColors: EngineAvailableColorOptions, letters: [String], isStory: Bool) -> UIImage? {
     UIGraphicsBeginImageContextWithOptions(size, false, 2.0)
     let context = UIGraphicsGetCurrentContext()
 
@@ -409,14 +399,7 @@ private func avatarViewLettersImage(size: CGSize, peerId: PeerId, letters: [Stri
     }
     context?.clip()
 
-    let colorIndex: Int
-    if peerId.namespace == .max {
-        colorIndex = 0
-    } else {
-        colorIndex = abs(Int(clamping: peerId.id._internalGetInt64Value()))
-    }
-
-    let colorsArray = gradientColors[colorIndex % gradientColors.count]
+    let colorsArray = avatarPlaceholderColors(gradientIndex: notificationAvatarGradientIndex(peer: peer, availableReplyColors: availableReplyColors)).map(\.cgColor) as NSArray
     var locations: [CGFloat] = [1.0, 0.0]
     let gradient = CGGradient(colorsSpace: deviceColorSpace, colors: colorsArray, locations: &locations)!
 
@@ -469,11 +452,11 @@ private func avatarViewLettersImage(size: CGSize, peerId: PeerId, letters: [Stri
     return image
 }
 
-private func avatarImage(path: String?, peerId: PeerId, letters: [String], size: CGSize, isStory: Bool) -> UIImage {
+private func avatarImage(path: String?, peer: Peer, availableReplyColors: EngineAvailableColorOptions, letters: [String], size: CGSize, isStory: Bool) -> UIImage {
     if let path = path, let image = UIImage(contentsOfFile: path), let roundImage = avatarRoundImage(size: size, source: image, isStory: isStory) {
         return roundImage
     } else {
-        return avatarViewLettersImage(size: size, peerId: peerId, letters: letters, isStory: isStory)!
+        return avatarViewLettersImage(size: size, peer: peer, availableReplyColors: availableReplyColors, letters: letters, isStory: isStory)!
     }
 }
 
@@ -492,13 +475,13 @@ private func storeTemporaryImage(path: String, fileExtension: String) -> String 
 }
 
 @available(iOS 15.0, *)
-private func peerAvatar(mediaBox: MediaBox, accountPeerId: PeerId, peer: Peer, isStory: Bool) -> INImage? {
+private func peerAvatar(mediaBox: MediaBox, accountPeerId: PeerId, peer: Peer, availableReplyColors: EngineAvailableColorOptions, isStory: Bool) -> INImage? {
     if let resource = smallestImageRepresentation(peer.profileImageRepresentations)?.resource, let path = mediaBox.completedResourcePath(resource) {
         let cachedPath = mediaBox.cachedRepresentationPathForId(resource.id.stringRepresentation, representationId: "intents\(isStory ? "-story2" : "").png", keepDuration: .shortLived)
         if let _ = fileSize(cachedPath), !"".isEmpty {
             return INImage(url: URL(fileURLWithPath: storeTemporaryImage(path: cachedPath, fileExtension: "jpg")))
         } else {
-            let image = avatarImage(path: path, peerId: peer.id, letters: peer.displayLetters, size: CGSize(width: 50.0, height: 50.0), isStory: isStory)
+            let image = avatarImage(path: path, peer: peer, availableReplyColors: availableReplyColors, letters: peer.displayLetters, size: CGSize(width: 50.0, height: 50.0), isStory: isStory)
             if let data = image.pngData() {
                 let _ = try? FileManager.default.removeItem(atPath: cachedPath)
                 let _ = try? data.write(to: URL(fileURLWithPath: cachedPath), options: .atomic)
@@ -508,11 +491,11 @@ private func peerAvatar(mediaBox: MediaBox, accountPeerId: PeerId, peer: Peer, i
         }
     }
 
-    let cachedPath = mediaBox.cachedRepresentationPathForId("lettersAvatar2-\(peer.displayLetters.joined(separator: ","))\(isStory ? "-story" : "")", representationId: "intents.png", keepDuration: .shortLived)
+    let cachedPath = mediaBox.cachedRepresentationPathForId(notificationLettersAvatarCacheKey(letters: peer.displayLetters, gradientIndex: notificationAvatarGradientIndex(peer: peer, availableReplyColors: availableReplyColors), isStory: isStory), representationId: "intents.png", keepDuration: .shortLived)
     if let _ = fileSize(cachedPath) {
         return INImage(url: URL(fileURLWithPath: storeTemporaryImage(path: cachedPath, fileExtension: "jpg")))
     } else {
-        let image = avatarImage(path: nil, peerId: peer.id, letters: peer.displayLetters, size: CGSize(width: 50.0, height: 50.0), isStory: isStory)
+        let image = avatarImage(path: nil, peer: peer, availableReplyColors: availableReplyColors, letters: peer.displayLetters, size: CGSize(width: 50.0, height: 50.0), isStory: isStory)
         if let data = image.pngData() {
             let _ = try? data.write(to: URL(fileURLWithPath: cachedPath), options: .atomic)
         }
@@ -548,11 +531,10 @@ private struct NotificationContent: CustomStringConvertible {
     /// in (see `notificationRecipientAccountName`).
     var recipientAccountName: String?
     // MARK: Swiftgram
-    var isEmpty: Bool
-    var isMentionOrReply: Bool
+    var isEmpty: Bool = false
+    var isMentionOrReply: Bool = false
     var isPinned: Bool = false
-    let chatId: Int64?
-    let sgStatus: SGStatus
+    let chatId: Int64? = nil
 
     struct Sender {
         var peerId: PeerId
@@ -566,12 +548,8 @@ private struct NotificationContent: CustomStringConvertible {
     
     var isLockedMessage: String?
     
-    init(sgStatus: SGStatus, isLockedMessage: String?, isEmpty: Bool = false, isMentionOrReply: Bool = false, chatId: Int64? = nil) {
-        self.sgStatus = sgStatus
+    init(isLockedMessage: String?) {
         self.isLockedMessage = isLockedMessage
-        self.isEmpty = isEmpty
-        self.isMentionOrReply = isMentionOrReply
-        self.chatId = chatId
     }
 
     var description: String {
@@ -588,20 +566,13 @@ private struct NotificationContent: CustomStringConvertible {
         string += " isLockedMessage: \(String(describing: self.isLockedMessage)),\n"
         string += " attachments: \(self.attachments),\n"
         string += " resolvedEmojiFiles: \(self.resolvedEmojiFiles.count) files,\n"
-        string += " isEmpty: \(self.isEmpty),\n"
-        string += " chatId: \(String(describing: self.chatId)),\n"
-        string += " isMentionOrReply: \(self.isMentionOrReply),\n"
-        string += " isPinned: \(self.isPinned),\n"
-        string += " forceIsEmpty: \(self.forceIsEmpty),\n"
-        string += " forceIsSilent: \(self.forceIsSilent),\n"
-        string += " sgStatus: \(self.sgStatus.status),\n"
         string += "}"
         return string
     }
 
-    mutating func addSenderInfo(mediaBox: MediaBox, accountPeerId: PeerId, peer: Peer, topicTitle: String?, contactIdentifier: String?, isStory: Bool) {
+    mutating func addSenderInfo(mediaBox: MediaBox, accountPeerId: PeerId, peer: Peer, availableReplyColors: EngineAvailableColorOptions, topicTitle: String?, contactIdentifier: String?, isStory: Bool) {
         if #available(iOS 15.0, *) {
-            let image = peerAvatar(mediaBox: mediaBox, accountPeerId: accountPeerId, peer: peer, isStory: isStory)
+            let image = peerAvatar(mediaBox: mediaBox, accountPeerId: accountPeerId, peer: peer, availableReplyColors: availableReplyColors, isStory: isStory)
 
             self.senderImage = image
 
@@ -800,6 +771,56 @@ private struct NotificationContent: CustomStringConvertible {
     }
 }
 
+extension NotificationContent {
+    var forceIsEmpty: Bool {
+        if !self.isEmpty {
+            if self.isPinned {
+                var desiredAction = PINNED_MESSAGE_ACTION
+                if let chatId = self.chatId, let exceptionAction = PINNED_MESSAGE_ACTION_EXCEPTIONS["\(chatId)"] {
+                    desiredAction = exceptionAction
+                }
+                if desiredAction == "disabled" {
+                    return true
+                }
+            }
+            if self.isMentionOrReply {
+                var desiredAction = MENTION_AND_REPLY_ACTION
+                if let chatId = self.chatId, let exceptionAction = MENTION_AND_REPLY_ACTION_EXCEPTIONS["\(chatId)"] {
+                    desiredAction = exceptionAction
+                }
+                if desiredAction == "disabled" {
+                    return true
+                }
+            }
+        }
+        return false
+    }
+
+    var forceIsSilent: Bool {
+        if !self.silent {
+            if self.isPinned {
+                var desiredAction = PINNED_MESSAGE_ACTION
+                if let chatId = self.chatId, let exceptionAction = PINNED_MESSAGE_ACTION_EXCEPTIONS["\(chatId)"] {
+                    desiredAction = exceptionAction
+                }
+                if desiredAction == "silenced" {
+                    return true
+                }
+            }
+            if self.isMentionOrReply {
+                var desiredAction = MENTION_AND_REPLY_ACTION
+                if let chatId = self.chatId, let exceptionAction = MENTION_AND_REPLY_ACTION_EXCEPTIONS["\(chatId)"] {
+                    desiredAction = exceptionAction
+                }
+                if desiredAction == "silenced" {
+                    return true
+                }
+            }
+        }
+        return false
+    }
+}
+
 private func getCurrentRenderedTotalUnreadCount(accountManager: AccountManager<TelegramAccountManagerTypes>, postbox: Postbox) -> Signal<(Int32, RenderedTotalUnreadCountType), NoError> {
     let counters = postbox.transaction { transaction -> ChatListTotalUnreadState in
         return transaction.getTotalUnreadState(groupId: .root)
@@ -971,8 +992,7 @@ private final class NotificationServiceHandler {
                 ApplicationSpecificSharedDataKeys.inAppNotificationSettings,
                 ApplicationSpecificSharedDataKeys.voiceCallSettings,
                 ApplicationSpecificSharedDataKeys.automaticMediaDownloadSettings,
-                SharedDataKeys.loggingSettings,
-                ApplicationSpecificSharedDataKeys.sgStatus
+                SharedDataKeys.loggingSettings
             ])
         )
         |> take(1)
@@ -1005,7 +1025,6 @@ private final class NotificationServiceHandler {
             }
 
             let inAppNotificationSettings = sharedData.entries[ApplicationSpecificSharedDataKeys.inAppNotificationSettings]?.get(InAppNotificationSettings.self) ?? InAppNotificationSettings.defaultSettings
-            let sgStatus = sharedData.entries[ApplicationSpecificSharedDataKeys.sgStatus]?.get(SGStatus.self) ?? SGStatus.default
             
             let voiceCallSettings: VoiceCallSettings
             if let value = sharedData.entries[ApplicationSpecificSharedDataKeys.voiceCallSettings]?.get(VoiceCallSettings.self) {
@@ -1017,7 +1036,7 @@ private final class NotificationServiceHandler {
             guard let strongSelf = self, let recordId = recordId else {
                 Logger.shared.log("NotificationService \(episode)", "Couldn't find a matching decryption key")
 
-                let content = NotificationContent(sgStatus: sgStatus, isLockedMessage: nil)
+                let content = NotificationContent(isLockedMessage: nil)
                 updateCurrentContent(content)
                 completed()
 
@@ -1039,7 +1058,7 @@ private final class NotificationServiceHandler {
                 guard let stateManager = stateManager else {
                     Logger.shared.log("NotificationService \(episode)", "Didn't receive stateManager")
 
-                    let content = NotificationContent(sgStatus: sgStatus, isLockedMessage: nil)
+                    let content = NotificationContent(isLockedMessage: nil)
                     updateCurrentContent(content)
                     completed()
                     return
@@ -1070,7 +1089,7 @@ private final class NotificationServiceHandler {
                     recipientAccountName
                 ) |> deliverOn(strongSelf.queue)).start(next: { notificationsKey, notificationSoundList, recipientAccountName in
                     guard let strongSelf = self else {
-                        let content = NotificationContent(sgStatus: sgStatus, isLockedMessage: nil)
+                        let content = NotificationContent(isLockedMessage: nil)
                         updateCurrentContent(content)
                         completed()
 
@@ -1079,7 +1098,7 @@ private final class NotificationServiceHandler {
                     guard let notificationsKey = notificationsKey else {
                         Logger.shared.log("NotificationService \(episode)", "Didn't receive decryption key")
 
-                        let content = NotificationContent(sgStatus: sgStatus, isLockedMessage: nil)
+                        let content = NotificationContent(isLockedMessage: nil)
                         updateCurrentContent(content)
                         completed()
 
@@ -1088,7 +1107,7 @@ private final class NotificationServiceHandler {
                     guard let decryptedPayload = decryptedNotificationPayload(key: notificationsKey, data: payloadData) else {
                         Logger.shared.log("NotificationService \(episode)", "Couldn't decrypt payload")
 
-                        let content = NotificationContent(sgStatus: sgStatus, isLockedMessage: nil)
+                        let content = NotificationContent(isLockedMessage: nil)
                         updateCurrentContent(content)
                         completed()
 
@@ -1097,16 +1116,11 @@ private final class NotificationServiceHandler {
                     guard let payloadJson = try? JSONSerialization.jsonObject(with: decryptedPayload, options: []) as? [String: Any] else {
                         Logger.shared.log("NotificationService \(episode)", "Couldn't process payload as JSON")
 
-                        let content = NotificationContent(sgStatus: sgStatus, isLockedMessage: nil)
+                        let content = NotificationContent(isLockedMessage: nil)
                         updateCurrentContent(content)
                         completed()
 
                         return
-                    }
-                    let isMentionOrReply: Bool = payloadJson["mention"] as? String == "1"
-                    var chatId: Int64? = nil
-                    if let chatIdString = payloadJson["chat_id"] as? String {
-                        chatId = Int64(chatIdString)
                     }
 
                     Logger.shared.log("NotificationService \(episode)", "Decrypted payload: \(payloadJson)")
@@ -1249,7 +1263,7 @@ private final class NotificationServiceHandler {
                             action = .logout
                         case "MESSAGE_MUTED":
                             if let peerId = peerId {
-                                action = .poll(peerId: peerId, content: NotificationContent(sgStatus: sgStatus, isLockedMessage: nil, isEmpty: true, isMentionOrReply: isMentionOrReply, chatId: chatId), messageId: nil, reportDelivery: false, enableInlineEmoji: false)
+                                action = .poll(peerId: peerId, content: NotificationContent(isLockedMessage: nil), messageId: nil, reportDelivery: false, enableInlineEmoji: false)
                             }
                         case "MESSAGE_DELETED":
                             if let peerId = peerId {
@@ -1300,8 +1314,7 @@ private final class NotificationServiceHandler {
                         }
                     } else {
                         if let aps = payloadJson["aps"] as? [String: Any], var peerId = peerId {
-                            var content: NotificationContent = NotificationContent(sgStatus: sgStatus, isLockedMessage: isLockedMessage, isMentionOrReply: isMentionOrReply, chatId: chatId)
-                            content.isPinned = sgIsPinnedNotification(payload: payloadJson, aps: aps)
+                            var content: NotificationContent = NotificationContent(isLockedMessage: isLockedMessage)
                             content.recipientAccountName = recipientAccountName
                             if let alert = aps["alert"] as? [String: Any] {
                                 if let topicTitleValue = payloadJson["topic_title"] as? String {
@@ -1480,7 +1493,7 @@ private final class NotificationServiceHandler {
 
                             updateCurrentContent(content)
                         } else if let aps = payloadJson["aps"] as? [String: Any], let url = payloadJson["url"] as? String {
-                            var content: NotificationContent = NotificationContent(sgStatus: sgStatus, isLockedMessage: nil)
+                            var content: NotificationContent = NotificationContent(isLockedMessage: nil)
                             content.recipientAccountName = recipientAccountName
                             content.userInfo["url"] = url
                             content.userInfo["peerId"] = "777000"
@@ -1516,7 +1529,7 @@ private final class NotificationServiceHandler {
                         switch action {
                         case let .call(callData):
                             if let stateManager = strongSelf.stateManager {
-                                let content = NotificationContent(sgStatus: sgStatus, isLockedMessage: nil)
+                                let content = NotificationContent(isLockedMessage: nil)
                                 updateCurrentContent(content)
                                 
                                 let _ = (stateManager.postbox.transaction { transaction -> String? in
@@ -1539,7 +1552,7 @@ private final class NotificationServiceHandler {
 
                                     if #available(iOS 14.5, *), voiceCallSettings.enableSystemIntegration {
                                         Logger.shared.log("NotificationService \(episode)", "Will report voip notification")
-                                        let content = NotificationContent(sgStatus: sgStatus, isLockedMessage: nil)
+                                        let content = NotificationContent(isLockedMessage: nil)
                                         updateCurrentContent(content)
                                         
                                         CXProvider.reportNewIncomingVoIPPushPayload(voipPayload, completion: { error in
@@ -1548,7 +1561,7 @@ private final class NotificationServiceHandler {
                                             completed()
                                         })
                                     } else {
-                                        var content = NotificationContent(sgStatus: sgStatus, isLockedMessage: nil)
+                                        var content = NotificationContent(isLockedMessage: nil)
                                         content.recipientAccountName = recipientAccountName
                                         if let peer = callData.peer {
                                             content.title = peer.debugDisplayTitle
@@ -1564,7 +1577,7 @@ private final class NotificationServiceHandler {
                             }
                         case let .groupCall(groupCallData):
                             if let stateManager = strongSelf.stateManager {
-                                let content = NotificationContent(sgStatus: sgStatus, isLockedMessage: nil)
+                                let content = NotificationContent(isLockedMessage: nil)
                                 updateCurrentContent(content)
                                 
                                 let _ = (stateManager.postbox.transaction { transaction -> TelegramUser? in
@@ -1585,7 +1598,7 @@ private final class NotificationServiceHandler {
 
                                     if #available(iOS 14.5, *), voiceCallSettings.enableSystemIntegration {
                                         Logger.shared.log("NotificationService \(episode)", "Will report voip notification")
-                                        let content = NotificationContent(sgStatus: sgStatus, isLockedMessage: nil)
+                                        let content = NotificationContent(isLockedMessage: nil)
                                         updateCurrentContent(content)
                                         
                                         CXProvider.reportNewIncomingVoIPPushPayload(voipPayload, completion: { error in
@@ -1594,7 +1607,7 @@ private final class NotificationServiceHandler {
                                             completed()
                                         })
                                     } else {
-                                        var content = NotificationContent(sgStatus: sgStatus, isLockedMessage: nil)
+                                        var content = NotificationContent(isLockedMessage: nil)
                                         content.recipientAccountName = recipientAccountName
                                         if let peer = fromPeer {
                                             content.title = peer.debugDisplayTitle
@@ -1611,7 +1624,7 @@ private final class NotificationServiceHandler {
                         case .logout:
                             Logger.shared.log("NotificationService \(episode)", "Will logout")
 
-                            let content = NotificationContent(sgStatus: sgStatus, isLockedMessage: nil, isEmpty: true)
+                            let content = NotificationContent(isLockedMessage: nil)
                             updateCurrentContent(content)
                             completed()
                         case let .poll(peerId, initialContent, messageId, reportDelivery, enableInlineEmoji):
@@ -1638,23 +1651,23 @@ private final class NotificationServiceHandler {
                                 let pollCompleted = Atomic<Bool>(value: false)
                                 let connectionGaveUp = Atomic<Bool>(value: false)
 
-                                let pollCompletion: (NotificationContent, Media?) -> Void = { content, customMedia in
+                                let pollCompletion: (NotificationContent, Message?) -> Void = { content, storedMessage in
                                     var content = content
 
                                     // MARK: Swiftgram
-                                    if let mediaAction = customMedia as? TelegramMediaAction, case .pinnedMessageUpdated = mediaAction.action {
+                                    if let mediaAction = storedMessage?.media.first(where: { $0 is TelegramMediaAction }) as? TelegramMediaAction, case .pinnedMessageUpdated = mediaAction.action {
                                         content.isPinned = true
                                     }
                                     
                                     queue.async {
                                         guard let strongSelf = self, let stateManager = strongSelf.stateManager else {
-                                            let content = NotificationContent(sgStatus: sgStatus, isLockedMessage: isLockedMessage)
+                                            let content = NotificationContent(isLockedMessage: isLockedMessage)
                                             updateCurrentContent(content)
                                             completed()
                                             return
                                         }
                                         
-                                        let mediaAttachment = mediaAttachment ?? customMedia
+                                        let mediaAttachment = notificationMediaAttachment(payloadMedia: mediaAttachment, message: storedMessage)
 
                                         var fetchMediaSignal: Signal<Data?, NoError> = .single(nil)
                                         if let mediaAttachment {
@@ -2108,7 +2121,7 @@ private final class NotificationServiceHandler {
                                                 Logger.shared.log("NotificationService \(episode)", "Updating content to \(content)")
 
                                                 if wasDisplayed {
-                                                    content = NotificationContent(sgStatus: sgStatus, isLockedMessage: nil, isMentionOrReply: isMentionOrReply, chatId: chatId)
+                                                    content = NotificationContent(isLockedMessage: nil)
                                                     Logger.shared.log("NotificationService \(episode)", "Was already displayed, skipping content")
                                                 } else if let messageId {
                                                     let _ = (stateManager.postbox.transaction { transaction -> Void in
@@ -2134,13 +2147,7 @@ private final class NotificationServiceHandler {
                                     if peerId.namespace == Namespaces.Peer.CloudChannel {
                                         Logger.shared.log("NotificationService \(episode)", "Will poll channel \(peerId)")
 
-                                        unboundedPollSignal = standalonePollChannelOnce(
-                                            accountPeerId: stateManager.accountPeerId,
-                                            postbox: stateManager.postbox,
-                                            network: stateManager.network,
-                                            peerId: peerId,
-                                            stateManager: stateManager
-                                        )
+                                        unboundedPollSignal = stateManager.standalonePollChannel(peerId: peerId)
                                     } else {
                                         Logger.shared.log("NotificationService \(episode)", "Will perform non-specific getDifference")
                                         enum ControlError {
@@ -2181,9 +2188,9 @@ private final class NotificationServiceHandler {
                                     })
                                 }
 
-                                let pollWithUpdatedContent: Signal<(NotificationContent, Media?), NoError>
+                                let pollWithUpdatedContent: Signal<(NotificationContent, Message?), NoError>
                                 if interactionAuthorId != nil || messageId != nil {
-                                    pollWithUpdatedContent = stateManager.postbox.transaction { transaction -> (NotificationContent, Media?) in
+                                    pollWithUpdatedContent = stateManager.postbox.transaction { transaction -> (NotificationContent, Message?) in
                                         var content = initialContent
                                         
                                         if let interactionAuthorId = interactionAuthorId {
@@ -2208,7 +2215,7 @@ private final class NotificationServiceHandler {
                                                     return true
                                                 })
                                                 
-                                                content.addSenderInfo(mediaBox: stateManager.postbox.mediaBox, accountPeerId: stateManager.accountPeerId, peer: peer, topicTitle: topicTitle, contactIdentifier: foundLocalId, isStory: false)
+                                                content.addSenderInfo(mediaBox: stateManager.postbox.mediaBox, accountPeerId: stateManager.accountPeerId, peer: peer, availableReplyColors: currentAvailableColorOptions(transaction: transaction, scope: .replies), topicTitle: topicTitle, contactIdentifier: foundLocalId, isStory: false)
                                             }
                                         }
                                         
@@ -2220,7 +2227,7 @@ private final class NotificationServiceHandler {
                                                         case let .idBased(maxIncomingReadId, _, _, _, _):
                                                             if maxIncomingReadId >= messageId.id {
                                                                 Logger.shared.log("NotificationService \(episode)", "maxIncomingReadId: \(maxIncomingReadId), messageId: \(messageId.id), skipping")
-                                                                content = NotificationContent(sgStatus: sgStatus, isLockedMessage: nil, isMentionOrReply: isMentionOrReply, chatId: chatId)
+                                                                content = NotificationContent(isLockedMessage: nil)
                                                             } else {
                                                                 Logger.shared.log("NotificationService \(episode)", "maxIncomingReadId: \(maxIncomingReadId), messageId: \(messageId.id), not skipping")
                                                             }
@@ -2236,32 +2243,15 @@ private final class NotificationServiceHandler {
                                     }
                                     |> then(
                                         pollSignal
-                                        |> map { _ -> (NotificationContent, Media?) in }
+                                        |> map { _ -> (NotificationContent, Message?) in }
                                     )
                                     |> takeLast
-                                    |> mapToSignal { content, _ -> Signal<(NotificationContent, Media?), NoError> in
-                                        return stateManager.postbox.transaction { transaction -> (NotificationContent, Media?) in
+                                    |> mapToSignal { content, _ -> Signal<(NotificationContent, Message?), NoError> in
+                                        return stateManager.postbox.transaction { transaction -> (NotificationContent, Message?) in
                                             var content = content
                                             
-                                            var parsedMedia: Media?
-                                            if let messageId, let message = transaction.getMessage(messageId) {
-                                                for media in message.media {
-                                                    if let action = media as? TelegramMediaAction, case .pinnedMessageUpdated = action.action {
-                                                        content.isPinned = true
-                                                    }
-                                                }
-                                                if messageId.peerId.namespace == Namespaces.Peer.CloudGroup || messageId.peerId.namespace == Namespaces.Peer.CloudChannel {
-                                                    for attribute in message.attributes {
-                                                        if let attribute = attribute as? NotificationInfoMessageAttribute, attribute.flags.contains(.personal) {
-                                                            content.isMentionOrReply = true
-                                                        }
-                                                    }
-                                                }
-                                            }
-                                            if let messageId, let message = transaction.getMessage(messageId), !message.containsSecretMedia, !message.attributes.contains(where: { $0 is MediaSpoilerMessageAttribute }) {
-                                                if let media = message.media.first {
-                                                    parsedMedia = media
-                                                }
+                                            let storedMessage = messageId.flatMap(transaction.getMessage)
+                                            if let message = storedMessage, !message.containsSecretMedia, !message.attributes.contains(where: { $0 is MediaSpoilerMessageAttribute }) {
                                                 if enableInlineEmoji, let author = message.author {
                                                     let authorTitle = author.debugDisplayTitle
                                                     var needsPrefix = false
@@ -2296,12 +2286,12 @@ private final class NotificationServiceHandler {
                                                 }
                                             }
                                             
-                                            return (content, parsedMedia)
+                                            return (content, storedMessage)
                                         }
                                     }
                                 } else {
                                     pollWithUpdatedContent = pollSignal
-                                    |> map { _ -> (NotificationContent, Media?) in }
+                                    |> map { _ -> (NotificationContent, Message?) in }
                                 }
                                 
                                 let reportDeliverySignal: Signal<Bool, NoError>
@@ -2317,19 +2307,19 @@ private final class NotificationServiceHandler {
                                 }
 
                                 var updatedContent = initialContent
-                                var updatedMedia: Media?
+                                var updatedMessage: Message?
                                 // The link is stored before any network work so the deadline and
                                 // payload-only fallbacks, which still deliver this notification, find
                                 // it committed; `then` keeps the fetch behind it.
                                 let linkedPollWithUpdatedContent = (recordNotificationLink
-                                |> map { _ -> (NotificationContent, Media?) in })
+                                |> map { _ -> (NotificationContent, Message?) in })
                                 |> then(pollWithUpdatedContent)
 
-                                strongSelf.pollDisposable.set(combineLatest(linkedPollWithUpdatedContent, reportDeliverySignal).start(next: { contentAndMedia, _ in
-                                    updatedContent = contentAndMedia.0
-                                    updatedMedia = contentAndMedia.1
+                                strongSelf.pollDisposable.set(combineLatest(linkedPollWithUpdatedContent, reportDeliverySignal).start(next: { contentAndMessage, _ in
+                                    updatedContent = contentAndMessage.0
+                                    updatedMessage = contentAndMessage.1
                                 }, completed: {
-                                    pollCompletion(updatedContent, updatedMedia)
+                                    pollCompletion(updatedContent, updatedMessage)
                                 }))
                             } else {
                                 completed()
@@ -2342,7 +2332,7 @@ private final class NotificationServiceHandler {
 
                                     queue.async {
                                         guard let strongSelf = self, let stateManager = strongSelf.stateManager else {
-                                            let content = NotificationContent(sgStatus: sgStatus, isLockedMessage: isReaction ? isLockedMessage : isLockedStoryMessage, isEmpty: true)
+                                            let content = NotificationContent(isLockedMessage: isReaction ? isLockedMessage : isLockedStoryMessage)
                                             updateCurrentContent(content)
                                             completed()
                                             return
@@ -2542,7 +2532,7 @@ private final class NotificationServiceHandler {
                                             
                                             var content = content
                                             if wasDisplayed {
-                                                content = NotificationContent(sgStatus: sgStatus, isLockedMessage: nil)
+                                                content = NotificationContent(isLockedMessage: nil)
                                             } else {
                                                 let _ = (stateManager.postbox.transaction { transaction -> Void in
                                                     _internal_setStoryNotificationWasDisplayed(transaction: transaction, id: StoryId(peerId: peerId, id: storyId))
@@ -2585,7 +2575,7 @@ private final class NotificationServiceHandler {
                                                     return true
                                                 })
                                                 
-                                                content.addSenderInfo(mediaBox: stateManager.postbox.mediaBox, accountPeerId: stateManager.accountPeerId, peer: peer, topicTitle: topicTitle, contactIdentifier: foundLocalId, isStory: false)
+                                                content.addSenderInfo(mediaBox: stateManager.postbox.mediaBox, accountPeerId: stateManager.accountPeerId, peer: peer, availableReplyColors: currentAvailableColorOptions(transaction: transaction, scope: .replies), topicTitle: topicTitle, contactIdentifier: foundLocalId, isStory: false)
                                             }
                                         }
 
@@ -2635,7 +2625,7 @@ private final class NotificationServiceHandler {
                                             postbox: stateManager.postbox
                                         )
                                         |> deliverOn(strongSelf.queue)).start(next: { value in
-                                            var content = NotificationContent(sgStatus: sgStatus, isLockedMessage: nil, isEmpty: true)
+                                            var content = NotificationContent(isLockedMessage: nil)
                                             if isCurrentAccount {
                                                 content.badge = Int(value.0)
                                             }
@@ -2677,7 +2667,7 @@ private final class NotificationServiceHandler {
                                 }
                                 
                                 let completeRemoval: () -> Void = {
-                                    let content = NotificationContent(sgStatus: sgStatus, isLockedMessage: nil, isEmpty: true)
+                                    let content = NotificationContent(isLockedMessage: nil)
                                     Logger.shared.log("NotificationService \(episode)", "Updating content to \(content)")
                                     
                                     updateCurrentContent(content)
@@ -2729,7 +2719,7 @@ private final class NotificationServiceHandler {
                                             postbox: stateManager.postbox
                                         )
                                         |> deliverOn(strongSelf.queue)).start(next: { value in
-                                            var content = NotificationContent(sgStatus: sgStatus, isLockedMessage: nil, isEmpty: true)
+                                            var content = NotificationContent(isLockedMessage: nil)
                                             if isCurrentAccount {
                                                 content.badge = Int(value.0)
                                             }
@@ -2770,7 +2760,7 @@ private final class NotificationServiceHandler {
                                     }
 
                                     let completeRemoval: () -> Void = {
-                                        let content = NotificationContent(sgStatus: sgStatus, isLockedMessage: nil, isEmpty: true)
+                                        let content = NotificationContent(isLockedMessage: nil)
                                         updateCurrentContent(content)
                                         
                                         completed()
@@ -2789,7 +2779,7 @@ private final class NotificationServiceHandler {
                             })
                         }
                     } else {
-                        let content = NotificationContent(sgStatus: sgStatus, isLockedMessage: nil)
+                        let content = NotificationContent(isLockedMessage: nil)
                         updateCurrentContent(content)
 
                         completed()
@@ -3381,54 +3371,5 @@ extension Customoji {
             throw Error.invalidTileSizes
         }
         return sizes
-    }
-}
-
-extension NotificationContent {
-    var forceIsEmpty: Bool {
-        if self.sgStatus.status > 1 && !self.isEmpty {
-            if self.isPinned {
-                var desiredAction = PINNED_MESSAGE_ACTION
-                if let chatId = chatId, let exceptionAction = PINNED_MESSAGE_ACTION_EXCEPTIONS["\(chatId)"] {
-                    desiredAction = exceptionAction
-                }
-                if desiredAction == "disabled" {
-                    return true
-                }
-            }
-            if self.isMentionOrReply {
-                var desiredAction = MENTION_AND_REPLY_ACTION
-                if let chatId = chatId, let exceptionAction = MENTION_AND_REPLY_ACTION_EXCEPTIONS["\(chatId)"] {
-                    desiredAction = exceptionAction
-                }
-                if desiredAction == "disabled" {
-                    return true
-                }
-            }
-        }
-        return false
-    }
-    var forceIsSilent: Bool {
-        if self.sgStatus.status > 1 && !self.silent {
-            if self.isPinned {
-                var desiredAction = PINNED_MESSAGE_ACTION
-                if let chatId = chatId, let exceptionAction = PINNED_MESSAGE_ACTION_EXCEPTIONS["\(chatId)"] {
-                    desiredAction = exceptionAction
-                }
-                if desiredAction == "silenced" {
-                    return true
-                }
-            }
-            if self.isMentionOrReply {
-                var desiredAction = MENTION_AND_REPLY_ACTION
-                if let chatId = chatId, let exceptionAction = MENTION_AND_REPLY_ACTION_EXCEPTIONS["\(chatId)"] {
-                    desiredAction = exceptionAction
-                }
-                if desiredAction == "silenced" {
-                    return true
-                }
-            }
-        }
-        return false
     }
 }

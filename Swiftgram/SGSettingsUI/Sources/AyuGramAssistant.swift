@@ -11,9 +11,25 @@ import SGSimpleSettings
 import SGStrings
 import ComponentFlow
 import GlassBackgroundComponent
+import PromptUI
 import Security
 
 private let ayuGramAssistantKeyService = "ayugram.assistant.key"
+
+/// A symbol drawn in the middle of a square, so a button can sit it on the centre of a round cap.
+private func ayuAssistantSymbol(_ name: String, canvas: CGFloat, pointSize: CGFloat) -> UIImage {
+    let format = UIGraphicsImageRendererFormat.preferred()
+    format.opaque = false
+    let image = UIGraphicsImageRenderer(size: CGSize(width: canvas, height: canvas), format: format).image { _ in
+        let configuration = UIImage.SymbolConfiguration(pointSize: pointSize, weight: .medium)
+        guard let glyph = UIImage(systemName: name, withConfiguration: configuration)?.withRenderingMode(.alwaysTemplate) else {
+            return
+        }
+        let rect = CGRect(x: (canvas - glyph.size.width) / 2.0, y: (canvas - glyph.size.height) / 2.0 + 0.5, width: glyph.size.width, height: glyph.size.height)
+        glyph.draw(in: rect)
+    }
+    return image.withRenderingMode(.alwaysTemplate)
+}
 
 private func ayuGramAssistantKeyQuery(_ provider: String) -> [String: Any] {
     return [
@@ -61,11 +77,10 @@ struct AyuGramAssistantProvider {
     let needsKey: Bool
 
     static let all: [AyuGramAssistantProvider] = [
-        AyuGramAssistantProvider(id: "ayugram", title: "AyuGram", endpoint: AyuGramPushRelay.baseURL + "/ai", model: "llama-3.3-70b", keyHint: "", needsKey: false),
-        AyuGramAssistantProvider(id: "pollinations", title: "Pollinations", endpoint: "https://text.pollinations.ai/openai", model: "openai", keyHint: "", needsKey: false),
-        AyuGramAssistantProvider(id: "groq", title: "Groq", endpoint: "https://api.groq.com/openai/v1/chat/completions", model: "llama-3.3-70b-versatile", keyHint: "gsk_...", needsKey: true),
         AyuGramAssistantProvider(id: "gemini", title: "Google Gemini", endpoint: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", model: "gemini-flash-latest", keyHint: "AIza...", needsKey: true),
-        AyuGramAssistantProvider(id: "openrouter", title: "OpenRouter", endpoint: "https://openrouter.ai/api/v1/chat/completions", model: "meta-llama/llama-3.3-70b-instruct:free", keyHint: "sk-or-...", needsKey: true)
+        AyuGramAssistantProvider(id: "groq", title: "Groq", endpoint: "https://api.groq.com/openai/v1/chat/completions", model: "llama-3.3-70b-versatile", keyHint: "gsk_...", needsKey: true),
+        AyuGramAssistantProvider(id: "openrouter", title: "OpenRouter", endpoint: "https://openrouter.ai/api/v1/chat/completions", model: "meta-llama/llama-3.3-70b-instruct:free", keyHint: "sk-or-...", needsKey: true),
+        AyuGramAssistantProvider(id: "pollinations", title: "Pollinations", endpoint: "https://text.pollinations.ai/openai", model: "openai", keyHint: "", needsKey: false)
     ]
 }
 
@@ -315,47 +330,6 @@ private func ayuGramAssistantFailureDetail(data: Data?, response: URLResponse?, 
     return i18n("Ayu.AIError", locale)
 }
 
-final class AyuGramAssistantGuide {
-    static let shared = AyuGramAssistantGuide()
-
-    private let textKey = "ayugram.assistant.guide.text"
-    private let timeKey = "ayugram.assistant.guide.time"
-    private var loading = false
-
-    var text: String {
-        return UserDefaults.standard.string(forKey: self.textKey) ?? ""
-    }
-
-    func refresh() {
-        let last = UserDefaults.standard.double(forKey: self.timeKey)
-        guard !self.loading, Date().timeIntervalSince1970 - last > 3.0 * 3600.0 || self.text.isEmpty, let url = URL(string: AyuGramPushRelay.baseURL + "/ai/guide") else {
-            return
-        }
-        self.loading = true
-        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 20.0)
-        request.httpMethod = "GET"
-        URLSession.shared.dataTask(with: request, completionHandler: { [weak self] data, response, _ in
-            DispatchQueue.main.async {
-                guard let self else {
-                    return
-                }
-                self.loading = false
-                guard (response as? HTTPURLResponse)?.statusCode == 200, let data, let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any], let text = object["text"] as? String, !text.isEmpty else {
-                    return
-                }
-                UserDefaults.standard.set(String(text.prefix(12000)), forKey: self.textKey)
-                UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: self.timeKey)
-            }
-        }).resume()
-    }
-
-    func relevant(_ question: String) -> Bool {
-        let lower = question.lowercased()
-        let words = ["ayu", "аюг", "аюгр", "айюг", "swiftgram", "свифтгр", "в настройк", "настройки", "настройках", "в приложени", "этом клиент", "этого клиент", "в клиенте", "призрак", "ghost", "режим призрак", "профиль экстр", "фейк нфт", "fake nft", "бульбаш", "бейдж", "ассистент", "assistant", "копилот", "copilot", "провайдер", "api ключ", "api key", "релей", "relay", "bark", "налаштуван", "у застосунку", "this app", "in the app", "app setting", "аюшк"]
-        return words.contains(where: { lower.contains($0) })
-    }
-}
-
 private let ayuGramGeminiFallbacks = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-flash-latest", "gemini-flash-lite-latest", "gemini-2.0-flash", "gemini-2.0-flash-lite"]
 private let ayuGramGeminiWorkingKey = "ayugram.assistant.gemini.working"
 
@@ -391,9 +365,6 @@ private func ayuGramAssistantPostCounted(config: AyuGramAssistantConfig, url: UR
     request.setValue("application/json", forHTTPHeaderField: "Content-Type")
     if !config.key.isEmpty {
         request.setValue("Bearer " + config.key, forHTTPHeaderField: "Authorization")
-        if config.provider.id == "gemini" {
-            request.setValue(config.key, forHTTPHeaderField: "x-goog-api-key")
-        }
     }
     request.httpBody = try? JSONSerialization.data(withJSONObject: body)
     URLSession.shared.dataTask(with: request, completionHandler: { data, response, error in
@@ -543,11 +514,7 @@ private func ayuGramAssistantRequest(messages: [AyuGramAssistantMessage], locale
         return
     }
     let history = Array(messages.filter({ !$0.failed }).suffix(20))
-    var system = "You are a capable general-purpose assistant that lives inside AyuGram, a Telegram client. Help with anything the user asks: everyday questions, advice, explanations, writing, translation, studying, coding, math, ideas and so on. Never refuse an ordinary question and never steer the conversation to AyuGram or its settings unless the user asks about the app. Answer in the language of the user's last message. Be direct and concrete: lead with the answer, no filler, no restating the question. Stay strictly within this conversation: answer the latest message, use earlier messages only as context, and never bring up people, companies, banks, services or topics that nobody mentioned. If something is unclear, ask one short question instead of guessing. You can draw and edit pictures. Whenever the user wants a picture made, drawn, generated, shown or edited, including follow-ups such as naming the subject after asking for a picture, asking where the picture is, or asking for another one, reply with only one line in exactly this form and nothing else: [[IMAGE: a detailed English description of the picture to draw, with subject, style, setting and lighting]]. The app then draws it. Never describe a picture in words instead of drawing it, never say you cannot draw, and never claim the picture is shown somewhere else. Never use emoji or emoticons. Formatting: short paragraphs, bold for key terms, bullet lists for several items; never use tables." + AyuGramAssistantPreferences.promptSuffix
-    let guide = AyuGramAssistantGuide.shared.text
-    if !guide.isEmpty, let question = history.last(where: { $0.outgoing })?.text, AyuGramAssistantGuide.shared.relevant(question) {
-        system += "\n\nReference about the AyuGram app, use it only for questions about the app:\n" + guide
-    }
+    let system = "You are a capable general-purpose assistant that lives inside AyuGram, a Telegram client. Help with anything the user asks: everyday questions, advice, explanations, writing, translation, studying, coding, math, ideas and so on. Never refuse an ordinary question and never steer the conversation to AyuGram or its settings unless the user asks about the app. Answer in the language of the user's last message. Be direct and concrete: lead with the answer, no filler, no restating the question. Stay strictly within this conversation: answer the latest message, use earlier messages only as context, and never bring up people, companies, banks, services or topics that nobody mentioned. If something is unclear, ask one short question instead of guessing. You can draw and edit pictures. Whenever the user wants a picture made, drawn, generated, shown or edited, including follow-ups such as naming the subject after asking for a picture, asking where the picture is, or asking for another one, reply with only one line in exactly this form and nothing else: [[IMAGE: a detailed English description of the picture to draw, with subject, style, setting and lighting]]. The app then draws it. Never describe a picture in words instead of drawing it, never say you cannot draw, and never claim the picture is shown somewhere else. Never use emoji or emoticons. Formatting: short paragraphs, bold for key terms, bullet lists for several items; never use tables." + AyuGramAssistantPreferences.promptSuffix
     var payload: [[String: Any]] = [["role": "system", "content": system]]
     for (index, message) in history.enumerated() {
         let role = message.outgoing ? "user" : "assistant"
@@ -643,61 +610,24 @@ private func ayuGramOwnKeyImage(key: String, prompt: String, imagePayload: Strin
 
 func ayuGramAssistantGenerateImage(prompt: String, imagePayload: String?, locale: String, completion: @escaping (UIImage?, String?, String?, Int?) -> Void) {
     let config = AyuGramAssistantConfig.current
-    if config.provider.id == "gemini" && !config.key.isEmpty {
-        ayuGramOwnKeyImage(key: config.key, prompt: prompt, imagePayload: imagePayload, models: ayuGramOwnImageModels, completion: { image, text, tokens, model in
+    guard config.provider.id == "gemini", !config.key.isEmpty else {
+        DispatchQueue.main.async {
+            completion(nil, nil, i18n("Ayu.AINeedKey", locale), nil)
+        }
+        return
+    }
+    ayuGramOwnKeyImage(key: config.key, prompt: prompt, imagePayload: imagePayload, models: ayuGramOwnImageModels, completion: { image, text, tokens, model in
+        DispatchQueue.main.async {
             if let image {
                 if let model {
                     ayuGramNoteServedModel(model)
                 }
-                DispatchQueue.main.async {
-                    completion(image, text.map(ayuGramRemoveEmoji), nil, tokens)
-                }
-                return
-            }
-            ayuGramAssistantGenerateImageRelay(prompt: prompt, imagePayload: imagePayload, locale: locale, completion: completion)
-        })
-        return
-    }
-    ayuGramAssistantGenerateImageRelay(prompt: prompt, imagePayload: imagePayload, locale: locale, completion: completion)
-}
-
-private func ayuGramAssistantGenerateImageRelay(prompt: String, imagePayload: String?, locale: String, completion: @escaping (UIImage?, String?, String?, Int?) -> Void) {
-    guard let url = URL(string: AyuGramPushRelay.baseURL + "/ai/image") else {
-        completion(nil, nil, i18n("Ayu.AIError", locale), nil)
-        return
-    }
-    var body: [String: Any] = ["prompt": prompt]
-    if let imagePayload {
-        body["image"] = imagePayload
-    }
-    var request = URLRequest(url: url)
-    request.httpMethod = "POST"
-    request.timeoutInterval = 120.0
-    request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-    request.httpBody = try? JSONSerialization.data(withJSONObject: body)
-    URLSession.shared.dataTask(with: request, completionHandler: { data, response, error in
-        var image: UIImage?
-        var text: String?
-        var tokens: Int?
-        if let data, let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
-            if let usage = object["usage"] as? [String: Any], let total = (usage["total_tokens"] as? NSNumber)?.intValue, total > 0 {
-                tokens = total
-            }
-            if let address = object["image"] as? String, let comma = address.firstIndex(of: ","), let decoded = Data(base64Encoded: String(address[address.index(after: comma)...])) {
-                image = UIImage(data: decoded)
-            }
-            if image != nil, let model = object["model"] as? String {
-                ayuGramNoteServedModel(model)
-            }
-            if let value = object["text"] as? String, !value.isEmpty {
-                text = value
+                completion(image, text.map(ayuGramRemoveEmoji), nil, tokens)
+            } else {
+                completion(nil, nil, i18n("Ayu.AIError", locale), nil)
             }
         }
-        let failure = image == nil ? ayuGramAssistantFailure(data: data, response: response, error: error, locale: locale) : nil
-        DispatchQueue.main.async {
-            completion(image, text.map(ayuGramRemoveEmoji), failure, tokens)
-        }
-    }).resume()
+    })
 }
 
 private func ayuGramAssistantTranscribe(file: URL, locale: String, completion: @escaping (String?, String?) -> Void) {
@@ -717,16 +647,9 @@ private func ayuGramAssistantTranscribe(file: URL, locale: String, completion: @
         request = URLRequest(url: url)
         request.setValue("multipart/form-data; boundary=" + boundary, forHTTPHeaderField: "Content-Type")
         request.setValue("Bearer " + config.key, forHTTPHeaderField: "Authorization")
-        if config.provider.id == "gemini" {
-            request.setValue(config.key, forHTTPHeaderField: "x-goog-api-key")
-        }
         request.httpBody = form
-    } else if let url = URL(string: AyuGramPushRelay.baseURL + "/ai/transcribe") {
-        request = URLRequest(url: url)
-        request.setValue("audio/m4a", forHTTPHeaderField: "Content-Type")
-        request.httpBody = audio
     } else {
-        completion(nil, i18n("Ayu.AIError", locale))
+        completion(nil, i18n("Ayu.AINeedKey", locale))
         return
     }
     request.httpMethod = "POST"
@@ -1443,6 +1366,7 @@ private final class AyuGramAssistantDrawer: UIView, UITableViewDataSource, UITab
 private final class AyuGramAssistantNode: ASDisplayNode, UITableViewDataSource, UITableViewDelegate, UITextFieldDelegate, PHPickerViewControllerDelegate {
     private var presentationData: PresentationData
     private let presentNative: (UIViewController) -> Void
+    private let promptText: (String, String, @escaping (String?) -> Void) -> Void
     private let titleUpdated: (String?) -> Void
     private let drawer: AyuGramAssistantDrawer
     private let tableView = UITableView(frame: CGRect(), style: .plain)
@@ -1453,7 +1377,7 @@ private final class AyuGramAssistantNode: ASDisplayNode, UITableViewDataSource, 
     private var capsuleSize = CGSize()
     private let separator = UIView()
     private let field = UITextField()
-    private let attachButton = UIButton(type: .system)
+    private let attachButton = UIButton(type: .custom)
     private let micButton = UIButton(type: .system)
     private let sendButton = UIButton(type: .system)
     private let indicator = UIActivityIndicatorView(style: .medium)
@@ -1467,6 +1391,8 @@ private final class AyuGramAssistantNode: ASDisplayNode, UITableViewDataSource, 
     private let emptyGhost = AyuGramGhostView()
     private let emptyGhostButton = UIButton(type: .custom)
     private let emptyLabel = UILabel()
+    private let emptyHintBubble = UIView()
+    private let emptyHint = UILabel()
     private var suggestionButtons: [UIButton] = []
     private var loading = false
     private var typingChat: AyuGramAssistantChat?
@@ -1483,14 +1409,13 @@ private final class AyuGramAssistantNode: ASDisplayNode, UITableViewDataSource, 
     private var recordingFile: URL?
     private var validLayout: (ContainerViewLayout, CGFloat)?
 
-    init(presentationData: PresentationData, presentNative: @escaping (UIViewController) -> Void, titleUpdated: @escaping (String?) -> Void) {
+    init(presentationData: PresentationData, presentNative: @escaping (UIViewController) -> Void, promptText: @escaping (String, String, @escaping (String?) -> Void) -> Void, titleUpdated: @escaping (String?) -> Void) {
         self.presentationData = presentationData
         self.presentNative = presentNative
+        self.promptText = promptText
         self.titleUpdated = titleUpdated
         self.drawer = AyuGramAssistantDrawer(theme: presentationData.theme, locale: presentationData.strings.baseLanguageCode)
         super.init()
-
-        AyuGramAssistantGuide.shared.refresh()
 
         self.tableView.dataSource = self
         self.tableView.delegate = self
@@ -1514,6 +1439,13 @@ private final class AyuGramAssistantNode: ASDisplayNode, UITableViewDataSource, 
         self.emptyGhostButton.addTarget(self, action: #selector(self.ghostPetted), for: .touchUpInside)
         self.emptyView.addSubview(self.emptyGhostButton)
         self.emptyView.addSubview(self.emptyLabel)
+        // The assistant's own tip: where the chat analysis is.
+        self.emptyHintBubble.layer.cornerRadius = 16.0
+        self.emptyHintBubble.layer.cornerCurve = .continuous
+        self.emptyHint.numberOfLines = 0
+        self.emptyHint.font = UIFont.systemFont(ofSize: 14.0)
+        self.emptyHintBubble.addSubview(self.emptyHint)
+        self.emptyView.addSubview(self.emptyHintBubble)
         for index in 0 ..< 3 {
             let button = UIButton(type: .system)
             button.tag = index
@@ -1532,13 +1464,15 @@ private final class AyuGramAssistantNode: ASDisplayNode, UITableViewDataSource, 
         self.field.delegate = self
         self.field.layer.cornerRadius = 18.0
         self.field.layer.cornerCurve = .continuous
-        self.field.leftView = UIView(frame: CGRect(x: 0.0, y: 0.0, width: 14.0, height: 1.0))
+        self.field.leftView = UIView(frame: CGRect(x: 0.0, y: 0.0, width: 8.0, height: 1.0))
         self.field.leftViewMode = .always
         self.field.rightView = UIView(frame: CGRect(x: 0.0, y: 0.0, width: 14.0, height: 1.0))
         self.field.rightViewMode = .always
 
         let symbols = UIImage.SymbolConfiguration(pointSize: 22.0, weight: .regular)
-        self.attachButton.setImage(UIImage(systemName: "photo", withConfiguration: symbols), for: .normal)
+        self.attachButton.setImage(ayuAssistantSymbol("photo", canvas: 32.0, pointSize: 17.0), for: .normal)
+        self.attachButton.contentHorizontalAlignment = .center
+        self.attachButton.contentVerticalAlignment = .center
         self.attachButton.addTarget(self, action: #selector(self.attachPressed), for: .touchUpInside)
         self.micButton.setImage(UIImage(systemName: "mic.fill", withConfiguration: symbols), for: .normal)
         self.micButton.addTarget(self, action: #selector(self.micPressed), for: .touchUpInside)
@@ -1638,26 +1572,25 @@ private final class AyuGramAssistantNode: ASDisplayNode, UITableViewDataSource, 
         self.drawer.setOpen(false)
     }
 
+    /// A new conversation that starts with `question` (the chat search's "Ask the assistant" row).
+    func ask(_ question: String) {
+        AyuGramAssistantStore.shared.startNew()
+        self.showCurrent()
+        self.submit(text: question)
+    }
+
     private func rename(_ chat: AyuGramAssistantChat) {
-        let strings = self.presentationData.strings
-        let alert = UIAlertController(title: i18n("Ayu.AIRename", self.locale), message: nil, preferredStyle: .alert)
-        alert.addTextField(configurationHandler: { field in
-            field.text = chat.title
-            field.autocapitalizationType = .sentences
-        })
-        alert.addAction(UIAlertAction(title: strings.Common_Cancel, style: .cancel, handler: nil))
-        alert.addAction(UIAlertAction(title: strings.Common_OK, style: .default, handler: { [weak self, weak alert] _ in
-            guard let self else {
+        self.promptText(i18n("Ayu.AIRename", self.locale), chat.title, { [weak self] value in
+            guard let self, let value else {
                 return
             }
-            let title = (alert?.textFields?.first?.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            let title = value.trimmingCharacters(in: .whitespacesAndNewlines)
             if !title.isEmpty {
                 AyuGramAssistantStore.shared.rename(chat, title: title)
                 self.drawer.reload()
                 self.titleUpdated(self.currentTitle)
             }
-        }))
-        self.presentNative(alert)
+        })
     }
 
     func toggleChats() {
@@ -1708,6 +1641,9 @@ private final class AyuGramAssistantNode: ASDisplayNode, UITableViewDataSource, 
         self.emptyGhost.eyeColor = theme.list.blocksBackgroundColor
         self.emptyLabel.textColor = theme.list.itemSecondaryTextColor
         self.emptyLabel.text = i18n("Ayu.AIEmpty", self.locale)
+        self.emptyHint.textColor = theme.list.itemPrimaryTextColor
+        self.emptyHint.text = i18n("Ayu.AIHint", self.locale, i18n("Ayu.CopilotMenu", self.locale))
+        self.emptyHintBubble.backgroundColor = theme.list.itemBlocksBackgroundColor
         for (index, button) in self.suggestionButtons.enumerated() {
             button.setTitle(i18n("Ayu.AISuggest\(index + 1)", self.locale), for: .normal)
             button.setTitleColor(theme.list.itemPrimaryTextColor, for: .normal)
@@ -1729,22 +1665,31 @@ private final class AyuGramAssistantNode: ASDisplayNode, UITableViewDataSource, 
     func containerLayoutUpdated(_ layout: ContainerViewLayout, navigationHeight: CGFloat, transition: ContainedViewLayoutTransition) {
         self.validLayout = (layout, navigationHeight)
         let size = layout.size
-        let bottom = layout.insets(options: [.input]).bottom
+        // With the keyboard up its height decides. Without it the bar stays well clear of the home indicator and the
+        // rounded corners of the screen, instead of sitting in them.
+        let keyboardInset = layout.insets(options: [.input]).bottom
+        let keyboardIsUp = (layout.inputHeight ?? 0.0) > 0.0
+        let bottom = keyboardIsUp ? keyboardInset : max(keyboardInset, layout.intrinsicInsets.bottom, 28.0)
         let side = layout.safeInsets.left
         let previewHeight: CGFloat = self.attachment == nil ? 0.0 : 64.0
-        let barHeight: CGFloat = 52.0 + previewHeight
+        let barHeight: CGFloat = 56.0 + previewHeight
         let barFrame = CGRect(x: 0.0, y: size.height - bottom - barHeight, width: size.width, height: barHeight + bottom)
         transition.updateFrame(view: self.inputBar, frame: barFrame)
         self.separator.frame = CGRect(x: 0.0, y: 0.0, width: size.width, height: 1.0 / UIScreen.main.scale)
         self.preview.frame = CGRect(x: side + 14.0, y: 8.0, width: 56.0, height: 56.0)
         self.removeButton.frame = CGRect(x: side + 14.0 + 56.0 - 14.0, y: 0.0, width: 28.0, height: 28.0)
-        let row = previewHeight + 6.0
-        self.attachButton.frame = CGRect(x: side + 12.0, y: row, width: 40.0, height: 40.0)
-        self.sendButton.frame = CGRect(x: size.width - side - 52.0, y: row, width: 40.0, height: 40.0)
-        self.micButton.frame = CGRect(x: self.sendButton.frame.minX - 40.0, y: row, width: 40.0, height: 40.0)
-        self.indicator.center = self.sendButton.center
-        self.field.frame = CGRect(x: self.attachButton.frame.maxX + 4.0, y: row + 2.0, width: max(0.0, self.micButton.frame.minX - self.attachButton.frame.maxX - 8.0), height: 36.0)
+        let row = previewHeight + 8.0
         let capsuleFrame = CGRect(x: side + 8.0, y: row - 2.0, width: size.width - side * 2.0 - 16.0, height: 44.0)
+        let iconSide: CGFloat = 32.0
+        let capCenter = CGPoint(x: capsuleFrame.minX + capsuleFrame.height / 2.0, y: capsuleFrame.midY)
+        self.attachButton.frame = CGRect(x: capCenter.x - iconSide / 2.0, y: capCenter.y - iconSide / 2.0, width: iconSide, height: iconSide)
+        let sendSide: CGFloat = 36.0
+        let sendCenter = CGPoint(x: capsuleFrame.maxX - capsuleFrame.height / 2.0, y: capsuleFrame.midY)
+        self.sendButton.frame = CGRect(x: sendCenter.x - sendSide / 2.0, y: sendCenter.y - sendSide / 2.0, width: sendSide, height: sendSide)
+        self.micButton.frame = CGRect(x: self.sendButton.frame.minX - 36.0, y: capsuleFrame.midY - 18.0, width: 36.0, height: 36.0)
+        self.indicator.center = self.sendButton.center
+        let fieldX = self.attachButton.frame.maxX + 2.0
+        self.field.frame = CGRect(x: fieldX, y: capsuleFrame.minY + 4.0, width: max(0.0, self.micButton.frame.minX - fieldX - 4.0), height: capsuleFrame.height - 8.0)
         self.capsule.frame = capsuleFrame
         self.capsuleSize = capsuleFrame.size
         self.capsule.update(size: capsuleFrame.size, cornerRadius: capsuleFrame.height / 2.0, isDark: self.presentationData.theme.overallDarkAppearance, tintColor: .init(kind: .panel), transition: .immediate)
@@ -1764,7 +1709,11 @@ private final class AyuGramAssistantNode: ASDisplayNode, UITableViewDataSource, 
         self.drawer.frame = CGRect(x: 0.0, y: navigationHeight, width: size.width, height: max(0.0, size.height - navigationHeight))
         self.drawer.layout(size: self.drawer.bounds.size, left: side, bottom: layout.intrinsicInsets.bottom)
         let width = min(tableFrame.width - 48.0, 340.0)
-        let contentHeight: CGFloat = 60.0 + 12.0 + 44.0 + 16.0 + 3.0 * 44.0
+        let hintHeight = ceil(self.emptyHint.sizeThatFits(CGSize(width: width - 28.0, height: CGFloat.greatestFiniteMagnitude)).height) + 20.0
+        let baseHeight: CGFloat = 60.0 + 12.0 + 44.0 + 16.0 + 3.0 * 44.0
+        // The tip needs room: with the keyboard up the empty state is short, and the tip waits.
+        let showsHint = !(self.emptyHint.text ?? "").isEmpty && tableFrame.height >= baseHeight + 12.0 + hintHeight + 16.0
+        let contentHeight = baseHeight + (showsHint ? 12.0 + hintHeight : 0.0)
         var y = max(8.0, floor((tableFrame.height - contentHeight) / 2.0))
         let x = floor((tableFrame.width - width) / 2.0)
         self.emptyIcon.frame = CGRect(x: x, y: y, width: width, height: 60.0)
@@ -1777,6 +1726,9 @@ private final class AyuGramAssistantNode: ASDisplayNode, UITableViewDataSource, 
             button.frame = CGRect(x: x, y: y, width: width, height: 36.0)
             y += 44.0
         }
+        self.emptyHintBubble.isHidden = !showsHint
+        self.emptyHintBubble.frame = CGRect(x: x, y: y + 4.0, width: width, height: hintHeight)
+        self.emptyHint.frame = self.emptyHintBubble.bounds.insetBy(dx: 14.0, dy: 10.0)
         self.scrollToBottom(animated: false)
     }
 
@@ -2242,13 +2194,15 @@ private final class AyuGramAssistantController: ViewController {
     private let context: AccountContext
     private var presentationData: PresentationData
     private var presentationDataDisposable: Disposable?
+    private let question: String?
 
     private var node: AyuGramAssistantNode {
         return self.displayNode as! AyuGramAssistantNode
     }
 
-    init(context: AccountContext) {
+    init(context: AccountContext, question: String?) {
         self.context = context
+        self.question = question
         let presentationData = context.sharedContext.currentPresentationData.with { $0 }
         self.presentationData = presentationData
 
@@ -2296,6 +2250,8 @@ private final class AyuGramAssistantController: ViewController {
         let context = self.context
         self.displayNode = AyuGramAssistantNode(presentationData: self.presentationData, presentNative: { controller in
             context.sharedContext.mainWindow?.presentNative(controller)
+        }, promptText: { title, value, apply in
+            context.sharedContext.mainWindow?.present(promptController(context: context, text: title, value: value, placeholder: "", characterLimit: 100, apply: apply), on: .root)
         }, titleUpdated: { [weak self] title in
             guard let self else {
                 return
@@ -2303,37 +2259,24 @@ private final class AyuGramAssistantController: ViewController {
             self.title = title ?? i18n("Ayu.Assistant", self.presentationData.strings.baseLanguageCode)
         })
         self.displayNodeDidLoad()
+        if let question = self.question?.trimmingCharacters(in: .whitespacesAndNewlines), !question.isEmpty {
+            Queue.mainQueue().after(0.3) { [weak self] in
+                guard let self, self.isNodeLoaded else {
+                    return
+                }
+                self.node.ask(question)
+            }
+        }
     }
 
     override func containerLayoutUpdated(_ layout: ContainerViewLayout, transition: ContainedViewLayoutTransition) {
         super.containerLayoutUpdated(layout, transition: transition)
 
         self.node.containerLayoutUpdated(layout, navigationHeight: self.navigationLayout(layout: layout).navigationFrame.maxY, transition: transition)
-        self.intro?.frame = self.view.bounds
-    }
-
-    private var intro: AyuGramGhostIntroView?
-
-    override func viewDidAppear(_ animated: Bool) {
-        super.viewDidAppear(animated)
-
-        guard !ayuGramAssistantIntroShown, !UIAccessibility.isReduceMotionEnabled else {
-            return
-        }
-        ayuGramAssistantIntroShown = true
-        let locale = self.presentationData.strings.baseLanguageCode
-        let intro = AyuGramGhostIntroView(accent: self.presentationData.theme.list.itemAccentColor, word: "ayugram ai", tagline: i18n("Ayu.AIIntroTagline", locale), steps: [i18n("Ayu.AIIntro1", locale), i18n("Ayu.AIIntro2", locale), i18n("Ayu.AIIntro3", locale), i18n("Ayu.AIIntro4", locale)], completion: { [weak self] in
-            self?.intro = nil
-        })
-        intro.frame = self.view.bounds
-        self.view.addSubview(intro)
-        self.intro = intro
-        intro.play()
     }
 }
 
-private var ayuGramAssistantIntroShown = false
-
-public func ayuGramAssistantController(context: AccountContext) -> ViewController {
-    return AyuGramAssistantController(context: context)
+/// The assistant screen; with `question` it opens a new conversation that starts with it.
+public func ayuGramAssistantController(context: AccountContext, question: String? = nil) -> ViewController {
+    return AyuGramAssistantController(context: context, question: question)
 }

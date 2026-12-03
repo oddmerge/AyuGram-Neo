@@ -25,16 +25,11 @@ struct StickerBubbleView: View {
     var body: some View {
         VStack(alignment: isOutgoing ? .trailing : .leading, spacing: 2) {
             if let name = senderName, !isOutgoing {
-                // MARK: Swiftgram
-                SenderNameLabelView(
-                    name: name,
-                    avatar: senderAvatar,
-                    colorIndex: senderColorIndex,
-                    onRequestDownload: onAvatarRequestDownload,
-                    onCancelDownload: onAvatarCancelDownload
-                )
+                Text(name)
+                    .font(.caption2.weight(.medium))
+                    .foregroundStyle(senderColorIndex.map { avatarPalette[$0] } ?? .secondary)
+                    .lineLimit(1)
                     .padding(.horizontal, 4)
-                //
             }
             if let header = replyHeader {
                 // Force incoming styling inside the gray card regardless of host outgoing —

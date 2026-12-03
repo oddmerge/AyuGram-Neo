@@ -2,6 +2,7 @@ import Foundation
 import SwiftSignalKit
 import CoreMedia
 import AVFoundation
+import Display
 import TelegramCore
 import TelegramAudio
 import UniversalMediaPlayer
@@ -138,7 +139,7 @@ private func rendererInputProc(refCon: UnsafeMutableRawPointer, ioActionFlags: U
 }
 
 private let beginToneData: TonePlayerData? = {
-    guard let url = Bundle.main.url(forResource: "begin_record", withExtension: "mp3") else {
+    guard let url = Bundle.main.url(forResource: AyuGramLook.isMax ? "AorusMaxVoStart" : "begin_record", withExtension: AyuGramLook.isMax ? "m4a" : "mp3") else {
         return nil
     }
     return loadTonePlayerData(path: url.path)
@@ -186,6 +187,7 @@ final class ManagedAudioRecorderContext {
     private var toneRendererAudioSessionActivated = false
     
     private var processSamples = false
+    private let sampleTaps = Bag<(UnsafeBufferPointer<Int16>, Double) -> Void>()
     
     private var toneTimer: SwiftSignalKit.Timer?
     private var idleTimerExtensionDisposable: Disposable?
@@ -444,7 +446,8 @@ final class ManagedAudioRecorderContext {
     
         if self.audioSessionDisposable == nil {
             let queue = self.queue
-            self.audioSessionDisposable = self.mediaManager.audioSession.push(audioSessionType: .voiceMessageRecording(beginWithTone: self.beginWithTone, pauseMusicOnRecording: self.pauseMusicOnRecording), activate: { [weak self] state in
+            // A voice message may record during a call (concurrent session only; the call mutes itself meanwhile).
+            self.audioSessionDisposable = self.mediaManager.audioSession.push(audioSessionType: .voiceMessageRecording(beginWithTone: self.beginWithTone, pauseMusicOnRecording: self.pauseMusicOnRecording), recordsDuringCalls: true, activate: { [weak self] state in
                 queue.async {
                     if let strongSelf = self, !strongSelf.paused {
                         strongSelf.hasAudioSession = true
@@ -575,6 +578,16 @@ final class ManagedAudioRecorderContext {
         self.trimRange = start..<end
     }
     
+    func addSampleTap(_ tap: @escaping (UnsafeBufferPointer<Int16>, Double) -> Void) -> Int {
+        assert(self.queue.isCurrent())
+        return self.sampleTaps.add(tap)
+    }
+    
+    func removeSampleTap(_ index: Int) {
+        assert(self.queue.isCurrent())
+        self.sampleTaps.remove(index)
+    }
+    
     func processAndDisposeAudioBuffer(_ buffer: AudioBuffer) {
         assert(self.queue.isCurrent())
         
@@ -584,6 +597,14 @@ final class ManagedAudioRecorderContext {
         
         if !self.processSamples {
             return
+        }
+        
+        if !self.sampleTaps.isEmpty, let data = buffer.mData {
+            // The unit delivers the stream format set in setupAudioUnit: 16-bit mono at 48 kHz.
+            let samples = UnsafeBufferPointer(start: data.assumingMemoryBound(to: Int16.self), count: Int(buffer.mDataByteSize) / 2)
+            for tap in self.sampleTaps.copyItems() {
+                tap(samples, 48000.0)
+            }
         }
         
         let millisecondsPerPacket = 60
@@ -890,5 +911,22 @@ final class ManagedAudioRecorderImpl: ManagedAudioRecorder {
                 context.updateTrimRange(start: start, end: end, updatedEnd: updatedEnd, apply: apply)
             }
         }
+    }
+    
+    func addSampleTap(_ tap: @escaping (UnsafeBufferPointer<Int16>, Double) -> Void) -> Disposable {
+        let queue = self.queue
+        let disposable = MetaDisposable()
+        queue.async { [weak self] in
+            guard let context = self?.contextRef?.takeUnretainedValue() else {
+                return
+            }
+            let index = context.addSampleTap(tap)
+            disposable.set(ActionDisposable { [weak self] in
+                queue.async {
+                    self?.contextRef?.takeUnretainedValue().removeSampleTap(index)
+                }
+            })
+        }
+        return disposable
     }
 }

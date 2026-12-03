@@ -4,6 +4,10 @@ import TelegramCore
 import SGSimpleSettings
 import SGStrings
 
+// Profile customisations (fake number, usernames and gifts) used to be read from a server run by the
+// original AyuGram developer. That server is no longer contacted: the data now comes from `AyuGramLarp`, the local
+// store the Larp plugin's page writes, and exists only while that plugin is on.
+
 public struct AyuGramFakeNftItem: Equatable {
     public let nft: AyuGramProfileNft
     public let gift: StarGift.UniqueGift?
@@ -17,15 +21,12 @@ public struct AyuGramFakeNftItem: Equatable {
         return self.nft.key
     }
 
-    public var displayGift: StarGift.UniqueGift? {
-        return self.gift.map(ayuGramFakeDisplayGift)
-    }
-
-    public var starGift: ProfileGiftsContext.State.StarGift? {
-        guard let gift = self.displayGift else {
+    /// The gift as this profile shows it: the profile is the owner, and the real owner's name, host and sale are not drawn.
+    public func starGift(owner: EnginePeer.Id) -> ProfileGiftsContext.State.StarGift? {
+        guard let gift else {
             return nil
         }
-        return ayuGramFakeStarGift(gift, pinned: self.nft.pinned)
+        return ayuGramFakeStarGift(ayuGramLarpOwnedGift(gift, owner: owner), pinned: self.nft.pinned)
     }
 }
 
@@ -33,28 +34,206 @@ public func ayuGramRawPeerId(_ peerId: EnginePeer.Id) -> Int64 {
     return peerId.id._internalGetInt64Value()
 }
 
-public func ayuGramProfileExtrasSupported(_ peerId: EnginePeer.Id) -> Bool {
-    return peerId.namespace == Namespaces.Peer.CloudUser && ayuGramRawPeerId(peerId) > 0
+public func ayuGramPeerId(rawId: Int64) -> EnginePeer.Id {
+    return EnginePeer.Id(namespace: Namespaces.Peer.CloudUser, id: EnginePeer.Id.Id._internalFromInt64Value(rawId))
 }
 
-public func ayuGramProfileEntry(peerId: EnginePeer.Id, refresh: Bool = true) -> AyuGramProfileEntry? {
-    guard ayuGramProfileExtrasSupported(peerId) else {
+/// The local decorations that are on screen for this peer: nil unless the Larp plugin is on and the profile has something set.
+public func ayuGramProfileEntry(peerId: EnginePeer.Id) -> AyuGramProfileEntry? {
+    guard AyuGramLarp.isActive, peerId.namespace == Namespaces.Peer.CloudUser, let entry = AyuGramLarp.entry(rawId: ayuGramRawPeerId(peerId)), !entry.isEmpty else {
         return nil
     }
-    let rawId = ayuGramRawPeerId(peerId)
-    if refresh {
-        return AyuGramProfileRelay.shared.observe(rawId: rawId)
-    }
-    return AyuGramProfileRelay.shared.entry(rawId: rawId)
+    return entry
 }
 
-public func ayuGramFakeDisplayGift(_ gift: StarGift.UniqueGift) -> StarGift.UniqueGift {
-    return gift.withResellAmounts(nil)
+public func ayuGramProfileExtrasSupported(_ peerId: EnginePeer.Id) -> Bool {
+    return ayuGramProfileEntry(peerId: peerId) != nil
+}
+
+/// The usernames a profile shows: the real ones, then the local ones the account does not own (names compare without case).
+/// A profile with no real username takes its first local name as the main one; `isLocalMain` tells the caller that
+/// the main name is not the peer's, so it has no QR code and nothing to copy.
+public func ayuGramMergedUsernames(peerId: EnginePeer.Id, main: String?, additional: [String]) -> (main: String?, additional: [String], isLocalMain: Bool) {
+    guard let entry = ayuGramProfileEntry(peerId: peerId), !entry.usernames.isEmpty else {
+        return (main, additional, false)
+    }
+    var mergedMain = main
+    var mergedAdditional = additional
+    var known = Set(([main].compactMap { $0 } + additional).map { $0.lowercased() })
+    for name in entry.usernames where known.insert(name.lowercased()).inserted {
+        if mergedMain == nil {
+            mergedMain = name
+        } else {
+            mergedAdditional.append(name)
+        }
+    }
+    return (mergedMain, mergedAdditional, main == nil && mergedMain != nil)
+}
+
+public func ayuGramProfileEntrySignal(peerId: EnginePeer.Id) -> Signal<AyuGramProfileEntry?, NoError> {
+    return AyuGramLarp.changes()
+    |> map { _ -> AyuGramProfileEntry? in
+        return ayuGramProfileEntry(peerId: peerId)
+    }
+    |> distinctUntilChanged
+}
+
+/// The photo or video shown behind this person's header on the profile screen (Profile v2): nil while the Larp plugin is off or
+/// the profile has none.
+public func ayuGramLarpBackground(peerId: EnginePeer.Id) -> AyuGramLarp.Background? {
+    guard AyuGramLarp.isActive, peerId.namespace == Namespaces.Peer.CloudUser else {
+        return nil
+    }
+    return AyuGramLarp.background(rawId: ayuGramRawPeerId(peerId))
+}
+
+private let ayuGramLarpGiftLock = NSLock()
+private var ayuGramLarpGifts: [String: StarGift.UniqueGift] = [:]
+
+/// A local NFT's gift, once it has been fetched from Telegram.
+public func ayuGramLarpCachedGift(slug: String) -> StarGift.UniqueGift? {
+    ayuGramLarpGiftLock.lock()
+    defer {
+        ayuGramLarpGiftLock.unlock()
+    }
+    return ayuGramLarpGifts[slug.lowercased()]
+}
+
+private func ayuGramLarpGift(engine: TelegramEngine, slug: String) -> Signal<StarGift.UniqueGift?, NoError> {
+    if let cached = ayuGramLarpCachedGift(slug: slug) {
+        return .single(cached)
+    }
+    return engine.payments.getUniqueStarGift(slug: slug)
+    |> map { gift -> StarGift.UniqueGift? in
+        return gift
+    }
+    |> `catch` { _ -> Signal<StarGift.UniqueGift?, NoError> in
+        return .single(nil)
+    }
+    |> map { gift -> StarGift.UniqueGift? in
+        guard let gift else {
+            return nil
+        }
+        ayuGramLarpGiftLock.lock()
+        let key = slug.lowercased()
+        let isNew = ayuGramLarpGifts[key] == nil
+        ayuGramLarpGifts[key] = gift
+        ayuGramLarpGiftLock.unlock()
+        if isNew {
+            // The status reads the cache, so the profile is told once, when the gift first arrives.
+            AyuGramLarp.announceChange()
+        }
+        return gift
+    }
+}
+
+/// The profile's local NFTs, pinned first, each with its gift once Telegram has answered for it. Re-emits when the
+/// entry changes or a gift arrives.
+public func ayuGramFakeNftItems(engine: TelegramEngine, peerId: EnginePeer.Id) -> Signal<[AyuGramFakeNftItem], NoError> {
+    return ayuGramProfileEntrySignal(peerId: peerId)
+    |> mapToSignal { entry -> Signal<[AyuGramFakeNftItem], NoError> in
+        guard let entry, !entry.nfts.isEmpty else {
+            return .single([])
+        }
+        var signals: [Signal<AyuGramFakeNftItem, NoError>] = []
+        for nft in entry.orderedNfts {
+            guard let slug = nft.slug else {
+                signals.append(.single(AyuGramFakeNftItem(nft: nft, gift: nil)))
+                continue
+            }
+            let first: Signal<AyuGramFakeNftItem, NoError> = .single(AyuGramFakeNftItem(nft: nft, gift: ayuGramLarpCachedGift(slug: slug)))
+            let fetched: Signal<AyuGramFakeNftItem, NoError> = ayuGramLarpGift(engine: engine, slug: slug)
+            |> map { gift -> AyuGramFakeNftItem in
+                return AyuGramFakeNftItem(nft: nft, gift: gift)
+            }
+            signals.append(first |> then(fetched))
+        }
+        return combineLatest(signals)
+    }
+}
+
+/// The gift this profile wears as its status through the Larp page, once Telegram has answered for it.
+public func ayuGramLarpStatusGift(entry: AyuGramProfileEntry) -> StarGift.UniqueGift? {
+    guard let slug = entry.statusSlug else {
+        return nil
+    }
+    return ayuGramLarpCachedGift(slug: slug)
+}
+
+/// The status a profile shows, given the one the person really has. The gift picked as "wearing" in the Larp page replaces
+/// it whatever it is (a real collectible included: wearing both is how the page is used). Until Telegram has answered for
+/// that gift the real status stays. A profile that hides its real gifts shows no real collectible as its status.
+public func ayuGramLarpEmojiStatus(peerId: EnginePeer.Id, real: PeerEmojiStatus?) -> PeerEmojiStatus? {
+    guard let entry = ayuGramProfileEntry(peerId: peerId) else {
+        return real
+    }
+    if let gift = ayuGramLarpStatusGift(entry: entry), let status = ayuGramFakeEmojiStatus(gift: gift) {
+        return status
+    }
+    if entry.hideReal, let real, case .starGift = real.content {
+        return nil
+    }
+    return real
+}
+
+/// `peer` as a profile shows it with the local decorations.
+public func ayuGramLarpPeer(_ peer: EnginePeer) -> EnginePeer {
+    guard case let .user(user) = peer else {
+        return peer
+    }
+    let status = ayuGramLarpEmojiStatus(peerId: user.id, real: user.emojiStatus)
+    if status == user.emojiStatus {
+        return peer
+    }
+    return .user(user.withUpdatedEmojiStatus(status))
+}
+
+public func ayuGramProfileHidesRealGiftsSignal(peerId: EnginePeer.Id) -> Signal<Bool, NoError> {
+    return ayuGramProfileEntrySignal(peerId: peerId)
+    |> map { entry -> Bool in
+        return entry?.hideReal ?? false
+    }
+    |> distinctUntilChanged
+}
+
+public func ayuGramProfileHiddenGiftKeysSignal(peerId: EnginePeer.Id) -> Signal<Set<String>, NoError> {
+    return ayuGramProfileEntrySignal(peerId: peerId)
+    |> map { entry -> Set<String> in
+        return Set(entry?.hiddenGifts ?? [])
+    }
+    |> distinctUntilChanged
+}
+
+/// The profiles that show this gift (each is a local entry).
+public func ayuGramNftHoldersSignal(slug: String) -> Signal<[AyuGramProfileHolder], NoError> {
+    return AyuGramLarp.changes()
+    |> map { _ -> [AyuGramProfileHolder] in
+        return AyuGramLarp.isActive ? AyuGramLarp.holders(slug: slug) : []
+    }
+    |> distinctUntilChanged
+}
+
+/// Searching for a fake number finds the profile that shows it.
+public func ayuGramFakeNumberHolderPeer(engine: TelegramEngine, query: String) -> Signal<EnginePeer?, NoError> {
+    guard AyuGramLarp.isActive, let entry = AyuGramLarp.entry(number: query) else {
+        return .single(nil)
+    }
+    return engine.data.get(TelegramEngine.EngineData.Item.Peer.Peer(id: ayuGramPeerId(rawId: entry.id)))
+}
+
+/// A collectible drawn on a profile: that profile is the owner. The person who really holds it, the host, the sale and the
+/// original receipt stay off the card.
+public func ayuGramLarpOwnedGift(_ gift: StarGift.UniqueGift, owner: EnginePeer.Id) -> StarGift.UniqueGift {
+    return gift
+        .withOwner(.peerId(owner))
+        .withHostPeerId(nil)
+        .withResellAmounts(nil)
+        .withAttributes(gift.attributes.filter { $0.attributeType != .originalInfo })
 }
 
 public func ayuGramFakeStarGift(_ gift: StarGift.UniqueGift, pinned: Bool) -> ProfileGiftsContext.State.StarGift {
     return ProfileGiftsContext.State.StarGift(
-        gift: .unique(ayuGramFakeDisplayGift(gift)),
+        gift: .unique(gift),
         reference: nil,
         fromPeer: nil,
         date: 0,
@@ -80,221 +259,6 @@ public func ayuGramFakeStarGift(_ gift: StarGift.UniqueGift, pinned: Bool) -> Pr
     )
 }
 
-public func ayuGramProfileEntrySignal(peerId: EnginePeer.Id) -> Signal<AyuGramProfileEntry?, NoError> {
-    guard ayuGramProfileExtrasSupported(peerId) else {
-        return .single(nil)
-    }
-    let rawId = ayuGramRawPeerId(peerId)
-    return Signal<AyuGramProfileEntry?, NoError> { subscriber in
-        subscriber.putNext(AyuGramProfileRelay.shared.observe(rawId: rawId))
-        let observer = NotificationCenter.default.addObserver(forName: AyuGramProfileRelay.didChange, object: nil, queue: .main, using: { notification in
-            guard let ids = notification.userInfo?["peerIds"] as? [Int64], ids.contains(rawId) else {
-                return
-            }
-            subscriber.putNext(AyuGramProfileRelay.shared.entry(rawId: rawId))
-        })
-        return ActionDisposable {
-            NotificationCenter.default.removeObserver(observer)
-        }
-    }
-    |> distinctUntilChanged
-}
-
-public final class AyuGramFakeNftResolver {
-    public static let shared = AyuGramFakeNftResolver()
-
-    private let lock = NSLock()
-    private var gifts: [String: StarGift.UniqueGift] = [:]
-    private var failures: [String: Double] = [:]
-
-    private init() {
-    }
-
-    public func cachedGift(slug: String) -> StarGift.UniqueGift? {
-        self.lock.lock()
-        defer {
-            self.lock.unlock()
-        }
-        return self.gifts[slug.lowercased()]
-    }
-
-    private func store(slug: String, gift: StarGift.UniqueGift) {
-        self.lock.lock()
-        if self.gifts.count > 400 {
-            self.gifts.removeAll()
-        }
-        self.gifts[slug.lowercased()] = gift
-        self.failures.removeValue(forKey: slug.lowercased())
-        self.lock.unlock()
-    }
-
-    private func markFailed(slug: String) {
-        self.lock.lock()
-        self.failures[slug.lowercased()] = Date().timeIntervalSince1970
-        self.lock.unlock()
-    }
-
-    private func recentlyFailed(slug: String) -> Bool {
-        self.lock.lock()
-        defer {
-            self.lock.unlock()
-        }
-        if let failed = self.failures[slug.lowercased()] {
-            return Date().timeIntervalSince1970 - failed < 120.0
-        }
-        return false
-    }
-
-    public func fetch(engine: TelegramEngine, slug: String) -> Signal<StarGift.UniqueGift, GetUniqueStarGiftError> {
-        return engine.payments.getUniqueStarGift(slug: slug)
-        |> beforeNext { [weak self] gift in
-            self?.store(slug: slug, gift: gift)
-        }
-    }
-
-    public func resolve(engine: TelegramEngine, slug: String) -> Signal<StarGift.UniqueGift?, NoError> {
-        if let cached = self.cachedGift(slug: slug) {
-            return .single(cached)
-        }
-        return engine.payments.cachedUniqueStarGift(slug: slug)
-        |> mapToSignal { [weak self] cached -> Signal<StarGift.UniqueGift?, NoError> in
-            guard let self else {
-                return .single(cached)
-            }
-            if let cached {
-                self.store(slug: slug, gift: cached)
-                return .single(cached)
-            }
-            if self.recentlyFailed(slug: slug) {
-                return .single(nil)
-            }
-            return self.fetch(engine: engine, slug: slug)
-            |> map(Optional.init)
-            |> `catch` { [weak self] _ -> Signal<StarGift.UniqueGift?, NoError> in
-                self?.markFailed(slug: slug)
-                return .single(nil)
-            }
-        }
-    }
-}
-
-public func ayuGramFakeNftItems(engine: TelegramEngine, peerId: EnginePeer.Id) -> Signal<[AyuGramFakeNftItem], NoError> {
-    guard ayuGramProfileExtrasSupported(peerId) else {
-        return .single([])
-    }
-    return ayuGramProfileEntrySignal(peerId: peerId)
-    |> map { entry -> [AyuGramProfileNft] in
-        return entry?.orderedNfts ?? []
-    }
-    |> distinctUntilChanged
-    |> mapToSignal { nfts -> Signal<[AyuGramFakeNftItem], NoError> in
-        if nfts.isEmpty {
-            return .single([])
-        }
-        let signals = nfts.map { nft -> Signal<AyuGramFakeNftItem, NoError> in
-            guard let slug = nft.slug else {
-                return .single(AyuGramFakeNftItem(nft: nft, gift: nil))
-            }
-            if let cached = AyuGramFakeNftResolver.shared.cachedGift(slug: slug) {
-                return .single(AyuGramFakeNftItem(nft: nft, gift: cached))
-            }
-            return .single(AyuGramFakeNftItem(nft: nft, gift: nil))
-            |> then(
-                AyuGramFakeNftResolver.shared.resolve(engine: engine, slug: slug)
-                |> map { gift -> AyuGramFakeNftItem in
-                    return AyuGramFakeNftItem(nft: nft, gift: gift)
-                }
-            )
-        }
-        return combineLatest(signals)
-        |> distinctUntilChanged
-    }
-}
-
-public func ayuGramPeerId(rawId: Int64) -> EnginePeer.Id {
-    return EnginePeer.Id(namespace: Namespaces.Peer.CloudUser, id: EnginePeer.Id.Id._internalFromInt64Value(rawId))
-}
-
-public func ayuGramProfileHidesRealGifts(entry: AyuGramProfileEntry?, peerId: EnginePeer.Id, accountPeerId: EnginePeer.Id) -> Bool {
-    guard let entry, entry.hideReal, peerId != accountPeerId else {
-        return false
-    }
-    return true
-}
-
-public func ayuGramProfileBubblesVisible(entry: AyuGramProfileEntry?) -> Bool {
-    guard let entry, entry.bubbles else {
-        return false
-    }
-    return AyuGramProfileRelay.bubblesEnabled
-}
-
-public func ayuGramProfileViewerSettingsSignal() -> Signal<Bool, NoError> {
-    return Signal<Bool, NoError> { subscriber in
-        subscriber.putNext(AyuGramProfileRelay.bubblesEnabled)
-        let observer = NotificationCenter.default.addObserver(forName: AyuGramProfileRelay.viewerDidChange, object: nil, queue: .main, using: { _ in
-            subscriber.putNext(AyuGramProfileRelay.bubblesEnabled)
-        })
-        return ActionDisposable {
-            NotificationCenter.default.removeObserver(observer)
-        }
-    }
-    |> distinctUntilChanged
-}
-
-public func ayuGramNftHoldersSignal(slug: String) -> Signal<[AyuGramProfileHolder], NoError> {
-    guard AyuGramProfileNft.isValidSlug(slug) else {
-        return .single([])
-    }
-    if let cached = AyuGramProfileRelay.shared.cachedHolders(slug: slug) {
-        return .single(cached)
-    }
-    return Signal<[AyuGramProfileHolder], NoError> { subscriber in
-        AyuGramProfileRelay.shared.holders(slug: slug, completion: { result in
-            switch result {
-            case let .success(holders):
-                subscriber.putNext(holders)
-            case .failure:
-                subscriber.putNext([])
-            }
-            subscriber.putCompletion()
-        })
-        return EmptyDisposable
-    }
-}
-
-public func ayuGramNumberHolderSignal(number: String) -> Signal<EnginePeer.Id?, NoError> {
-    guard AyuGramProfileEntry.normalizeNumber(number) != nil else {
-        return .single(nil)
-    }
-    if let cached = AyuGramProfileRelay.shared.cachedNumberHolder(number: number) {
-        return .single(cached.map(ayuGramPeerId(rawId:)))
-    }
-    return Signal<EnginePeer.Id?, NoError> { subscriber in
-        AyuGramProfileRelay.shared.numberHolder(number: number, completion: { result in
-            switch result {
-            case let .success(rawId):
-                subscriber.putNext(rawId.map(ayuGramPeerId(rawId:)))
-            case .failure:
-                subscriber.putNext(nil)
-            }
-            subscriber.putCompletion()
-        })
-        return EmptyDisposable
-    }
-}
-
-public func ayuGramProfileHidesRealGiftsSignal(peerId: EnginePeer.Id, accountPeerId: EnginePeer.Id) -> Signal<Bool, NoError> {
-    if peerId == accountPeerId {
-        return .single(false)
-    }
-    return ayuGramProfileEntrySignal(peerId: peerId)
-    |> map { entry -> Bool in
-        return ayuGramProfileHidesRealGifts(entry: entry, peerId: peerId, accountPeerId: accountPeerId)
-    }
-    |> distinctUntilChanged
-}
-
 public func ayuGramGiftHideKey(gift: StarGift, date: Int32) -> String {
     switch gift {
     case let .unique(uniqueGift):
@@ -302,17 +266,6 @@ public func ayuGramGiftHideKey(gift: StarGift, date: Int32) -> String {
     case let .generic(genericGift):
         return "g:\(genericGift.id):\(date)"
     }
-}
-
-public func ayuGramProfileHiddenGiftKeysSignal(peerId: EnginePeer.Id, accountPeerId: EnginePeer.Id) -> Signal<Set<String>, NoError> {
-    if peerId == accountPeerId {
-        return .single(Set())
-    }
-    return ayuGramProfileEntrySignal(peerId: peerId)
-    |> map { entry -> Set<String> in
-        return Set(entry?.hiddenGifts ?? [])
-    }
-    |> distinctUntilChanged
 }
 
 public func ayuGramFakeEmojiStatus(gift: StarGift.UniqueGift) -> PeerEmojiStatus? {
@@ -337,180 +290,66 @@ public func ayuGramFakeEmojiStatus(gift: StarGift.UniqueGift) -> PeerEmojiStatus
     return PeerEmojiStatus(content: .starGift(id: gift.id, fileId: fileId, title: gift.title, slug: gift.slug, patternFileId: patternFileId, innerColor: colors.inner, outerColor: colors.outer, patternColor: colors.pattern, textColor: colors.text), expirationDate: nil)
 }
 
-public func ayuGramProfileErrorText(_ error: AyuGramProfileError, locale: String) -> String {
-    switch error {
-    case .network:
-        return i18n("Ayu.ProfileExtras.Error.Network", locale)
-    case .unavailable:
-        return i18n("Ayu.ProfileExtras.Error.Unavailable", locale)
-    case .locked:
-        return i18n("Ayu.ProfileExtras.Error.Locked", locale)
-    case .unverified:
-        return i18n("Ayu.ProfileExtras.Error.Unverified", locale)
-    case .banned, .blocked:
-        return i18n("Ayu.ProfileExtras.Error.Banned", locale)
-    case .rateLimited:
-        return i18n("Ayu.ProfileExtras.Error.RateLimited", locale)
-    case .tooLarge:
-        return i18n("Ayu.ProfileExtras.Error.TooLarge", locale)
-    case .tooLong:
-        return i18n("Ayu.ProfileExtras.Error.TooLong", locale)
-    case .badMedia, .unsupported:
-        return i18n("Ayu.ProfileExtras.Error.BadMedia", locale)
-    case let .reservedUsername(value):
-        return i18n("Ayu.ProfileExtras.Error.Reserved", locale, "@" + value)
-    case .badUsername:
-        return i18n("Ayu.ProfileExtras.Error.BadUsername", locale)
-    case .numberTaken:
-        return i18n("Ayu.ProfileExtras.Error.NumberTaken", locale)
-    case .badNumber:
-        return i18n("Ayu.ProfileExtras.Error.BadNumber", locale)
-    case .statusNotOwned:
-        return i18n("Ayu.ProfileExtras.Error.StatusNotOwned", locale)
-    case .invalid, .server:
-        return i18n("Ayu.ProfileExtras.Error.Invalid", locale)
-    }
-}
-
 public enum AyuGramOwnNftAction: Equatable {
     case togglePinned(key: String)
-    case toggleStatus(slug: String)
+    /// This local gift becomes the profile's status, replacing whatever it wore before.
+    case wear(slug: String)
+    /// The status is cleared when it is this gift. Another gift's status stays.
+    case takeOff(slug: String)
     case delete(key: String)
     case toggleHiddenGift(key: String)
 }
 
 public enum AyuGramOwnEditError: Error, Equatable {
-    case profile(AyuGramProfileError)
-    case pinLimit
-    case notFound
+    case unavailable
 
     public func text(locale: String) -> String {
-        switch self {
-        case let .profile(error):
-            return ayuGramProfileErrorText(error, locale: locale)
-        case .pinLimit:
-            return i18n("Ayu.ProfileExtras.Error.PinLimit", locale)
-        case .notFound:
-            return i18n("Ayu.ProfileExtras.Error.Invalid", locale)
-        }
+        return i18n("Ayu.ProfileExtras.Error.Invalid", locale)
     }
 }
 
-public func ayuGramOwnNftPatch(entry: AyuGramProfileEntry, limits: AyuGramProfileLimits, action: AyuGramOwnNftAction) -> Result<AyuGramProfilePatch, AyuGramOwnEditError> {
-    var nfts = entry.nfts
+/// Applies a change the person made on a profile's local gift (from its card or its context menu) to that profile's entry.
+public func ayuGramApplyOwnNftAction(peerId: EnginePeer.Id, action: AyuGramOwnNftAction, completion: @escaping (AyuGramOwnEditError?) -> Void) {
+    guard AyuGramLarp.isActive, var entry = AyuGramLarp.entry(rawId: ayuGramRawPeerId(peerId)) else {
+        completion(.unavailable)
+        return
+    }
     switch action {
     case let .togglePinned(key):
-        guard let index = nfts.firstIndex(where: { $0.key == key }) else {
-            return .failure(.notFound)
+        guard let index = entry.nfts.firstIndex(where: { $0.key == key }) else {
+            completion(.unavailable)
+            return
         }
-        if !nfts[index].pinned && nfts.filter({ $0.pinned }).count >= limits.pinned {
-            return .failure(.pinLimit)
+        if !entry.nfts[index].pinned && entry.nfts.filter({ $0.pinned }).count >= AyuGramLarp.maximumPinned {
+            completion(.unavailable)
+            return
         }
-        nfts[index] = nfts[index].withPinned(!nfts[index].pinned)
-        return .success(AyuGramProfilePatch(nfts: nfts))
-    case let .toggleStatus(slug):
-        guard let nft = nfts.first(where: { $0.slug?.lowercased() == slug.lowercased() }), let nftSlug = nft.slug else {
-            return .failure(.notFound)
+        entry.nfts[index].pinned = !entry.nfts[index].pinned
+    case let .wear(slug):
+        guard let nft = entry.nfts.first(where: { $0.slug?.lowercased() == slug.lowercased() }) else {
+            completion(.unavailable)
+            return
         }
-        if entry.statusSlug?.lowercased() == nftSlug.lowercased() {
-            return .success(AyuGramProfilePatch(status: .clear))
+        entry.statusSlug = nft.slug
+    case let .takeOff(slug):
+        // Nothing to take off when another gift (or none) is worn: that is not an error.
+        guard entry.statusSlug?.lowercased() == slug.lowercased() else {
+            completion(nil)
+            return
         }
-        return .success(AyuGramProfilePatch(status: .set(nftSlug)))
+        entry.statusSlug = nil
     case let .delete(key):
-        guard let index = nfts.firstIndex(where: { $0.key == key }) else {
-            return .failure(.notFound)
+        if let removed = entry.nfts.first(where: { $0.key == key }), removed.slug?.lowercased() == entry.statusSlug?.lowercased() {
+            entry.statusSlug = nil
         }
-        let removed = nfts.remove(at: index)
-        var patch = AyuGramProfilePatch(nfts: nfts)
-        if let removedSlug = removed.slug?.lowercased(), entry.statusSlug?.lowercased() == removedSlug {
-            patch.status = .clear
-        }
-        return .success(patch)
+        entry.nfts.removeAll(where: { $0.key == key })
     case let .toggleHiddenGift(key):
-        var hidden = entry.hiddenGifts
-        if let index = hidden.firstIndex(of: key) {
-            hidden.remove(at: index)
+        if entry.hiddenGifts.contains(key) {
+            entry.hiddenGifts.removeAll(where: { $0 == key })
         } else {
-            if hidden.count >= 300 {
-                hidden.removeFirst()
-            }
-            hidden.append(key)
-        }
-        return .success(AyuGramProfilePatch(hiddenGifts: hidden))
-    }
-}
-
-public func ayuGramApplyOwnNftAction(accountPeerId: EnginePeer.Id, action: AyuGramOwnNftAction, completion: @escaping (AyuGramOwnEditError?) -> Void) {
-    let accountId = ayuGramRawPeerId(accountPeerId)
-    AyuGramProfileRelay.shared.loadOwn(accountId: accountId, completion: { result in
-        switch result {
-        case let .success(own):
-            guard own.verified else {
-                completion(.profile(.unverified))
-                return
-            }
-            switch ayuGramOwnNftPatch(entry: own.entry, limits: own.limits, action: action) {
-            case let .success(patch):
-                AyuGramProfileRelay.shared.updateOwn(accountId: accountId, patch: patch, completion: { result in
-                    switch result {
-                    case .success:
-                        completion(nil)
-                    case let .failure(error):
-                        completion(.profile(error))
-                    }
-                })
-            case let .failure(error):
-                completion(error)
-            }
-        case let .failure(error):
-            completion(.profile(error))
-        }
-    })
-}
-
-public func ayuGramRandomAnonymousNumber() -> String {
-    var digits = "888"
-    for _ in 0 ..< 8 {
-        digits.append(String(Int.random(in: 0 ... 9)))
-    }
-    return "+" + digits
-}
-
-public func ayuGramFakeNumberHolderPeer(engine: TelegramEngine, query: String) -> Signal<EnginePeer?, NoError> {
-    guard let number = AyuGramProfileEntry.normalizeNumber(query) else {
-        return .single(nil)
-    }
-    return ayuGramNumberHolderSignal(number: number)
-    |> timeout(4.0, queue: Queue.concurrentDefaultQueue(), alternate: .single(nil))
-    |> mapToSignal { peerId -> Signal<EnginePeer?, NoError> in
-        guard let peerId else {
-            return .single(nil)
-        }
-        let _ = AyuGramProfileRelay.shared.observe(rawId: ayuGramRawPeerId(peerId))
-        return engine.data.get(TelegramEngine.EngineData.Item.Peer.Peer(id: peerId))
-        |> map { peer -> EnginePeer? in
-            guard let peer, case let .user(user) = peer else {
-                return nil
-            }
-            if let phone = user.phone, AyuGramProfileEntry.normalizeNumber(phone) == number {
-                return nil
-            }
-            return peer
+            entry.hiddenGifts.append(key)
         }
     }
-}
-
-public func ayuGramFakeNumberHolderText(peer: EnginePeer, query: String?, locale: String) -> String? {
-    guard let query, let number = AyuGramProfileEntry.normalizeNumber(query), case let .user(user) = peer, ayuGramProfileExtrasSupported(peer.id) else {
-        return nil
-    }
-    if let phone = user.phone, AyuGramProfileEntry.normalizeNumber(phone) == number {
-        return nil
-    }
-    let rawId = ayuGramRawPeerId(peer.id)
-    let holds = AyuGramProfileRelay.shared.entry(rawId: rawId)?.number == number || AyuGramProfileRelay.shared.cachedNumberHolder(number: number) == .some(rawId)
-    guard holds else {
-        return nil
-    }
-    return "⚠️ " + i18n("Ayu.FakeNumber.Plaque", locale) + " · " + AyuGramProfileEntry.formatNumber(number)
+    AyuGramLarp.save(entry)
+    completion(nil)
 }

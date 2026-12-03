@@ -17,8 +17,11 @@ public struct PeerInfoNavigationItemResources: Equatable {
     public var searchWithTagsImage: UIImage?
     public var searchLabel: String
     public var moreLabel: String
+    /// An icon for Edit in place of its word (MAX draws a pencil).
+    public var editImage: UIImage?
 
-    public init(edit: String, cancel: String, done: String, qrCodeImage: UIImage?, qrCodeLabel: String, postStoryImage: UIImage?, postStoryLabel: String, standaloneSearchImage: UIImage?, searchWithTagsImage: UIImage?, searchLabel: String, moreLabel: String) {
+    public init(edit: String, cancel: String, done: String, qrCodeImage: UIImage?, qrCodeLabel: String, postStoryImage: UIImage?, postStoryLabel: String, standaloneSearchImage: UIImage?, searchWithTagsImage: UIImage?, searchLabel: String, moreLabel: String, editImage: UIImage? = nil) {
+        self.editImage = editImage
         self.edit = edit
         self.cancel = cancel
         self.done = done
@@ -51,7 +54,12 @@ public final class PeerInfoNavigationItems {
 
     /// The key the slot shows in the applied set, nil when the set has none.
     public var appliedSlotKey: PeerInfoHeaderNavigationButtonKey? {
-        return self.appliedSet?.right.first(where: peerInfoNavigationKeyUsesSlot)
+        return self.appliedSet?.slotKey
+    }
+
+    /// Whether the slot is the applied set's rightmost button, the place a search bar's close (X) takes.
+    public var appliedSlotIsRightmost: Bool {
+        return self.appliedSet?.right.last.flatMap(peerInfoNavigationKeyUsesSlot) ?? false
     }
 
     public func existingItem(for key: PeerInfoHeaderNavigationButtonKey) -> UIBarButtonItem? {
@@ -99,7 +107,11 @@ public final class PeerInfoNavigationItems {
             }
             item = slotItem
         case .edit:
-            item = UIBarButtonItem(title: resources.edit, style: .plain, target: nil, action: nil)
+            if let editImage = resources.editImage {
+                item = self.imageItem(editImage, label: resources.edit)
+            } else {
+                item = UIBarButtonItem(title: resources.edit, style: .plain, target: nil, action: nil)
+            }
         case .cancel:
             // The bar's close (X) in the back slot, which runs the item's action (`navigationBarContent`).
             item = UIBarButtonItem(title: "___close", style: .plain, target: nil, action: nil)

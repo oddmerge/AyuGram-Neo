@@ -80,9 +80,6 @@
 "Ayu.HistoryNoChats" = "Vyberte chaty pro historii. Dokud nepřidáte alespoň jeden, nic se neukládá.";
 "Ayu.HistoryEmptyInfo" = "Zde se zobrazí smazané a upravené zprávy.";
 "Ayu.AddAccountHelp" = "Můžete přidat až 500 účtů s různými telefonními čísly.";
-"Ayu.HeroGhostOn" = "Režim ducha je zapnutý";
-"Ayu.HeroGhostOff" = "Režim ducha je vypnutý";
-"Ayu.HeroHidden" = "Skryto: %@ z %@";
 "Ayu.GhostSubtitle" = "Online, přečtení, psaní, nahrávání, odesílání a příběhy";
 "Ayu.GhostFooter" = "Režim ducha zapne všechny přepínače níže a zachová jejich vlastní hodnoty.";
 "Ayu.HideSection" = "Co skrývat";
@@ -92,7 +89,6 @@
 "Ayu.ReadOnSend" = "Přečíst chat při odpovědi";
 "Ayu.ReadOnSendInfo" = "Odeslaná zpráva označí chat jako přečtený";
 "Ayu.QuickToggle" = "Přepínač na kartě Chaty";
-"Ayu.QuickToggleInfo" = "Podržením karty Chaty rychle zapnete nebo vypnete režim ducha.";
 "Ayu.ContentSection" = "Obsah";
 "Ayu.IgnoreProtection" = "Ignorovat ochranu obsahu";
 "Ayu.IgnoreProtectionInfo" = "Ukládání, kopírování a přeposílání z chráněných chatů";
@@ -114,7 +110,7 @@
 
 "Settings.ContentSettings" = "Nastavení obsahu";
 
-"Settings.Tabs.Header" = "ZÁLOŽKY";
+"Settings.Tabs.Header" = "Záložky";
 "Settings.Tabs.HideTabBar" = "Skrýt záložku";
 "Settings.Tabs.ShowContacts" = "Zobrazit záložku kontaktů";
 "Settings.Tabs.ShowNames" = "Zobrazit názvy záložek";
@@ -129,7 +125,6 @@
 /* Example: Hide "All Chats" */
 "Settings.Folders.AllChatsHidden" = "Skrýt \"%@\"";
 "Settings.Folders.RememberLast" = "Otevřít poslední složku";
-"Settings.Folders.RememberLast.Notice" = "Swiftgram otevře poslední použitou složku po restartu nebo přepnutí účtu.";
 
 "Settings.Folders.CompactNames" = "Menší vzdálenost";
 "Settings.Folders.AllChatsTitle" = "Název \"Všechny chaty\"";
@@ -139,10 +134,10 @@
 "Settings.Folders.AllChatsTitle.none" = "Výchozí";
 
 
-"Settings.ChatList.Header" = "CHAT SEZNAM";
+"Settings.ChatList.Header" = "Chat seznam";
 "Settings.CompactChatList" = "Kompaktní seznam chatu";
 
-"Settings.Profiles.Header" = "PROFILES";
+"Settings.Profiles.Header" = "Profiles";
 
 "Settings.Stories.Hide" = "Skrýt příběhy";
 "Settings.Stories.WarnBeforeView" = "Upozornit před zobrazením";
@@ -160,10 +155,10 @@
 "Settings.Photo.SendLarge" = "Poslat velké fotografie";
 "Settings.Photo.SendLarge.Notice" = "Zvýšit limit velikosti komprimovaných obrázků na 2560px.";
 
-"Settings.VideoNotes.Header" = "KRUHOVÁ VIDEA";
+"Settings.VideoNotes.Header" = "Kruhová videa";
 "Settings.VideoNotes.StartWithRearCam" = "Začít s zadní kamerou";
 
-"Settings.CustomColors.Header" = "BARVY ÚČTU";
+"Settings.CustomColors.Header" = "Barvy účtu";
 "Settings.CustomColors.Saturation" = "SYTOST";
 /* Make sure to escape Percentage sign % */
 "Settings.CustomColors.Saturation.Notice" = "Nastavit sytost na 0%% pro vypnutí barev účtu.";
@@ -197,7 +192,7 @@
 "Common.RestartRequired" = "Vyžadován restart";
 "Common.RestartNow" = "Restartovat nyní";
 "Common.OpenTelegram" = "Otevřít Telegram";
-"Common.UseTelegramForPremium" = "Vezměte prosím na vědomí, že abyste získali Premium, musíte použít oficiální aplikaci Telegram . Jakmile získáte Telegram Premium, všechny jeho funkce budou k dispozici ve Swiftgramu.";
+"Common.UseTelegramForPremium" = "Vezměte prosím na vědomí, že abyste získali Premium, musíte použít oficiální aplikaci Telegram . Jakmile získáte Telegram Premium, všechny jeho funkce budou k dispozici ve AyuGramu.";
 
 "Message.HoldToShowOrReport" = "Podržte pro zobrazení nebo nahlášení.";
 
@@ -210,8 +205,8 @@
 "ContextMenu.SaveToCloud" = "Uložit do cloudu";
 "ContextMenu.SelectFromUser" = "Vybrat od autora";
 
-"Settings.ContextMenu" = "KONTEXTOVÉ MENU";
-"Settings.ContextMenu.Notice" = "Zakázané položky budou dostupné v podmenu \"Swiftgram\".";
+"Settings.ContextMenu" = "Kontextové menu";
+"Settings.ContextMenu.Notice" = "Zakázané položky budou dostupné v podmenu \"AyuGram\".";
 
 
 "Settings.ChatSwipeOptions" = "Možnosti potáhnutí v seznamu chatu";
@@ -225,7 +220,7 @@
 "Settings.SendAsButton" = "Tlačítko \"%@\"";
 "Settings.SnapDeletionEffect" = "Účinky odstranění zpráv";
 
-"Settings.Stickers.Size" = "VELIKOST";
+"Settings.Stickers.Size" = "Velikost";
 "Settings.Stickers.Timestamp" = "Zobrazit časové razítko";
 
 "Settings.RecordingButton" = "Tlačítko nahrávání hlasu";
@@ -236,7 +231,7 @@
 /* Date when chat was created. "created: 24 May 2016" */
 "Chat.Created" = "vytvořeno: %@";
 
-/* Date when user joined the chat. "Joined Swiftgram Chat" */
+/* Date when user joined the chat. "Joined AyuGram Chat" */
 "Chat.JoinedDateTitle" = "Připojeno k %@";
 /* Date when user registered in Telegram. Will be shown like "Registered\n24 May 2016" */
 "Chat.RegDate" = "Registrováno";
@@ -252,7 +247,6 @@
 "Settings.hideChannelBottomButton" = "Skrýt panel dolního kanálu";
 
 "Settings.CallConfirmation" = "Potvrzení hovoru";
-"Settings.CallConfirmation.Notice" = "Swiftgram požádá o vaši potvrzení před uskutečněním hovoru.";
 
 /* Confirmation before making a Call */
 "CallConfirmation.Audio.Title" = "Uskutečnit hovor?";
@@ -280,7 +274,6 @@
 "Ayu.SaveMedia" = "Ukládat média z mezipaměti";
 "Ayu.BeforeEdit" = "Před úpravou";
 "Ayu.Deleted" = "Smazáno";
-"Ayu.ServerPresence" = "Na serveru: %@";
 "Ayu.ServerUnavailable" = "Stav serveru není dostupný";
 "Ayu.SendReadReceipt" = "Odeslat potvrzení přečtení";
 "Ayu.ViewWithoutReceipt" = "Zobrazit bez potvrzení";
@@ -302,7 +295,6 @@
 "Ayu.SilentAlways" = "Vždy";
 "Ayu.ScheduleInGhost" = "Odesílat jako naplánované";
 "Ayu.ScheduleInGhostInfo" = "V režimu ducha odcházejí zprávy naplánované za 12 sekund, takže nikdy nejste online";
-"Ayu.ChatsSection" = "Chaty";
 "Ayu.DisableAds" = "Skrýt sponzorované zprávy";
 "Ayu.DisableLinkWarning" = "Bez varování u skrytých odkazů";
 "Ayu.DisableGreeting" = "Bez uvítací nálepky";

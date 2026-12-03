@@ -126,6 +126,7 @@ func presentLegacyMediaPickerGallery(
     hasSilentPosting: Bool,
     hasSchedule: Bool,
     hasTimer: Bool,
+    ayuSendAsRoundVideo: (title: String, action: (PHAsset) -> Void)? = nil,
     updateHiddenMedia: @escaping (String?) -> Void,
     initialLayout: ContainerViewLayout?,
     transitionHostView: @escaping () -> UIView?,
@@ -138,8 +139,7 @@ func presentLegacyMediaPickerGallery(
     finishedTransitionIn: @escaping () -> Void,
     willTransitionOut: @escaping () -> Void,
     dismissAll: @escaping () -> Void,
-    editCover: @escaping (CGSize, @escaping (UIImage) -> Void) -> Void = { _, _ in },
-    ayuSendAsRoundVideo: (title: String, action: (PHAsset) -> Void)? = nil
+    editCover: @escaping (CGSize, @escaping (UIImage) -> Void) -> Void = { _, _ in }
 ) -> TGModernGalleryController {
     let reminder = peer?.id == context.account.peerId
     let hasSilentPosting = hasSilentPosting && peer?.id != context.account.peerId

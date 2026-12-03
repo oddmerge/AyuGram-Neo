@@ -28,7 +28,7 @@ public struct AyuGramPrivacySettings: Codable, Equatable {
 /// A single encoded snapshot makes updates atomic across networking queues.
 public final class AyuGramSettings {
     public static var shared: AyuGramSettings { SGSimpleSettings.shared.ayuGram }
-    public static let didChange = Notification.Name("Swiftgram.AyuGramSettings.didChange")
+    public static let didChange = Notification.Name("AyuGram.Settings.didChange")
     private let defaults: UserDefaults
     /// App group copy of the privacy snapshot. App extensions cannot read the app's
     /// standard defaults; the notification service needs Save Deleted Messages.
@@ -175,7 +175,6 @@ public struct AyuGramExtraSettings: Codable, Equatable {
     public var scheduleInGhost = false
     public var disableAds = true
     public var searchEngine: Int32 = 0
-    public var assistantBubble = true
     public var disableLiquidGlass = false
     public var disableLinkWarning = false
     public var disableGreetingSticker = false
@@ -184,10 +183,8 @@ public struct AyuGramExtraSettings: Codable, Equatable {
     public var confirmStickers = false
     public var confirmGifs = false
     public var confirmReadReceipt = true
-    /// Daily anonymous ping with the build, install source and signing certificate.
-    public var anonymousStats = true
+    /// In-chat assistant entry, when the assistant plugin is on.
     public var chatCopilot = true
-    /// Keeps the app running in the background with silent audio and posts local notifications: 0 off, -1 always, else minutes after leaving the app.
 
     public var sendsSilently: Bool {
         return silentSending == 2 || (silentSending == 1 && AyuGramSettings.shared.snapshot.ghostMode)
@@ -207,7 +204,6 @@ public struct AyuGramExtraSettings: Codable, Equatable {
         self.scheduleInGhost = try container.decodeIfPresent(Bool.self, forKey: .scheduleInGhost) ?? defaults.scheduleInGhost
         self.disableAds = try container.decodeIfPresent(Bool.self, forKey: .disableAds) ?? defaults.disableAds
         self.searchEngine = try container.decodeIfPresent(Int32.self, forKey: .searchEngine) ?? defaults.searchEngine
-        self.assistantBubble = try container.decodeIfPresent(Bool.self, forKey: .assistantBubble) ?? defaults.assistantBubble
         self.disableLiquidGlass = try container.decodeIfPresent(Bool.self, forKey: .disableLiquidGlass) ?? defaults.disableLiquidGlass
         self.disableLinkWarning = try container.decodeIfPresent(Bool.self, forKey: .disableLinkWarning) ?? defaults.disableLinkWarning
         self.disableGreetingSticker = try container.decodeIfPresent(Bool.self, forKey: .disableGreetingSticker) ?? defaults.disableGreetingSticker
@@ -216,7 +212,6 @@ public struct AyuGramExtraSettings: Codable, Equatable {
         self.confirmStickers = try container.decodeIfPresent(Bool.self, forKey: .confirmStickers) ?? defaults.confirmStickers
         self.confirmGifs = try container.decodeIfPresent(Bool.self, forKey: .confirmGifs) ?? defaults.confirmGifs
         self.confirmReadReceipt = try container.decodeIfPresent(Bool.self, forKey: .confirmReadReceipt) ?? defaults.confirmReadReceipt
-        self.anonymousStats = try container.decodeIfPresent(Bool.self, forKey: .anonymousStats) ?? defaults.anonymousStats
         self.chatCopilot = try container.decodeIfPresent(Bool.self, forKey: .chatCopilot) ?? defaults.chatCopilot
     }
 }

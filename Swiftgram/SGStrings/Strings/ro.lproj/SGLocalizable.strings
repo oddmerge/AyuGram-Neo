@@ -80,9 +80,6 @@
 "Ayu.HistoryNoChats" = "Alege chaturile pentru istoric. Nu se salvează nimic până nu adaugi cel puțin unul.";
 "Ayu.HistoryEmptyInfo" = "Aici vor apărea mesajele șterse și editate.";
 "Ayu.AddAccountHelp" = "Poți adăuga până la 500 de conturi cu numere de telefon diferite.";
-"Ayu.HeroGhostOn" = "Modul fantomă este activ";
-"Ayu.HeroGhostOff" = "Modul fantomă este dezactivat";
-"Ayu.HeroHidden" = "Ascunse: %@ din %@";
 "Ayu.GhostSubtitle" = "Online, citire, scriere, înregistrare, încărcare și povești";
 "Ayu.GhostFooter" = "Modul fantomă activează toate comutatoarele de mai jos și le păstrează valorile proprii.";
 "Ayu.HideSection" = "Ce se ascunde";
@@ -92,7 +89,6 @@
 "Ayu.ReadOnSend" = "Citește chatul la răspuns";
 "Ayu.ReadOnSendInfo" = "Un mesaj trimis marchează chatul ca citit";
 "Ayu.QuickToggle" = "Comutator în fila Chaturi";
-"Ayu.QuickToggleInfo" = "Ține apăsat pe fila Chaturi pentru a porni sau opri rapid modul fantomă.";
 "Ayu.ContentSection" = "Conținut";
 "Ayu.IgnoreProtection" = "Ignoră protecția conținutului";
 "Ayu.IgnoreProtectionInfo" = "Salvare, copiere și redirecționare din chaturi protejate";
@@ -114,7 +110,7 @@
 
 "Settings.ContentSettings" = "Setări Conținut";
 
-"Settings.Tabs.Header" = "FERESTRE";
+"Settings.Tabs.Header" = "Ferestre";
 "Settings.Tabs.HideTabBar" = "Ascunde bara de filă";
 "Settings.Tabs.ShowContacts" = "Vizualizare contacte";
 "Settings.Tabs.ShowNames" = "Arată Fereastra cu Numele";
@@ -129,7 +125,6 @@
 /* Example: Hide "All Chats" */
 "Settings.Folders.AllChatsHidden" = "Ascundeți „%@\"";
 "Settings.Folders.RememberLast" = "Deschideți ultimul dosar";
-"Settings.Folders.RememberLast.Notice" = "Swiftgram va deschide ultimul folder utilizat atunci când reporniți aplicația sau schimbați conturile.";
 
 "Settings.Folders.CompactNames" = "Spațiere mai mică";
 "Settings.Folders.AllChatsTitle" = "Titlul \"Toate conversațiile\"";
@@ -139,10 +134,10 @@
 "Settings.Folders.AllChatsTitle.none" = "Implicit";
 
 
-"Settings.ChatList.Header" = "LISTA CHAT";
+"Settings.ChatList.Header" = "Lista chat";
 "Settings.CompactChatList" = "Lista compactă de Chat";
 
-"Settings.Profiles.Header" = "PROFILES";
+"Settings.Profiles.Header" = "Profiles";
 
 "Settings.Stories.Hide" = "Ascunde povestiri";
 "Settings.Stories.WarnBeforeView" = "Întreabă înainte de vizualizare";
@@ -160,10 +155,10 @@
 "Settings.Photo.SendLarge" = "Trimite fotografii mari";
 "Settings.Photo.SendLarge.Notice" = "Crește limita laterală a imaginilor comprimate la 2560px.";
 
-"Settings.VideoNotes.Header" = "VIDEO ROTUND";
+"Settings.VideoNotes.Header" = "Video rotund";
 "Settings.VideoNotes.StartWithRearCam" = "Începe cu camera posterioară";
 
-"Settings.CustomColors.Header" = "COLORTURI DE CONT";
+"Settings.CustomColors.Header" = "Colorturi de cont";
 "Settings.CustomColors.Saturation" = "SATURARE";
 /* Make sure to escape Percentage sign % */
 "Settings.CustomColors.Saturation.Notice" = "Setați la 0%% pentru a dezactiva culorile contului.";
@@ -197,7 +192,7 @@
 "Common.RestartRequired" = "Repornire necesară";
 "Common.RestartNow" = "Repornește acum";
 "Common.OpenTelegram" = "Deschide telegrama";
-"Common.UseTelegramForPremium" = "Vă rugăm să reţineţi că, pentru a obţine Telegram Premium, trebuie să utilizaţi aplicaţia oficială Telegram. Odată ce ai obţinut Telegram Premium, toate caracteristicile sale vor deveni disponibile în Swiftgram.";
+"Common.UseTelegramForPremium" = "Vă rugăm să reţineţi că, pentru a obţine Telegram Premium, trebuie să utilizaţi aplicaţia oficială Telegram. Odată ce ai obţinut Telegram Premium, toate caracteristicile sale vor deveni disponibile în AyuGram.";
 
 "Message.HoldToShowOrReport" = "Țineți apăsat pentru a afișa sau raporta.";
 
@@ -210,8 +205,8 @@
 "ContextMenu.SaveToCloud" = "Salvează în Cloud";
 "ContextMenu.SelectFromUser" = "Selectați din autor";
 
-"Settings.ContextMenu" = "MENIU CONTEXTUAL";
-"Settings.ContextMenu.Notice" = "Intrările dezactivate vor fi disponibile în submeniul 'Swiftgram'.";
+"Settings.ContextMenu" = "Meniu contextual";
+"Settings.ContextMenu.Notice" = "Intrările dezactivate vor fi disponibile în submeniul 'AyuGram'.";
 
 
 "Settings.ChatSwipeOptions" = "Opțiuni de glisare a chatului";
@@ -225,7 +220,7 @@
 "Settings.SendAsButton" = "Butonul \"%@\"";
 "Settings.SnapDeletionEffect" = "Efecte ștergere mesaj";
 
-"Settings.Stickers.Size" = "MISIUNE";
+"Settings.Stickers.Size" = "Misiune";
 "Settings.Stickers.Timestamp" = "Arată Ora";
 
 "Settings.RecordingButton" = "Butonul Înregistrare Voce";
@@ -236,7 +231,7 @@
 /* Date when chat was created. "created: 24 May 2016" */
 "Chat.Created" = "creat: %@";
 
-/* Date when user joined the chat. "Joined Swiftgram Chat" */
+/* Date when user joined the chat. "Joined AyuGram Chat" */
 "Chat.JoinedDateTitle" = "S-a alăturat %@";
 /* Date when user registered in Telegram. Will be shown like "Registered\n24 May 2016" */
 "Chat.RegDate" = "Înregistrat";
@@ -252,7 +247,6 @@
 "Settings.hideChannelBottomButton" = "Ascundeți panoul de jos al canalului";
 
 "Settings.CallConfirmation" = "Confirmare apel";
-"Settings.CallConfirmation.Notice" = "Swiftgram va solicita confirmarea dumneavoastră înainte de a efectua un apel.";
 
 /* Confirmation before making a Call */
 "CallConfirmation.Audio.Title" = "Ești sigur că vrei să faci un apel?";
@@ -280,7 +274,6 @@
 "Ayu.SaveMedia" = "Salvează fișierele media din cache";
 "Ayu.BeforeEdit" = "Înainte de editare";
 "Ayu.Deleted" = "Șters";
-"Ayu.ServerPresence" = "Pe server: %@";
 "Ayu.ServerUnavailable" = "Starea serverului nu este disponibilă";
 "Ayu.SendReadReceipt" = "Trimite confirmarea citirii";
 "Ayu.ViewWithoutReceipt" = "Vizualizează fără confirmare";
@@ -302,7 +295,6 @@
 "Ayu.SilentAlways" = "Mereu";
 "Ayu.ScheduleInGhost" = "Trimite ca programat";
 "Ayu.ScheduleInGhostInfo" = "În modul fantomă mesajele pleacă programate peste 12 secunde, deci nu apari niciodată online";
-"Ayu.ChatsSection" = "Chaturi";
 "Ayu.DisableAds" = "Ascunde mesajele sponsorizate";
 "Ayu.DisableLinkWarning" = "Fără avertisment pentru linkuri ascunse";
 "Ayu.DisableGreeting" = "Fără autocolant de salut";

@@ -17,9 +17,12 @@ class ThemeSettingsBrightnessItem: ListViewItem, ItemListItem {
     let value: Int32
     let sectionId: ItemListSectionId
     let updated: (Int32) -> Void
+    /// VoiceOver name of the slider; its value reads as a percentage.
+    let accessibilityLabel: String?
     
-    init(systemStyle: ItemListSystemStyle = .legacy, theme: PresentationTheme, value: Int32, sectionId: ItemListSectionId, updated: @escaping (Int32) -> Void) {
-        self.systemStyle = systemStyle.resolved
+    init(systemStyle: ItemListSystemStyle = .legacy, theme: PresentationTheme, value: Int32, sectionId: ItemListSectionId, updated: @escaping (Int32) -> Void, accessibilityLabel: String? = nil) {
+        self.accessibilityLabel = accessibilityLabel
+        self.systemStyle = systemStyle
         self.theme = theme
         self.value = value
         self.sectionId = sectionId
@@ -202,7 +205,8 @@ class ThemeSettingsBrightnessItemNode: ListViewItemNode {
                                 )),
                                 useNative: true,
                                 trackBackgroundColor: item.theme.list.itemSwitchColors.frameColor,
-                                trackForegroundColor: item.theme.list.itemAccentColor
+                                trackForegroundColor: item.theme.list.itemAccentColor,
+                                accessibilityLabel: item.accessibilityLabel
                             )
                         ),
                         environment: {},

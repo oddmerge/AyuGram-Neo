@@ -15,6 +15,7 @@ import WallpaperResources
 import SGStrings
 
 import AccountContext
+import AlertComponent
 import ContextUI
 import UndoUI
 import PremiumUI
@@ -529,6 +530,18 @@ public protocol ThemeSettingsController {
 private final class ThemeSettingsControllerImpl: ItemListController, ThemeSettingsController {
 }
 
+func themeRemoveConfirmationController(context: AccountContext, presentationData: PresentationData, action: @escaping () -> Void) -> ViewController {
+    return AlertScreen(
+        title: presentationData.strings.Appearance_RemoveThemeAlert_Title,
+        text: presentationData.strings.Appearance_RemoveThemeAlert_Text,
+        actions: [
+            AlertScreen.Action(title: presentationData.strings.Common_Cancel),
+            AlertScreen.Action(title: presentationData.strings.Appearance_RemoveTheme, type: .defaultDestructive, action: action)
+        ],
+        updatedPresentationData: (initial: presentationData, signal: .single(presentationData))
+    )
+}
+
 public func themeSettingsController(context: AccountContext, focusOnItemTag: ThemeSettingsEntryTag? = nil) -> ViewController {
     #if DEBUG
     BuiltinWallpaperData.generate(network: context.account.network)
@@ -664,13 +677,6 @@ public func themeSettingsController(context: AccountContext, focusOnItemTag: The
                     controller?.replace(with: c)
                 }
                 pushControllerImpl?(controller)
-            // MARK: Swiftgram
-            } else if icon.isSGPro && context.sharedContext.immediateSGStatus.status < 2 {
-                if let payWallController = context.sharedContext.makeSGPayWallController(context: context) {
-                    presentControllerImpl?(payWallController, ViewControllerPresentationArguments(presentationAnimation: .modalSheet))
-                } else {
-                    presentControllerImpl?(context.sharedContext.makeSGUpdateIOSController(), nil)
-                }
             } else {
                 currentAppIconName.set(icon.name)
                 context.sharedContext.applicationBindings.requestSetAlternateIconName(icon.isDefault ? nil : icon.name, { applied in
@@ -826,10 +832,7 @@ public func themeSettingsController(context: AccountContext, focusOnItemTag: The
                 })))
                 items.append(.action(ContextMenuActionItem(text: presentationData.strings.Appearance_RemoveTheme, textColor: .destructive, icon: { theme in generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Delete"), color: theme.contextMenu.destructiveColor) }, action: { c, f in
                     c?.dismiss(completion: {
-                        let actionSheet = ActionSheetController(presentationData: presentationData)
-                        var items: [ActionSheetItem] = []
-                        items.append(ActionSheetButtonItem(title: presentationData.strings.Appearance_RemoveThemeConfirmation, color: .destructive, action: { [weak actionSheet] in
-                            actionSheet?.dismissAnimated()
+                        presentControllerImpl?(themeRemoveConfirmationController(context: context, presentationData: presentationData, action: {
                             let _ = (cloudThemes.get()
                             |> take(1)
                             |> deliverOnMainQueue).start(next: { themes in
@@ -861,13 +864,7 @@ public func themeSettingsController(context: AccountContext, focusOnItemTag: The
                                 
                                 let _ = deleteThemeInteractively(account: context.account, accountManager: context.sharedContext.accountManager, theme: theme.theme).start()
                             })
-                        }))
-                        actionSheet.setItemGroups([ActionSheetItemGroup(items: items), ActionSheetItemGroup(items: [
-                            ActionSheetButtonItem(title: presentationData.strings.Common_Cancel, color: .accent, font: .bold, action: { [weak actionSheet] in
-                                actionSheet?.dismissAnimated()
-                            })
-                        ])])
-                        presentControllerImpl?(actionSheet, nil)
+                        }), nil)
                     })
                 })))
             } else {
@@ -1077,10 +1074,7 @@ public func themeSettingsController(context: AccountContext, focusOnItemTag: The
                     if cloudThemeExists {
                         items.append(.action(ContextMenuActionItem(text: presentationData.strings.Appearance_RemoveTheme, textColor: .destructive, icon: { theme in generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Delete"), color: theme.contextMenu.destructiveColor) }, action: { c, f in
                             c?.dismiss(completion: {
-                                let actionSheet = ActionSheetController(presentationData: presentationData)
-                                var items: [ActionSheetItem] = []
-                                items.append(ActionSheetButtonItem(title: presentationData.strings.Appearance_RemoveThemeConfirmation, color: .destructive, action: { [weak actionSheet] in
-                                    actionSheet?.dismissAnimated()
+                                presentControllerImpl?(themeRemoveConfirmationController(context: context, presentationData: presentationData, action: {
                                     let _ = (cloudThemes.get()
                                     |> take(1)
                                     |> deliverOnMainQueue).start(next: { themes in
@@ -1116,13 +1110,7 @@ public func themeSettingsController(context: AccountContext, focusOnItemTag: The
                                         
                                         let _ = deleteThemeInteractively(account: context.account, accountManager: context.sharedContext.accountManager, theme: cloudTheme.theme).start()
                                     })
-                                }))
-                                actionSheet.setItemGroups([ActionSheetItemGroup(items: items), ActionSheetItemGroup(items: [
-                                    ActionSheetButtonItem(title: presentationData.strings.Common_Cancel, color: .accent, font: .bold, action: { [weak actionSheet] in
-                                        actionSheet?.dismissAnimated()
-                                    })
-                                ])])
-                                presentControllerImpl?(actionSheet, nil)
+                                }), nil)
                             })
                         })))
                     }
@@ -1142,8 +1130,7 @@ public func themeSettingsController(context: AccountContext, focusOnItemTag: The
             ApplicationSpecificSharedDataKeys.presentationThemeSettings,
             ApplicationSpecificSharedDataKeys.chatSettings,
             ApplicationSpecificSharedDataKeys.mediaDisplaySettings,
-            SharedDataKeys.chatThemes,
-            ApplicationSpecificSharedDataKeys.sgStatus // MARK: Swiftgram
+            SharedDataKeys.chatThemes
         ]),
         cloudThemes.get(),
         availableAppIcons,
@@ -1158,9 +1145,8 @@ public func themeSettingsController(context: AccountContext, focusOnItemTag: The
         let chatSettings = sharedData.entries[ApplicationSpecificSharedDataKeys.chatSettings]?.get(ChatSettings.self) ?? ChatSettings.defaultSettings
         let mediaSettings = sharedData.entries[ApplicationSpecificSharedDataKeys.mediaDisplaySettings]?.get(MediaDisplaySettings.self) ?? MediaDisplaySettings.defaultSettings
         
-        // MARK: Swiftgram
-        let sgStatus = sharedData.entries[ApplicationSpecificSharedDataKeys.sgStatus]?.get(SGStatus.self) ?? SGStatus.default
-        let isPremium = sgStatus.status > 1
+        // Every app icon is available; there is no paid tier.
+        let isPremium = true
         
         let bubbleMode = settings.chatBubbleSettings.bubbleMode
         

@@ -37,15 +37,3 @@ public struct SGUISettings: Equatable, Codable {
         try container.encode((self.sendWithReturnKey ? 1 : 0) as Int32, forKey: "sendWithReturnKey")
     }
 }
-
-public func updateSGUISettings(engine: TelegramEngine, _ f: @escaping (SGUISettings) -> SGUISettings) -> Signal<Never, NoError> {
-    return engine.preferences.update(id: ApplicationSpecificPreferencesKeys.SGUISettings, { entry in
-        let currentSettings: SGUISettings
-        if let entry = entry?.get(SGUISettings.self) {
-            currentSettings = entry
-        } else {
-            currentSettings = .default
-        }
-        return SharedPreferencesEntry(f(currentSettings))
-    })
-}

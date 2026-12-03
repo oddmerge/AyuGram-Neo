@@ -25,24 +25,13 @@ public func presentTranslateScreen(
     wasDismissed: (() -> Void)? = nil,
     display: (ViewController) -> Void
 ) {
-    let translationConfiguration = TranslationConfiguration.with(appConfiguration: context.currentAppConfiguration.with { $0 })
-    var useSystemTranslation = SGSimpleSettings.shared.translationBackendEnum == .system
-    switch translationConfiguration.manual {
-    case .system:
-        if #available(iOS 18.0, *) {
-            useSystemTranslation = true
-        }
-    default:
-        break
-    }
-    
-    if useSystemTranslation {
+    if SGSimpleSettings.shared.translationBackendEnum == .system {
         presentSystemTranslateScreen(context: context, text: text)
-    } else {
     }
 }
 
 private func presentSystemTranslateScreen(context: AccountContext, text: String) {
+    #if !targetEnvironment(macCatalyst)
     if #available(iOS 18.0, *), let rootViewController = context.sharedContext.mainWindow?.viewController?.view.window?.rootViewController {
         var dismissImpl: (() -> Void)?
         let pickerView = TranslateScreenHostingView(text: text, completionHandler: { [weak rootViewController] in
@@ -61,8 +50,10 @@ private func presentSystemTranslateScreen(context: AccountContext, text: String)
             })
         }
     }
+    #endif
 }
 
+#if !targetEnvironment(macCatalyst)
 @available(iOS 18.0, *)
 struct TranslateScreenHostingView: View {
     @State var presented = true
@@ -87,3 +78,4 @@ struct TranslateScreenHostingView: View {
             }
     }
 }
+#endif

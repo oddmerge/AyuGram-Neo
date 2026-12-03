@@ -156,7 +156,7 @@ func ayuConsumeGhostMirrors(transaction: Transaction, publishedIds: [MessageId])
         if let entry = CodableEntry(published) {
             transaction.putItemCacheEntry(id: ayuGhostPublishedEntryId(), entry: entry)
         }
-        let _ = ayuGhostPublishedFlag.swap(true)
+        NotificationCenter.default.post(name: ayuGhostPublishedNotification, object: nil)
     }
     if changed {
         ayuStoreGhostMirrors(transaction: transaction, list)
@@ -164,11 +164,10 @@ func ayuConsumeGhostMirrors(transaction: Transaction, publishedIds: [MessageId])
     return remaining
 }
 
-private let ayuGhostPublishedFlag = Atomic<Bool>(value: false)
-
-func ayuHasGhostPublishedMessages() -> Bool {
-    return ayuGhostPublishedFlag.swap(false)
-}
+/// Posted when the server has published scheduled ghost-mode messages and their mirrors are gone: every account's
+/// `AyuDeferredReadsFlusher` takes the ids of its own account (`ayuTakeGhostPublishedMessageIds`) and runs the follow-ups
+/// of a sent message for them.
+let ayuGhostPublishedNotification = Notification.Name("AyuGram.GhostPublished")
 
 private struct AyuGhostPublished: Codable {
     var ids: [MessageId]

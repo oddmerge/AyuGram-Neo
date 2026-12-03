@@ -80,9 +80,6 @@
 "Ayu.HistoryNoChats" = "Изаберите ћаскања за историју. Ништа се не чува док не додате бар једно.";
 "Ayu.HistoryEmptyInfo" = "Овде ће се појавити обрисане и измењене поруке.";
 "Ayu.AddAccountHelp" = "Можете додати до 500 налога са различитим бројевима телефона.";
-"Ayu.HeroGhostOn" = "Режим духа је укључен";
-"Ayu.HeroGhostOff" = "Режим духа је искључен";
-"Ayu.HeroHidden" = "Скривено: %@ од %@";
 "Ayu.GhostSubtitle" = "На мрежи, читање, куцање, снимање, отпремање и приче";
 "Ayu.GhostFooter" = "Режим духа укључује све прекидаче испод и задржава њихове вредности.";
 "Ayu.HideSection" = "Шта сакрити";
@@ -92,7 +89,6 @@
 "Ayu.ReadOnSend" = "Читај ћаскање при одговору";
 "Ayu.ReadOnSendInfo" = "Послата порука означава ћаскање као прочитано";
 "Ayu.QuickToggle" = "Прекидач у картици Ћаскања";
-"Ayu.QuickToggleInfo" = "Држите картицу Ћаскања да брзо укључите или искључите режим духа.";
 "Ayu.ContentSection" = "Садржај";
 "Ayu.IgnoreProtection" = "Занемари заштиту садржаја";
 "Ayu.IgnoreProtectionInfo" = "Чување, копирање и прослеђивање из заштићених ћаскања";
@@ -114,7 +110,7 @@
 
 "Settings.ContentSettings" = "Подешавања садржаја";
 
-"Settings.Tabs.Header" = "ТАБОВИ";
+"Settings.Tabs.Header" = "Табови";
 "Settings.Tabs.HideTabBar" = "Сакриј Таб бар";
 "Settings.Tabs.ShowContacts" = "Прикажи таб Контакти";
 "Settings.Tabs.ShowNames" = "Прикажи имена табова";
@@ -129,7 +125,6 @@
 /* Example: Hide "All Chats" */
 "Settings.Folders.AllChatsHidden" = "Сакриј \"%@\"";
 "Settings.Folders.RememberLast" = "Отвори последњу фасциклу";
-"Settings.Folders.RememberLast.Notice" = "Свифтграм ће отворити последње коришћену фасциклу када поново покренете апликацију или измените налоге.";
 
 "Settings.Folders.CompactNames" = "Мањи размак";
 "Settings.Folders.AllChatsTitle" = "Наслов \"Сви Четови\"";
@@ -139,10 +134,10 @@
 "Settings.Folders.AllChatsTitle.none" = "Подразумевано";
 
 
-"Settings.ChatList.Header" = "ЛИСТА ЧЕТОВА";
+"Settings.ChatList.Header" = "Листа четова";
 "Settings.CompactChatList" = "Компактна листа чета";
 
-"Settings.Profiles.Header" = "ПРОФИЛИ";
+"Settings.Profiles.Header" = "Профили";
 
 "Settings.Stories.Hide" = "Сакриј приче";
 "Settings.Stories.WarnBeforeView" = "Питај пре прегледања";
@@ -160,10 +155,10 @@
 "Settings.Photo.SendLarge" = "Пошаљи велике фотографије";
 "Settings.Photo.SendLarge.Notice" = "Повећај лимит величине за компресоване слике на 2560пкс.";
 
-"Settings.VideoNotes.Header" = "КРУГ ВИДЕО";
+"Settings.VideoNotes.Header" = "Круг видео";
 "Settings.VideoNotes.StartWithRearCam" = "Почни са задњом камером";
 
-"Settings.CustomColors.Header" = "БОЈЕ НАЛОГА";
+"Settings.CustomColors.Header" = "Боје налога";
 "Settings.CustomColors.Saturation" = "ЗАСИЋЕЊЕ";
 /* Make sure to escape Percentage sign % */
 "Settings.CustomColors.Saturation.Notice" = "Поставите на 0%% да онемогућите боје налога.";
@@ -210,8 +205,8 @@
 "ContextMenu.SaveToCloud" = "Сачувај у облак";
 "ContextMenu.SelectFromUser" = "Изабери од аутора";
 
-"Settings.ContextMenu" = "КОНТЕКСТ МЕНИ";
-"Settings.ContextMenu.Notice" = "Онемогућени уноси ће бити доступни у 'Swiftgram' подменују.";
+"Settings.ContextMenu" = "Контекст мени";
+"Settings.ContextMenu.Notice" = "Онемогућени уноси ће бити доступни у 'AyuGram' подменују.";
 
 
 "Settings.ChatSwipeOptions" = "Опције превлачења списка разговора";
@@ -225,7 +220,7 @@
 "Settings.SendAsButton" = "\"%@\" Дугме";
 "Settings.SnapDeletionEffect" = "Ефекти брисања поруке";
 
-"Settings.Stickers.Size" = "ВЕЛИЧИНА";
+"Settings.Stickers.Size" = "Величина";
 "Settings.Stickers.Timestamp" = "Прикажи временски линку";
 
 "Settings.RecordingButton" = "Дугме за гласовно снимање";
@@ -236,7 +231,7 @@
 /* Date when chat was created. "created: 24 May 2016" */
 "Chat.Created" = "креирано: %@";
 
-/* Date when user joined the chat. "Joined Swiftgram Chat" */
+/* Date when user joined the chat. "Joined AyuGram Chat" */
 "Chat.JoinedDateTitle" = "Придружен: %@";
 /* Date when user registered in Telegram. Will be shown like "Registered\n24 May 2016" */
 "Chat.RegDate" = "Регистрован";
@@ -252,7 +247,6 @@
 "Settings.hideChannelBottomButton" = "Сакриј донји панел канала";
 
 "Settings.CallConfirmation" = "Потврда позива";
-"Settings.CallConfirmation.Notice" = "Swiftgram ће затражити вашу потврду пре него што направи позив.";
 
 /* Confirmation before making a Call */
 "CallConfirmation.Audio.Title" = "Направити позив?";
@@ -280,7 +274,6 @@
 "Ayu.SaveMedia" = "Сачувај медије из кеша";
 "Ayu.BeforeEdit" = "Пре измене";
 "Ayu.Deleted" = "Обрисано";
-"Ayu.ServerPresence" = "На серверу: %@";
 "Ayu.ServerUnavailable" = "Статус сервера није доступан";
 "Ayu.SendReadReceipt" = "Пошаљи потврду читања";
 "Ayu.ViewWithoutReceipt" = "Погледај без потврде";
@@ -302,7 +295,6 @@
 "Ayu.SilentAlways" = "Увек";
 "Ayu.ScheduleInGhost" = "Шаљи као заказано";
 "Ayu.ScheduleInGhostInfo" = "У режиму духа поруке одлазе заказане за 12 секунди, па се никад не појављујеш на мрежи";
-"Ayu.ChatsSection" = "Ћаскања";
 "Ayu.DisableAds" = "Сакриј спонзорисане поруке";
 "Ayu.DisableLinkWarning" = "Без упозорења за скривене везе";
 "Ayu.DisableGreeting" = "Без налепнице добродошлице";

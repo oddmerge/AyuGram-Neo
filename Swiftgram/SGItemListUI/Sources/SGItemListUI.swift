@@ -2,7 +2,6 @@
 import SGLogging
 import SGSimpleSettings
 import SGStrings
-import SGAPIToken
 
 import Foundation
 import UIKit
@@ -21,27 +20,6 @@ import AccountContext
 import AppBundle
 import WebKit
 import PeerNameColorScreen
-
-public class SGItemListCounter {
-    private var _count = 0
-    
-    public init() {}
-    
-    public var count: Int {
-        _count += 1
-        return _count
-    }
-    
-    public func increment(_ amount: Int) {
-        _count += amount
-    }
-    
-    public func countWith(_ amount: Int) -> Int {
-        _count += amount
-        return count
-    }
-}
-
 
 public protocol SGItemListSection: Equatable {
     var rawValue: Int32 { get }
@@ -231,112 +209,4 @@ public enum SGItemListUIEntry<Section: SGItemListSection, BoolSetting: Hashable,
             return ItemListSingleLineInputItem(presentationData: presentationData, systemStyle: .glass, title: title, text: text, placeholder: placeholder, returnKeyType: .done, spacing: 3.0, clearType: .always, selectAllOnFocus: true, secondaryStyle: true, sectionId: self.section, textUpdated: { input in arguments.searchInput(input) }, action: {}, dismissKeyboardOnEnter: true)
         }
     }
-}
-
-
-public func filterSGItemListUIEntrires<Section: SGItemListSection & Hashable, BoolSetting: Hashable, SliderSetting: Hashable, OneFromManySetting: Hashable, DisclosureLink: Hashable, ActionType: Hashable>(
-    entries: [SGItemListUIEntry<Section, BoolSetting, SliderSetting, OneFromManySetting, DisclosureLink, ActionType>],
-    by searchQuery: String?
-) -> [SGItemListUIEntry<Section, BoolSetting, SliderSetting, OneFromManySetting, DisclosureLink, ActionType>] {
-    
-    guard let query = searchQuery?.lowercased(), !query.isEmpty else {
-        return entries
-    }
-    
-    var sectionIdsForEntireIncludion: Set<ItemListSectionId> = []
-    var sectionIdsWithMatches: Set<ItemListSectionId> = []
-    var filteredEntries: [SGItemListUIEntry<Section, BoolSetting, SliderSetting, OneFromManySetting, DisclosureLink, ActionType>] = []
-    
-    func entryMatches(_ entry: SGItemListUIEntry<Section, BoolSetting, SliderSetting, OneFromManySetting, DisclosureLink, ActionType>, query: String) -> Bool {
-        switch entry {
-        case .header(_, _, let text, _):
-            return text.lowercased().contains(query)
-        case .toggle(_, _, _, _, let text, _):
-            return text.lowercased().contains(query)
-        case .notice(_, _, let text):
-            return text.lowercased().contains(query)
-        case .percentageSlider, .countSlider:
-            return false // Assuming percentage sliders don't have searchable text
-        case .oneFromManySelector(_, _, _, let text, let value, _):
-            return text.lowercased().contains(query) || value.lowercased().contains(query)
-        case .disclosure(_, _, _, let text):
-            return text.lowercased().contains(query)
-        case .peerColorDisclosurePreview:
-            return false // Never indexed during search
-        case .action(_, _, _, let text, _):
-            return text.lowercased().contains(query)
-        case .searchInput:
-            return true // Never hiding search input
-        }
-    }
-    
-    // First pass: identify sections with matches
-    for entry in entries {
-        if entryMatches(entry, query: query) {
-            switch entry {
-            case .searchInput:
-                continue
-            default:
-                sectionIdsWithMatches.insert(entry.section)
-            }
-        }
-    }
-    
-    // Second pass: keep matching entries and headers of sections with matches
-    for (index, entry) in entries.enumerated() {
-        switch entry {
-        case .header:
-            if entryMatches(entry, query: query) {
-                // Will show all entries for the same section
-                sectionIdsForEntireIncludion.insert(entry.section)
-                if !filteredEntries.contains(entry) {
-                    filteredEntries.append(entry)
-                }
-            }
-            // Or show header if something from the section already matched
-            if sectionIdsWithMatches.contains(entry.section) {
-                if !filteredEntries.contains(entry) {
-                    filteredEntries.append(entry)
-                }
-            }
-        default:
-            if entryMatches(entry, query: query) {
-                if case .notice = entry {
-                    // add previous entry to if it's not another notice and if it's not already here
-                    // possibly targeting related toggle / setting if we've matched it's description (notice) in search
-                    if index > 0 {
-                        let previousEntry = entries[index - 1]
-                        if case .notice = previousEntry {} else {
-                            if !filteredEntries.contains(previousEntry) {
-                                filteredEntries.append(previousEntry)
-                            }
-                        }
-                    }
-                    if !filteredEntries.contains(entry) {
-                        filteredEntries.append(entry)
-                    }
-                } else {
-                    if !filteredEntries.contains(entry) {
-                        filteredEntries.append(entry)
-                    }
-                    // add next entry if it's notice
-                    // possibly targeting description (notice) for the currently search-matched toggle/setting
-                    if index < entries.count - 1 {
-                        let nextEntry = entries[index + 1]
-                        if case .notice = nextEntry {
-                            if !filteredEntries.contains(nextEntry) {
-                                filteredEntries.append(nextEntry)
-                            }
-                        }
-                    }
-                }
-            } else if sectionIdsForEntireIncludion.contains(entry.section) {
-                if !filteredEntries.contains(entry) {
-                    filteredEntries.append(entry)
-                }
-            }
-        }
-    }
-    
-    return filteredEntries
 }

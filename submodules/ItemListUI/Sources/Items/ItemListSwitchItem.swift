@@ -44,7 +44,11 @@ public class ItemListSwitchItem: ListViewItem, ItemListItem {
     public init(presentationData: ItemListPresentationData, systemStyle: ItemListSystemStyle = .legacy, icon: UIImage? = nil, title: String, text: String? = nil, textColor: TextColor = .primary, titleBadgeComponent: AnyComponent<Empty>? = nil, value: Bool, type: ItemListSwitchItemNodeType = .regular, enableInteractiveChanges: Bool = true, enabled: Bool = true, displayLocked: Bool = false, disableLeadingInset: Bool = false, maximumNumberOfLines: Int = 1, noCorners: Bool = false, sectionId: ItemListSectionId, style: ItemListStyle, updated: @escaping (Bool) -> Void, activatedWhileDisabled: @escaping () -> Void = {}, action: (() -> Void)? = nil, tag: ItemListItemTag? = nil) {
         self.presentationData = presentationData
         self.systemStyle = systemStyle.resolved
-        self.icon = icon
+        if icon == nil, case .blocks = style {
+            self.icon = AyuGramStockIcons.icon(title: title, strings: presentationData.strings)
+        } else {
+            self.icon = icon
+        }
         self.title = title
         self.text = text
         self.textColor = textColor
@@ -710,6 +714,12 @@ public class ItemListSwitchItemNode: ListViewItemNode, ItemListItemNode {
                 }
             }
         }
+    }
+    
+    /// A menu opened from this row's action anchors itself on the row, as it does for a disclosure row.
+    override public func selected() {
+        ItemListDisclosureItem.lastTappedNode = self
+        ItemListDisclosureItem.lastTappedTime = CFAbsoluteTimeGetCurrent()
     }
     
     override public func animateInsertion(_ currentTimestamp: Double, duration: Double, options: ListViewItemAnimationOptions) {

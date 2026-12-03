@@ -7,21 +7,7 @@ import Display
 import TelegramPresentationData
 import ComponentFlow
 import LottieComponent
-
-enum PeerInfoHeaderButtonKey: Hashable {
-    case message
-    case discussion
-    case call
-    case videoCall
-    case voiceChat
-    case mute
-    case more
-    case addMember
-    case search
-    case leave
-    case stop
-    case addContact
-}
+import PeerInfoData
 
 enum PeerInfoHeaderButtonIcon {
     case message
@@ -58,6 +44,7 @@ final class PeerInfoHeaderButtonNode: HighlightableButtonNode {
     
     let backgroundContainerView: UIView
     let backgroundView: UIView
+    private let rimView = UIView()
     
     init(key: PeerInfoHeaderButtonKey, action: @escaping (PeerInfoHeaderButtonNode, ContextGesture?) -> Void) {
         self.key = key
@@ -137,6 +124,15 @@ final class PeerInfoHeaderButtonNode: HighlightableButtonNode {
         self.addTarget(self, action: #selector(self.buttonPressed), forControlEvents: .touchUpInside)
     }
     
+    override func didLoad() {
+        super.didLoad()
+        self.rimView.isUserInteractionEnabled = false
+        self.rimView.isHidden = true
+        self.rimView.layer.borderWidth = 1.0
+        self.rimView.layer.borderColor = UIColor(white: 1.0, alpha: 0.32).cgColor
+        self.contentNode.view.insertSubview(self.rimView, at: 0)
+    }
+    
     private func prepareForContextMenu() {
         // Only a source that morphs into its menu needs full opacity when the menu opens.
         // Profile action buttons do not opt in to the morph for now, so they keep the
@@ -168,7 +164,7 @@ final class PeerInfoHeaderButtonNode: HighlightableButtonNode {
         self.action(self, nil)
     }
     
-    func update(size: CGSize, text: String, icon: PeerInfoHeaderButtonIcon, isActive: Bool, presentationData: PresentationData, backgroundColor: UIColor, foregroundColor: UIColor, fraction: CGFloat, transition: ContainedViewLayoutTransition) {
+    func update(size: CGSize, text: String, icon: PeerInfoHeaderButtonIcon, isActive: Bool, presentationData: PresentationData, backgroundColor: UIColor, foregroundColor: UIColor, fraction: CGFloat, isRound: Bool = false, transition: ContainedViewLayoutTransition) {
         self.contextMenuBackgroundColor = backgroundColor
         let previousIcon = self.icon
         let themeUpdated = self.theme != presentationData.theme
@@ -315,16 +311,22 @@ final class PeerInfoHeaderButtonNode: HighlightableButtonNode {
         
         transition.updateSublayerTransformScale(node: self.contentNode, scale: 1.0 * fraction + 0.001 * (1.0 - fraction))
         
-        transition.updateCornerRadius(layer: self.backgroundView.layer, cornerRadius: min(AyuLegacyUI.isEnabled ? 11.0 : 16.0, backgroundFrame.height * 0.5))
+        let backgroundCornerRadius: CGFloat = isRound ? min(backgroundFrame.width, backgroundFrame.height) * 0.5 : min(AyuLegacyUI.isEnabled ? 11.0 : 16.0, backgroundFrame.height * 0.5)
+        transition.updateCornerRadius(layer: self.backgroundView.layer, cornerRadius: backgroundCornerRadius)
+        self.rimView.isHidden = !isRound
+        self.rimView.frame = CGRect(origin: CGPoint(), size: size)
+        self.rimView.layer.cornerRadius = min(size.width, size.height) * 0.5
+        self.textNode.isHidden = isRound
         // The context source contains only the foreground; its backdrop is a
         // separate shared-blur mask. Match both its rounded shape and its visible
         // bounds, including a partially collapsed header.
-        self.referenceNode.contextMenuSourcePath = UIBezierPath(roundedRect: backgroundFrame, cornerRadius: min(AyuLegacyUI.isEnabled ? 11.0 : 16.0, backgroundFrame.height * 0.5))
+        self.referenceNode.contextMenuSourcePath = UIBezierPath(roundedRect: backgroundFrame, cornerRadius: backgroundCornerRadius)
         //self.backgroundNode.update(size: backgroundFrame.size, cornerRadius: min(11.0, backgroundFrame.height * 0.5), transition: transition)
         //self.backgroundNode.updateColor(color: backgroundColor, transition: transition)
-        transition.updateFrame(node: self.iconNode, frame: CGRect(origin: CGPoint(x: floor((size.width - iconSize.width) / 2.0), y: 1.0), size: iconSize))
+        let iconY: CGFloat = isRound ? floor((size.height - iconSize.height) / 2.0) : 1.0
+        transition.updateFrame(node: self.iconNode, frame: CGRect(origin: CGPoint(x: floor((size.width - iconSize.width) / 2.0), y: iconY), size: iconSize))
         if let animatedIconView = self.animatedIcon?.view {
-            transition.updateFrame(view: animatedIconView, frame: CGRect(origin: CGPoint(x: floor((size.width - iconSize.width) / 2.0), y: 1.0), size: iconSize))
+            transition.updateFrame(view: animatedIconView, frame: CGRect(origin: CGPoint(x: floor((size.width - iconSize.width) / 2.0), y: iconY), size: iconSize))
         }
         transition.updateFrameAdditiveToCenter(node: self.textNode, frame: CGRect(origin: CGPoint(x: floor((size.width - titleSize.width) / 2.0), y: size.height - titleSize.height - 9.0), size: titleSize))
         

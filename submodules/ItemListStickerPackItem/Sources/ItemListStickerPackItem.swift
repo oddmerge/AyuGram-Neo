@@ -63,7 +63,7 @@ public final class ItemListStickerPackItem: ListViewItem, ItemListItem, ItemList
     public init(presentationData: ItemListPresentationData, context: AccountContext, systemStyle: ItemListSystemStyle = .legacy, packInfo: StickerPackCollectionInfo.Accessor, itemCount: String, topItem: StickerPackItem?, unread: Bool, control: ItemListStickerPackItemControl, editing: ItemListStickerPackItemEditing, enabled: Bool, playAnimatedStickers: Bool, style: ItemListStyle = .blocks, sectionId: ItemListSectionId, action: (() -> Void)?, setPackIdWithRevealedOptions: @escaping (EngineItemCollectionId?, EngineItemCollectionId?) -> Void, addPack: @escaping () -> Void, removePack: @escaping () -> Void, toggleSelected: @escaping () -> Void) {
         self.presentationData = presentationData
         self.context = context
-        self.systemStyle = systemStyle.resolved
+        self.systemStyle = systemStyle
         self.packInfo = packInfo
         self.itemCount = itemCount
         self.topItem = topItem
@@ -563,7 +563,11 @@ class ItemListStickerPackItemNode: ItemListRevealOptionsItemNode {
                         accessibilityTraits.insert(.notEnabled)
                     }
                     strongSelf.activateArea.accessibilityTraits = accessibilityTraits
-                    let accessibilityCustomActions = strongSelf.revealOptionsAccessibilityCustomActions(packRevealOptions)
+                    var accessibilityCustomActions = strongSelf.revealOptionsAccessibilityCustomActions(packRevealOptions)
+                    if reorderControlSizeAndApply != nil {
+                        // VoiceOver's alternative to dragging the row by its reorder control.
+                        accessibilityCustomActions.append(contentsOf: strongSelf.itemListReorderAccessibilityCustomActions(strings: item.presentationData.strings))
+                    }
                     strongSelf.activateArea.view.accessibilityCustomActions = accessibilityCustomActions.isEmpty ? nil : accessibilityCustomActions
                     
                     if fileUpdated {

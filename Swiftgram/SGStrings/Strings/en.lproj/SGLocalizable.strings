@@ -77,12 +77,9 @@
 "Ayu.HistoryShowMessage" = "Show in chat";
 "Ayu.HistoryOpenChat" = "Open chat";
 "Ayu.HistoryStopSaving" = "Stop saving this chat";
-"Ayu.HistoryNoChats" = "Choose chats to keep history for. Nothing is saved until you add at least one.";
+"Ayu.HistoryNoChats" = "Deleted and edited messages are kept only from chats you add here. Until you add one, nothing is saved.";
 "Ayu.HistoryEmptyInfo" = "Deleted and edited messages will appear here.";
 "Ayu.AddAccountHelp" = "You can add up to 500 accounts with different phone numbers.";
-"Ayu.HeroGhostOn" = "Ghost Mode is on";
-"Ayu.HeroGhostOff" = "Ghost Mode is off";
-"Ayu.HeroHidden" = "Hidden: %@ of %@";
 "Ayu.GhostSubtitle" = "Online, reading, typing, recording, uploading and stories";
 "Ayu.GhostFooter" = "Ghost Mode enables every switch below and keeps their own values for later.";
 "Ayu.HideSection" = "What to hide";
@@ -92,7 +89,6 @@
 "Ayu.ReadOnSend" = "Read chat when replying";
 "Ayu.ReadOnSendInfo" = "A sent message marks that chat as read";
 "Ayu.QuickToggle" = "Ghost toggle in Chats tab";
-"Ayu.QuickToggleInfo" = "Long-press the Chats tab to turn Ghost Mode on or off quickly.";
 "Ayu.ContentSection" = "Content";
 "Ayu.IgnoreProtection" = "Ignore content protection";
 "Ayu.IgnoreProtectionInfo" = "Save, copy and forward from protected chats";
@@ -114,7 +110,7 @@
 
 "Settings.ContentSettings" = "Content Settings";
 
-"Settings.Tabs.Header" = "TABS";
+"Settings.Tabs.Header" = "Tabs";
 "Settings.Tabs.HideTabBar" = "Hide Tab bar";
 "Settings.Tabs.ShowContacts" = "Show Contacts Tab";
 "Settings.Tabs.ShowNames" = "Show Tab Names";
@@ -132,7 +128,6 @@
 /* Example: Hide "All Chats" */
 "Settings.Folders.AllChatsHidden" = "Hide \"%@\"";
 "Settings.Folders.RememberLast" = "Open Last Folder";
-"Settings.Folders.RememberLast.Notice" = "Swiftgram will open the last used folder when you restart the app or switch accounts.";
 
 "Settings.Folders.CompactNames" = "Smaller spacing";
 "Settings.Folders.AllChatsTitle" = "\"All Chats\" title";
@@ -142,7 +137,7 @@
 "Settings.Folders.AllChatsTitle.none" = "Default";
 
 
-"Settings.ChatList.Header" = "CHAT LIST";
+"Settings.ChatList.Header" = "Chat list";
 "Settings.CompactChatList" = "Compact Chat List";
 "Settings.CompactMessagePreview" = "Compact Message Preview";
 "Settings.ChatList.Lines" = "Chat List Lines";
@@ -150,7 +145,7 @@
 "Settings.ChatList.Lines.2" = "2 lines";
 "Settings.ChatList.Lines.3" = "3 lines (Default)";
 
-"Settings.Profiles.Header" = "PROFILES";
+"Settings.Profiles.Header" = "Profiles";
 
 "Settings.Stories.Hide" = "Hide Stories";
 "Settings.Stories.WarnBeforeView" = "Ask Before Viewing";
@@ -163,15 +158,13 @@
 /* Do not translate */
 "Settings.Translation.Backend.gtranslate" = "GTranslate";
 "Settings.Translation.Backend.system" = "System";
-"Settings.Translation.Backend.Notice" = "Swiftgram will fallback to %@ if selected translation service is not available.";
 
-"Settings.Transcription.Header" = "VOICE-TO-TEXT";
+"Settings.Transcription.Header" = "Voice-to-text";
 "Settings.Transcription.Backend" = "Service";
 /* Do not translate */
 "Settings.Transcription.Backend.default" = "Telegram";
 /* Do not translate */
 "Settings.Transcription.Backend.apple" = "Apple";
-"Settings.Transcription.Backend.Notice" = "Swiftgram will fallback to %@ if selected transcription service is not available.";
 
 "Stories.Warning.Author" = "Author";
 "Stories.Warning.ViewStory" = "View Story?";
@@ -183,10 +176,10 @@
 "Settings.Photo.SendLarge" = "Send HD Photos";
 "Settings.Photo.SendLarge.Notice" = "Increase the side limit on compressed images to 2560px.";
 
-"Settings.VideoNotes.Header" = "ROUND VIDEOS";
+"Settings.VideoNotes.Header" = "Round videos";
 "Settings.VideoNotes.StartWithRearCam" = "Start with Rear Camera";
 
-"Settings.CustomColors.Header" = "ACCOUNT COLORS";
+"Settings.CustomColors.Header" = "Account colors";
 "Settings.CustomColors.Saturation" = "SATURATION";
 /* Make sure to escape Percentage sign % */
 "Settings.CustomColors.Saturation.Notice" = "Set to 0%% to disable account colors.";
@@ -215,12 +208,11 @@
 "ProxySettings.UseSystemDNS" = "Use system DNS";
 "ProxySettings.UseSystemDNS.Notice" = "Use system DNS to bypass timeout if you don't have access to Google DNS";
 
-/* Preserve markdown asterisks! Example: You **don't** need Telegram Premium! */
-"Common.NoTelegramPremiumNeeded" = "You **don't need** %@!";
+"Common.NoTelegramPremiumNeeded" = "Translation works without %@.";
 "Common.RestartRequired" = "Restart required";
 "Common.RestartNow" = "Restart Now";
 "Common.OpenTelegram" = "Open Telegram";
-"Common.UseTelegramForPremium" = "Please note that to get Telegram Premium, you must use the official Telegram app. Once you have obtained Telegram Premium, all its features will become available in Swiftgram.";
+"Common.UseTelegramForPremium" = "Please note that to get Telegram Premium, you must use the official Telegram app. Once you have obtained Telegram Premium, all its features will become available in AyuGram.";
 "Common.UpdateOS" = "iOS update required";
 "Common.KnowWhatYouDo" = "Please, change these settings only if you know what they do.";
 
@@ -235,8 +227,8 @@
 "ContextMenu.SaveToCloud" = "Save to Cloud";
 "ContextMenu.SelectFromUser" = "Select from Author";
 
-"Settings.ContextMenu" = "CONTEXT MENU";
-"Settings.ContextMenu.Notice" = "Disabled entries will be available in \"Swiftgram\" sub-menu.";
+"Settings.ContextMenu" = "Context menu";
+"Settings.ContextMenu.Notice" = "Disabled entries will be available in \"AyuGram\" sub-menu.";
 
 
 "Settings.ChatSwipeOptions" = "Chat List Swipe Options";
@@ -251,7 +243,7 @@
 "Settings.SendAsButton" = "\"%@\" Button";
 "Settings.SnapDeletionEffect" = "Message Deletion Effects";
 
-"Settings.Stickers.Size" = "SIZE";
+"Settings.Stickers.Size" = "Size";
 "Settings.Stickers.Timestamp" = "Show Timestamp";
 
 "Settings.RecordingButton" = "Voice Recording Button";
@@ -262,7 +254,7 @@
 /* Date when chat was created. "created: 24 May 2016" */
 "Chat.Created" = "created: %@";
 
-/* Date when user joined the chat. "Joined Swiftgram Chat" */
+/* Date when user joined the chat. "Joined AyuGram Chat" */
 "Chat.JoinedDateTitle" = "Joined %@";
 /* Date when user registered in Telegram. Will be shown like "Registered\n24 May 2016" */
 "Chat.RegDate" = "Registered";
@@ -280,7 +272,6 @@
 "Settings.secondsInMessages" = "Seconds in Messages";
 
 "Settings.CallConfirmation" = "Call Confirmation";
-"Settings.CallConfirmation.Notice" = "Swiftgram will ask for your confirmation before making a call.";
 
 /* Confirmation before making a Call */
 "CallConfirmation.Audio.Title" = "Make a Call?";
@@ -293,24 +284,10 @@
 "Settings.swipeForVideoPIP" = "Video PIP with Swipe";
 "Settings.swipeForVideoPIP.Notice" = "If enabled, swiping video will open it in Picture-in-Picture mode.";
 
-"SessionBackup.Title" = "Accounts Backup";
-"SessionBackup.Sessions.Title" = "Sessions";
-"SessionBackup.Actions.Backup" = "Backup to Keychain";
-"SessionBackup.Actions.Restore" = "Restore from Keychain";
-"SessionBackup.Actions.DeleteAll" = "Delete Keychain Backup";
-"SessionBackup.Actions.DeleteOne" = "Delete from Backup";
-"SessionBackup.Actions.RemoveFromApp" = "Remove from App";
+"SessionBackup.Title" = "Account backups";
 "SessionBackup.LastBackupAt" = "Last Backup: %@";
-"SessionBackup.RestoreOK" = "OK. Sessions restored: %@";
-"SessionBackup.LoggedIn" = "Logged In";
-"SessionBackup.LoggedOut" = "Logged Out";
+"SessionBackup.RestoreOK" = "Accounts restored: %@";
 "SessionBackup.DeleteAll.Title" = "Delete All Sessions?";
-"SessionBackup.DeleteAll.Text" = "All sessions will be removed from Keychain.\n\nAccounts will not be logged out from Swiftgram.";
-"SessionBackup.DeleteSingle.Title" = "Delete 1 (one) Session?";
-"SessionBackup.DeleteSingle.Text" = "%@ session will be removed from Keychain.\n\nAccount will not be logged out from Swiftgram.";
-"SessionBackup.RemoveFromApp.Title" = "Remove account from App?";
-"SessionBackup.RemoveFromApp.Text" = "%@ session WILL BE REMOVED from Swiftgram! Session will remain active, so you can restore it later.";
-"SessionBackup.Notice" = "Sessions are encrypted and stored in the device Keychain. Sessions never leave your device.\n\nIMPORTANT: To restore sessions on a new device or after an OS reset, you MUST enable encrypted backups, otherwise Keychain won't be transfered.\n\nNOTE: Sessions may still be revoked by Telegram or from another device.";
 
 "MessageFilter.Title" = "Message Filter";
 "MessageFilter.SubTitle" = "Remove distractions and reduce visibility of messages containing keywords below.\nKeywords are case-sensitive.";
@@ -319,7 +296,7 @@
 
 "InputToolbar.Title" = "Formatting Panel";
 
-"Notifications.MentionsAndReplies.Title" = "@Mentions and Replies";
+"Notifications.MentionsAndReplies.Title" = "Mentions and Replies";
 "Notifications.MentionsAndReplies.value.default" = "Default";
 "Notifications.MentionsAndReplies.value.silenced" = "Muted";
 "Notifications.MentionsAndReplies.value.disabled" = "Disabled";
@@ -329,63 +306,20 @@
 "Notifications.PinnedMessages.value.disabled" = "Disabled";
 
 
-"PayWall.Text" = "Supercharged with Pro features";
 
-"PayWall.SessionBackup.Title" = "Accounts Backup";
-"PayWall.SessionBackup.Notice" = "Log-in to accounts without code, even after reinstall. Secure storage with on-device Keychain.";
-"PayWall.SessionBackup.Description" = "Changing device or deleting Swiftgram is no longer an issue. Restore all Sessions that are still Active on Telegram servers.";
 
-"PayWall.MessageFilter.Title" = "Message Filter";
-"PayWall.MessageFilter.Notice" = "Reduce visibility of SPAM, promotions and annoying messages.";
-"PayWall.MessageFilter.Description" = "Create a list of keywords you don't want to see often and Swiftgram will reduce distractions.";
 
-"PayWall.Notifications.Title" = "Disable @mentions and replies";
-"PayWall.Notifications.Notice" = "Hide or mute non-important notifications.";
-"PayWall.Notifications.Description" = "No more Pinned Messages or @mentions when you need some peace of mind.";
 
-"PayWall.InputToolbar.Title" = "Formatting Panel";
-"PayWall.InputToolbar.Notice" = "Bold, Italic, Links? Formatting with just a single tap.";
-"PayWall.InputToolbar.Description" = "Apply and clear Formatting or insert new lines like a Pro.";
 
-"PayWall.AppIcons.Title" = "Unique App Icons and Badges";
-"PayWall.AppIcons.Notice" = "Customize Swiftgram look on your home screen and screenshots.";
 
-"PayWall.About.Title" = "About Swiftgram Pro";
-"PayWall.About.Notice" = "Free version of Swiftgram provides dozens of features and improvements over Telegram app. Innovating and keeping Swiftgram in sync with monthly Telegram updates is a huge effort that requires a lot of time and expensive hardware.\n\nSwiftgram is an open-source app that respects your privacy and doesn't bother you with ads. Subscribing to Swiftgram Pro you get access to exclusive features and support an independent developer.";
-/* DO NOT TRANSLATE */
-"PayWall.About.Signature" = "@Kylmakalle";
-/* DO NOT TRANSLATE */
-"PayWall.About.SignatureURL" = "https://t.me/Kylmakalle";
 
-"PayWall.ProSupport.Title" = "Troubles with payment?";
-"PayWall.ProSupport.Contact" = "No worries!";
 
-"PayWall.RestorePurchases" = "Restore Purchases";
-"PayWall.Terms" = "Terms of Service";
-"PayWall.Privacy" = "Privacy Policy";
-"PayWall.TermsURL" = "https://swiftgram.app/terms";
-"PayWall.PrivacyURL" = "https://swiftgram.app/privacy";
-"PayWall.Notice.Markdown" = "By subscribing to Swiftgram Pro you agree to the [Swiftgram Terms of Service](%1$@) and [Privacy Policy](%2$@).";
-"PayWall.Notice.Raw" = "By subscribing to Swiftgram Pro you agree to the Swiftgram Terms of Service and Privacy Policy.";
 
-"PayWall.Button.OpenPro" = "Use Pro features";
-"PayWall.Button.Purchasing" = "Purchasing...";
-"PayWall.Button.Restoring" = "Restoring Purchases...";
-"PayWall.Button.Validating" = "Validating Purchase...";
-"PayWall.Button.PaymentsUnavailable" = "Payments unavailable";
-"PayWall.Button.BuyInAppStore" = "Subscribe in App Store version";
-"PayWall.Button.Subscribe" = "Subscribe for %@ / month";
-"PayWall.Button.ContactingAppStore" = "Contacting App Store...";
 
 "Paywall.Error.Title" = "Error";
-"PayWall.ValidationError" = "Validation Error";
-"PayWall.ValidationError.TryAgain" = "Something went wrong during purchase validation. No worries! Try to Restore Purchases a bit later.";
-"PayWall.ValidationError.Expired" = "Your subscription expired. Subscribe again to regain access to Pro features.";
 
-"AppBadge.Title" = "App Badge";
-"AppBadge.Notice" = "Customize App Badge shown on screenshots";
 
-"Settings.NY.Header" = "HOLIDAY EFFECTS";
+"Settings.NY.Header" = "Holiday effects";
 "Settings.NY.Style" = "Style";
 "Settings.NY.Style.default" = "Disabled";
 "Settings.NY.Style.snow" = "Snow";
@@ -403,11 +337,10 @@
 "Ayu.SaveDeleted" = "Save deleted messages";
 "Ayu.SavePhotos" = "Save photos";
 "Ayu.ClearHistory" = "Clear history";
-"Ayu.EmptyHistory" = "No history yet";
+"Ayu.EmptyHistory" = "Nothing to show yet";
 "Ayu.SaveMedia" = "Save cached media";
 "Ayu.BeforeEdit" = "Before edit";
 "Ayu.Deleted" = "Deleted";
-"Ayu.ServerPresence" = "On the server: %@";
 "Ayu.ServerUnavailable" = "Server status unavailable";
 "Ayu.SendReadReceipt" = "Send read receipt";
 "Ayu.ViewWithoutReceipt" = "View without a receipt";
@@ -429,7 +362,6 @@
 "Ayu.SilentAlways" = "Always";
 "Ayu.ScheduleInGhost" = "Send as scheduled";
 "Ayu.ScheduleInGhostInfo" = "In Ghost Mode messages go out as scheduled in 12 seconds, so you never appear online";
-"Ayu.ChatsSection" = "Chats";
 "Ayu.DisableAds" = "Hide sponsored messages";
 "Ayu.DisableLinkWarning" = "No warning for hidden links";
 "Ayu.DisableGreeting" = "No greeting sticker";
@@ -483,8 +415,8 @@
 "Ayu.KeepAliveMinutes" = "%@ min after leaving";
 "Ayu.KeepAliveFooter" = "Keeps AyuGram running in the background with silent audio and shows notifications for new messages without Apple push. Uses more battery. Music and calls are not affected; after a call it resumes by itself. Not needed with Bark.";
 "Ayu.TerminatedNotice" = "AyuGram was closed and notifications are paused. Open it to turn them back on.";
-"Ayu.BackgroundMode.Header" = "BACKGROUND MODE";
-"Ayu.BackgroundMode" = "Keep alive";
+"Ayu.BackgroundMode.Header" = "Background mode";
+"Ayu.BackgroundMode" = "Background mode";
 "Ayu.BackgroundMode.Audio" = "Silent audio";
 "Ayu.BackgroundMode.Location" = "Location";
 "Ayu.BackgroundMode.AudioLocation" = "Audio + location";
@@ -498,18 +430,20 @@
 "Ayu.AIKey" = "API key";
 "Ayu.AIKeyNone" = "Not set";
 "Ayu.AIModel" = "Model";
-"Ayu.AIFooter" = "The search engine is used for the web search row in chat search. The assistant talks to the selected provider directly from your device. AyuGram and Pollinations work without a key; Groq, Gemini and OpenRouter give free keys on their sites.";
+"Ayu.AIFooter" = "The assistant talks to the selected provider directly from your device, with your own key. Nothing goes through AyuGram servers.";
 "Ayu.AIPlaceholder" = "Ask anything";
 "Ayu.AIClear" = "Clear";
 "Ayu.AIError" = "Error";
 "Ayu.AINeedKey" = "This provider needs an API key. Add it in AyuGram settings.";
 "Ayu.AIEmpty" = "Ask a question to start.";
+"Ayu.AIHint" = "By the way, in any chat you can hold the avatar in the header: there is “%@”.";
+"Ayu.ChatSearch.Web" = "Search the web: %@";
+"Ayu.ChatSearch.Ask" = "Ask the assistant: %@";
 "Ayu.AICopy" = "Copy";
 "Ayu.AIChats" = "Chats";
 "Ayu.AINewChat" = "New chat";
 "Ayu.AIRename" = "Rename";
 "Ayu.AIDelete" = "Delete";
-"Ayu.AIBubble" = "Assistant button in chat list";
 "Ayu.Copilot" = "AI analysis";
 "Ayu.CopilotAsk" = "Ask about this chat…";
 "Ayu.CopilotEmpty" = "No messages to read yet.";
@@ -536,14 +470,6 @@
 "Ayu.SupporterRocketManual" = "Put your code in the comment. Checked by hand.";
 "Ayu.SupporterTonAuto" = "Send %@ TON with the comment %@. Confirmed automatically.";
 "Ayu.SupporterBotAuto" = "Your personal invoice. Any coin, confirmed automatically.";
-"Ayu.BadgeSupported" = "**%@** supported the development of **AyuGram iOS**";
-"Ayu.BadgeResource" = "**%@** is the official resource of **AyuGram iOS**";
-"Ayu.BadgeDeveloper" = "**%@** is the developer of **AyuGram iOS**";
-"Ayu.BadgeSquircle" = "Square";
-"Ayu.BadgeCircle" = "Circle";
-"Ayu.BadgeSeal" = "Seal";
-"Ayu.BadgeNoBackground" = "Icon";
-"Ayu.BadgeIcon" = "Icon";
 "Ayu.BadgeEmoji" = "or type an emoji";
 "Ayu.BadgeColor" = "Color";
 "Ayu.BadgeDarkIcon" = "Dark icon";
@@ -579,7 +505,7 @@
 "Ayu.Video.SectionFooter" = "Quality and frame rate of round videos, sending gallery videos as round ones, and the quality of regular videos.";
 "Ayu.Video.RoundSection" = "Round videos";
 "Ayu.Video.RoundQuality" = "Quality";
-"Ayu.Video.RoundStandard" = "Standard (480p)";
+"Ayu.Video.RoundStandard" = "Standard (as in Telegram)";
 "Ayu.Video.RoundFrameRate" = "Frame rate";
 "Ayu.Video.RoundFromGallery" = "Round video from gallery";
 "Ayu.Video.RoundFromGalleryInfo" = "Hold the send button in the attachment menu with one video selected";
@@ -605,106 +531,28 @@
 "Ayu.RoundEditor.Failed" = "Could not open this video.";
 
 "Ayu.FakeNft.Badge" = "⚠️ Fake NFT";
-"Ayu.FakeNft.Title" = "Fake NFT";
-"Ayu.FakeNft.Info" = "This gift was added to the profile in AyuGram. It does not belong to this user and is not a real Telegram gift.";
 "Ayu.FakeUsername.Title" = "Fake username";
-"Ayu.FakeUsername.Text" = "%@ was added to this profile in AyuGram. It is not a real Telegram username: it does not open a chat and nobody can be found by it.";
-"Ayu.ProfileExtras.Title" = "Profile Extras";
-"Ayu.ProfileExtras.Intro" = "Decorations that every AyuGram user sees on your profile. They are not real: other Telegram apps do not show them, and tapping one always shows that it is fake.";
-"Ayu.ProfileExtras.Loading" = "Loading…";
-"Ayu.ProfileExtras.Retry" = "Try Again";
-"Ayu.ProfileExtras.BubblesSection" = "Bubbles";
-"Ayu.ProfileExtras.Bubbles" = "Profile Bubbles";
-"Ayu.ProfileExtras.BubblesInfo" = "Your pinned gifts and fake NFTs orbit your avatar in glass bubbles. Show Bubbles on Profiles turns them off for you on every profile.";
-"Ayu.ProfileExtras.BackgroundSection" = "Profile Background";
-"Ayu.ProfileExtras.CurrentBackground" = "Current background";
-"Ayu.ProfileExtras.Photo" = "Photo";
-"Ayu.ProfileExtras.Video" = "Video";
-"Ayu.ProfileExtras.ChoosePhoto" = "Choose Photo";
-"Ayu.ProfileExtras.ChooseVideo" = "Choose Video";
-"Ayu.ProfileExtras.RemoveBackground" = "Remove Background";
-"Ayu.ProfileExtras.RemoveBackgroundConfirm" = "Remove your profile background for everyone?";
-"Ayu.ProfileExtras.BackgroundInfo" = "A photo or a video behind your profile header. Videos loop with sound off, the speaker button under Edit turns it on; with no length limit, in up to 1440p and 120 fps. Files up to 20 MB are uploaded without recompression, larger ones are compressed automatically; up to 8 uploads a day. Backgrounds are checked by the AyuGram team.";
-"Ayu.ProfileExtras.Preparing" = "Preparing…";
-"Ayu.ProfileExtras.Uploading" = "Uploading… %@";
-"Ayu.ProfileExtras.NftsSection" = "Fake NFTs";
+"Ayu.FakeUsername.Text" = "%@ was added to this profile on your phone. It is not a real Telegram username: it does not open a chat and nobody can be found by it.";
 "Ayu.ProfileExtras.AddNft" = "Add NFT";
 "Ayu.ProfileExtras.AddNftPrompt" = "Paste a gift link like t.me/nft/PlushPepe-1 or just its name with the number";
 "Ayu.ProfileExtras.Pinned" = "Pinned";
-"Ayu.ProfileExtras.NftsInfo" = "Up to 30 collectible gifts on your profile, in its Gifts tab and in bubbles. Pin up to 6 to show them first, or set one as your status. Tapping one always shows a Fake NFT label; they cannot be transferred, sold or worn.";
-"Ayu.ProfileExtras.Preview" = "Preview";
 "Ayu.ProfileExtras.Pin" = "Pin to Top";
 "Ayu.ProfileExtras.Unpin" = "Unpin";
-"Ayu.ProfileExtras.MoveUp" = "Move Up";
-"Ayu.ProfileExtras.MoveDown" = "Move Down";
 "Ayu.ProfileExtras.Delete" = "Delete";
-"Ayu.ProfileExtras.UsernamesSection" = "Fake Usernames";
 "Ayu.ProfileExtras.AddUsername" = "Add Username";
 "Ayu.ProfileExtras.AddUsernamePrompt" = "4 to 32 latin letters, digits or underscores";
-"Ayu.ProfileExtras.UsernamesInfo" = "Up to 10 extra usernames shown next to yours. Tapping one always shows that it is fake; nobody can find or message you by them.";
-"Ayu.ProfileExtras.DeleteAll" = "Delete All Extras";
-"Ayu.ProfileExtras.DeleteAllConfirm" = "Delete all your profile extras, including the anonymous number?";
-"Ayu.ProfileExtras.Footer" = "Extras are tied to this install, other installs cannot change them. Changes are applied after you tap Save.";
-"Ayu.ProfileExtras.Saved" = "Profile extras saved";
-"Ayu.ProfileExtras.UnsavedChanges" = "Save your changes to profile extras?";
-"Ayu.ProfileExtras.Discard" = "Discard";
-"Ayu.ProfileExtras.Error.Network" = "Could not reach the AyuGram server. Try again later.";
-"Ayu.ProfileExtras.Error.Unavailable" = "Profile extras are temporarily unavailable.";
-"Ayu.ProfileExtras.Error.Locked" = "Extras of this account are managed by another AyuGram install.";
-"Ayu.ProfileExtras.Error.Banned" = "Profile extras are blocked for this account.";
-"Ayu.ProfileExtras.Error.RateLimited" = "Too many changes today. Try again tomorrow.";
-"Ayu.ProfileExtras.Error.TooLarge" = "The file is too large.";
-"Ayu.ProfileExtras.Error.TooLong" = "The video is longer than 15 seconds.";
-"Ayu.ProfileExtras.Error.BadMedia" = "This file cannot be used as a background.";
-"Ayu.ProfileExtras.Error.Reserved" = "%@ is reserved and cannot be used.";
 "Ayu.ProfileExtras.Error.BadUsername" = "Use 4 to 32 latin letters, digits or underscores.";
-"Ayu.ProfileExtras.Error.Invalid" = "The server did not accept the change.";
+"Ayu.ProfileExtras.Error.Invalid" = "This change cannot be applied.";
 "Ayu.ProfileExtras.Error.NftNotFound" = "No collectible gift was found for this link.";
 "Ayu.ProfileExtras.Error.NftExists" = "This NFT is already in the list.";
-"Ayu.ProfileExtras.Error.NftBurned" = "This gift was burned.";
 "Ayu.ProfileExtras.Error.PinLimit" = "You can pin up to 6 NFTs.";
-"Ayu.ProfileExtras.Error.Unverified" = "Confirm that this Telegram account is yours first.";
-"Ayu.ProfileExtras.Verify.Section" = "Ownership";
-"Ayu.ProfileExtras.Verify.Title" = "Verify Ownership";
-"Ayu.ProfileExtras.Verify.Action" = "Verify Ownership";
-"Ayu.ProfileExtras.Verify.Again" = "Open the Bot Again";
-"Ayu.ProfileExtras.Verify.Waiting" = "Waiting for confirmation…";
-"Ayu.ProfileExtras.Verify.Info" = "Before the first change, confirm that this Telegram account is yours, so nobody else can put fake NFTs, usernames or a background on your profile. The AyuGram bot opens: tap Start, then Confirm, and come back here. It is needed once per install.";
-"Ayu.ProfileExtras.Verify.WaitingInfo" = "In the bot chat tap Start, then Confirm. The bot shows the code %@. Come back here and editing unlocks by itself. The link works for 10 minutes and only from this account.";
-"Ayu.ProfileExtras.Verify.Prompt" = "To change profile extras, confirm in the AyuGram bot that this Telegram account is yours. It takes two taps and is needed once per install.";
-"Ayu.ProfileExtras.Verify.Done" = "Ownership confirmed";
-"Ayu.ProfileExtras.CustomOnly" = "Available in the AyuGram Custom build.";
-"Ayu.ProfileExtras.ShowBubbles" = "Show Bubbles on Profiles";
-"Ayu.ProfileExtras.Brightness" = "Brightness";
-"Ayu.ProfileExtras.BrightnessInfo" = "50% keeps the original. AyuGram users see your background with the same brightness; a light dark layer is added under bubbles so your name stays readable.";
 "Ayu.ProfileExtras.HideReal" = "Hide Real Gifts";
-"Ayu.ProfileExtras.HideRealInfo" = "With Hide Real Gifts, AyuGram users see only your fake NFTs on your profile. Other Telegram apps are not affected.";
 "Ayu.ProfileExtras.Status" = "Status";
 "Ayu.ProfileExtras.SetStatus" = "Set as Status";
 "Ayu.ProfileExtras.RemoveStatus" = "Remove from Status";
-"Ayu.ProfileExtras.NumberSection" = "Anonymous Number";
-"Ayu.ProfileExtras.ClaimNumber" = "Claim Number";
-"Ayu.ProfileExtras.ChangeNumber" = "Change Number";
-"Ayu.ProfileExtras.ClearNumber" = "Free Number";
 "Ayu.ProfileExtras.NumberPrompt" = "+888 and 8 more digits, like +888 1234 5678";
-"Ayu.ProfileExtras.NumberInfo" = "One fake +888 number per account. Each number belongs to the first AyuGram user who claims it. AyuGram users see it in your profile marked as fake and can find you by it; it cannot be called.";
-"Ayu.ProfileExtras.Error.NumberTaken" = "This number is already taken by another AyuGram user.";
 "Ayu.ProfileExtras.Error.BadNumber" = "Use +888 followed by 8 digits.";
-"Ayu.ProfileExtras.Error.StatusNotOwned" = "Only one of your fake NFTs added by link can be your status.";
-"Ayu.ProfileExtras.BubblesInfoStandard" = "You see bubbles on other AyuGram profiles. Turning them on for your own profile and setting a photo or video background is available in the AyuGram Custom build.";
-"Ayu.ProfileExtras.Reorder" = "Reorder";
-"Ayu.ProfileExtras.ReorderDone" = "Done Reordering";
-"Ayu.ProfileExtras.ReorderInfo" = "Drag the handles to change the order, then tap Save.";
-"Ayu.ProfileExtras.Error.NftLimit" = "You can add up to %@ NFTs.";
-"Ayu.ProfileExtras.EnterNumber" = "Enter Number";
 "Ayu.ProfileExtras.RandomNumber" = "Random Number";
-"Ayu.ProfileExtras.NumberOnlyOne" = "You can have one anonymous number. The first AyuGram user to claim a number keeps it.";
-"Ayu.ProfileExtras.NumberClaimed" = "%@ is now yours";
-"Ayu.ProfileExtras.NumberFreed" = "Anonymous number freed";
-"Ayu.ProfileExtras.ClearNumberConfirm" = "Free your anonymous number? Another AyuGram user may claim it.";
-"Ayu.ProfileExtras.NumberSaveFirst" = "Save or discard your other changes first to change the number.";
-"Ayu.ProfileExtras.FakeGifts" = "Fake Gifts";
-"Ayu.ProfileExtras.EditFakeGifts" = "Edit Fake Gifts";
 "Ayu.NftSearch.Title" = "Add NFT";
 "Ayu.NftSearch.Placeholder" = "Collection name or t.me/nft link";
 "Ayu.NftSearch.OpenSlug" = "Add %@";
@@ -717,10 +565,9 @@
 "Ayu.NftSearch.NumberInfo" = "Enter the number of any gift in this collection, or pick one below.";
 "Ayu.NftSearch.ForSale" = "For Sale";
 "Ayu.NftSearch.LoadMore" = "Show More";
-"Ayu.FakeNft.ShownBy" = "Shown by";
 "Ayu.FakeNumber.Label" = "anonymous number · fake";
 "Ayu.FakeNumber.Title" = "Fake number";
-"Ayu.FakeNumber.Text" = "%@ was claimed in AyuGram. It is not a real Telegram number: it cannot be called and other Telegram apps do not show it.";
+"Ayu.FakeNumber.Text" = "%@ was added to this profile on your phone. It is not a real Telegram number: nobody can call it.";
 "Ayu.FakeNumber.Plaque" = "Fake";
 "Ayu.FakeNumber.RealResult" = "Telegram account with this number";
 "Ayu.FakeNumber.NoRealResult" = "No Telegram account has this number.";
@@ -746,17 +593,20 @@
 "Ayu.Plugins.Title" = "Plugins";
 "Ayu.Plugins.Installed" = "Installed";
 "Ayu.Plugins.Empty" = "No plugins yet.";
+"Ayu.Plugins.EmptyTitle" = "No plugins yet";
+"Ayu.Plugins.EmptyHint" = "Install a .js or .plugin file, or paste a link below.";
 "Ayu.Plugins.FromFile" = "Install from file";
 "Ayu.Plugins.FromURL" = "Install from link";
 "Ayu.Plugins.Footer" = "Plugins are JavaScript files (.js) or .plugin packages. Each one asks for permissions when installed. Hold a .js or .plugin file in a chat to install it from there.";
 "Ayu.Plugins.URLPrompt" = "Link to a .js or .plugin file (https)";
 "Ayu.Plugins.BadFile" = "This file is not a plugin.";
 "Ayu.Plugins.Log" = "Log";
+"Ayu.Plugins.About" = "About the plugin";
 "Ayu.Plugins.LogEmpty" = "The log is empty.";
 "Ayu.Plugins.Reload" = "Restart";
 "Ayu.Plugins.Delete" = "Delete";
 "Ayu.Plugins.NoPermissions" = "It asks for no permissions.";
-"Ayu.Plugins.Requests" = "It asks for:";
+"Ayu.Plugins.Requests" = "The plugin will be able to:";
 "Ayu.Plugins.Domains" = "Internet access to:";
 "Ayu.Plugins.Warning" = "Install plugins only from people you trust: a plugin runs inside AyuGram with the permissions above.";
 "Ayu.Plugins.UpdateTitle" = "Update plugin?";
@@ -771,8 +621,7 @@
 "Ayu.Plugins.Perm.ui.inject" = "add menu items";
 "Ayu.Plugins.Perm.network.client" = "use the internet";
 "Ayu.Plugins.Perm.notifications" = "show notifications";
-"Ayu.Market.Title" = "Plugin marketplace";
-"Ayu.Market.EntryInfo" = "Plugins from other people. Each plugin and every update is checked by an automatic scanner and by hand before it appears.";
+"Ayu.Market.Title" = "Third-party plugin catalog";
 "Ayu.Market.Verdict.clean" = "nothing suspicious found";
 "Ayu.Market.Verdict.warn" = "passed with notes";
 "Ayu.Market.Verdict.danger" = "dangerous code found";
@@ -940,3 +789,330 @@
 "Ayu.Guard.ResetTitle" = "Log out?";
 "Ayu.Guard.ResetText" = "You will need to log in again with a code. Your chats stay on Telegram's servers. The old session key stops working right away.";
 "Ayu.Guard.ResetConfirm" = "Log out";
+
+// Settings home and pages
+"Ayu.Hub.On" = "On";
+"Ayu.Hub.Off" = "Off";
+"Ayu.Hub.SavedMessages" = "Saved messages";
+"Ayu.Hub.ChatList" = "Chat list";
+"Ayu.Hub.Media" = "Media";
+"Ayu.Hub.Appearance" = "Appearance";
+"Ayu.Hub.Assistant" = "AI assistant";
+"Ayu.Hub.Protection" = "Protection";
+"Ayu.Hub.Accounts" = "Accounts and backup";
+"Ayu.Hub.AppIcon" = "App icon";
+"Ayu.AppBadge.Header" = "Screenshot badge";
+"Ayu.AppBadge.Show" = "Show badge";
+"Ayu.AppBadge.Style" = "Style";
+"Ayu.AppBadge.Style.Black" = "Black";
+"Ayu.AppBadge.Style.Violet" = "Violet";
+"Ayu.AppBadge.Style.Aurora" = "Aurora";
+"Ayu.AppBadge.Position" = "Vertical position";
+"Ayu.AppBadge.Size" = "Size";
+"Ayu.AppBadge.Footer" = "The badge takes the place of the Dynamic Island. The island is a cut-out in the display, so the badge stays hidden on the phone itself and shows up on screenshots and screen recordings. If it does not line up with your island, adjust the position and size.";
+"Ayu.AppBadge.Unsupported" = "The badge sits in the Dynamic Island, and this iPhone does not have one.";
+"Ayu.Hub.Provider" = "AI provider";
+"Ayu.Hub.Personal" = "Personalization";
+"Ayu.Hub.Search" = "Web search";
+"Ayu.Hub.Links" = "Links";
+"Ayu.Hub.Local" = "On this device";
+
+// Plugin catalog
+"Ayu.Catalog.Title" = "Plugin catalog";
+"Ayu.Catalog.Repositories" = "Repositories";
+"Ayu.Catalog.Add" = "Add repository";
+"Ayu.Catalog.AddPrompt" = "A GitHub repository or a link to ayugram-plugins.json";
+"Ayu.Catalog.Invalid" = "This is not a valid repository address.";
+"Ayu.Catalog.LoadFailed" = "Could not load this repository.";
+"Ayu.Catalog.Retry" = "Try again";
+"Ayu.Catalog.Loading" = "Opening";
+"Ayu.Catalog.Opening" = "Opening the catalog";
+"Ayu.Catalog.OpeningHint" = "The first open takes a moment. The list appears on its own.";
+"Ayu.Catalog.Empty" = "This repository has no plugins.";
+"Ayu.Catalog.EmptyTitle" = "Nothing here yet";
+"Ayu.Catalog.EmptyHint" = "This repository has no plugins.";
+"Ayu.Catalog.FailedHint" = "Check the connection and try again.";
+"Ayu.Catalog.Footer" = "Plugins come from the repositories you add. Each file is checked against the SHA-256 in the index before you are asked to install it. Only the host of the repository sees the request.";
+"Ayu.Catalog.Remove" = "Remove repository";
+"Ayu.Catalog.Downloading" = "Downloading…";
+"Ayu.Catalog.HashMismatch" = "The file could not be downloaded or does not match its checksum, so it was not installed.";
+"Ayu.Catalog.Source" = "Source: %@";
+"Ayu.Catalog.Mismatch" = "⚠︎ The file asks for more than its catalog entry says.";
+"Ayu.Market.Title" = "Third-party plugin catalog";
+"Ayu.Market.Footer" = "The catalog is run by a third-party server, not by this app. You are warned before it is opened for the first time.";
+"Ayu.Market.WarnTitle" = "Someone else's catalog";
+"Ayu.Market.WarnText" = "This catalog is run by a third-party server, marketplace.mapixdev.com. Opening it lets that server see your IP address and which plugins you look at or download. The plugins are written by other people. Before installing you see what a plugin asks for and what the server's own scan says, and the file is checked against its checksum, but nobody here has reviewed its code. Install only what you trust.\n\nOpen the catalog?";
+"Ayu.Market.Open" = "Open";
+
+/* Settings redesign: hub, subtitles, search */
+"Ayu.Hub.SectionPrivacy" = "Privacy";
+"Ayu.Hub.SectionChats" = "Chats and interface";
+"Ayu.Hub.SectionExtras" = "Features";
+"Ayu.Hub.SectionData" = "Data";
+"Ayu.Hub.GhostSub" = "Online, read receipts, typing and stories";
+"Ayu.Hub.SavedMessagesSub" = "What others deleted or edited";
+"Ayu.Hub.ProtectionSub" = "Links, screenshots, copying and confirmations";
+"Ayu.Hub.Messages" = "Messages";
+"Ayu.Hub.MessagesSub" = "Typing, display, message menu and notifications";
+"Ayu.Hub.ChatListSub" = "Tabs, folders, swipes and stories";
+"Ayu.Hub.Profiles" = "Profiles";
+"Ayu.Hub.ProfilesSub" = "ID, registration date, data center and phone number";
+"Ayu.Hub.MediaSub" = "Photos, stickers, videos and round videos";
+"Ayu.Hub.Translation" = "Translation and speech";
+"Ayu.Hub.TranslationSub" = "Message translation and voice to text";
+"Ayu.Hub.AppearanceSub" = "App icon, theme, screenshot badge and Liquid Glass";
+"Ayu.Hub.AssistantSub" = "Answers, in-chat suggestions and your writing style";
+"Ayu.Hub.PluginsSub" = "Your own scripts that change the app";
+"Ayu.Hub.CatalogSub" = "Plugins from other authors: your repositories and a third-party catalog";
+"Ayu.Hub.FilterSub" = "Mutes messages that contain chosen words";
+"Ayu.Hub.Premium" = "Premium and balance";
+"Ayu.Hub.PremiumSub" = "Local Premium, stars and TON on this phone";
+"Ayu.Hub.AccountsSub" = "Accounts come back after a reinstall";
+"Ayu.Hub.ImportSub" = "A chat from WhatsApp, LINE or KakaoTalk";
+"Ayu.Hub.VideoCircles" = "Video and round videos";
+"Ayu.Search.Title" = "Search";
+"Ayu.Search.Placeholder" = "Search settings";
+"Ayu.Search.HintTitle" = "Find any setting";
+"Ayu.Search.Hint" = "Type a word like “online”, “folders” or “translate”. Switches work right in the results.";
+"Ayu.Search.NothingTitle" = "Nothing found";
+"Ayu.Search.Nothing" = "Try another word or part of a word.";
+"Ayu.Sec.Confirm" = "Confirmations";
+"Ayu.Sec.Input" = "Typing";
+"Ayu.Sec.Display" = "Display";
+"Ayu.Sec.MessageMenu" = "Message menu";
+"Ayu.Sec.Notifications" = "Notifications";
+"Ayu.Sec.InProfile" = "Show in profiles";
+"Ayu.Sec.Phone" = "Phone number";
+"Ayu.Sub.HideRead" = "Others don't see the read receipt";
+"Ayu.Sub.HideOnline" = "Hides the online status and last seen time";
+"Ayu.Sub.HideTyping" = "Hides “typing…” in the chat";
+"Ayu.Sub.HideRecording" = "Hides recording a voice message or a round video";
+"Ayu.Sub.HideUploading" = "Hides uploading files and media";
+"Ayu.Sub.HideStories" = "The author of a story won't know it was viewed";
+"Ayu.Sub.Silent" = "Messages reach the recipient without a sound";
+"Ayu.Sub.QuickToggle" = "Long-press the Chats tab to switch the mode";
+"Ayu.Sub.LinkWarning" = "Don't ask when a link's address differs from its text";
+"Ayu.Sub.ConfirmStickers" = "Ask before a sticker is sent";
+"Ayu.Sub.ConfirmGifs" = "Ask before a GIF is sent";
+"Ayu.Sub.ConfirmRead" = "Ask before a read receipt is sent by hand";
+"Ayu.Sub.ReturnKey" = "Return sends the message instead of adding a new line";
+"Ayu.Sub.DoubleTapEdit" = "Double-tap your own message to edit it";
+"Ayu.Sub.Toolbar" = "Text style buttons above the keyboard";
+"Ayu.Sub.Seconds" = "Send time down to the second";
+"Ayu.Sub.HideReactions" = "Reactions are not shown under messages";
+"Ayu.Sub.WideChannel" = "Channel posts use the full screen width";
+"Ayu.Sub.DimDeleted" = "Messages deleted by others turn translucent";
+"Ayu.Sub.Ads" = "Removes sponsored messages in channels";
+"Ayu.Sub.Greeting" = "No greeting sticker in a new chat";
+"Ayu.Sub.Repeat" = "A Repeat item that sends the same message again";
+"Ayu.Sub.ContextMenu" = "Which actions to show in the message menu";
+"Ayu.Sub.Pinned" = "How to notify about pinned messages";
+"Ayu.Sub.Mentions" = "How to notify about mentions and replies";
+"Ayu.Sub.HideTabBar" = "Removes the bottom tab bar";
+"Ayu.Sub.ContactsTab" = "A separate tab for contacts";
+"Ayu.Sub.CallsTab" = "A separate tab for calls";
+"Ayu.Sub.TabNames" = "Labels under the tab icons";
+"Ayu.Sub.TabSearch" = "A search button next to the tab bar";
+"Ayu.Sub.FoldersBottom" = "Folders at the bottom instead of the top bar";
+"Ayu.Sub.AllChatsHidden" = "Removes the all-chats tab from the folders";
+"Ayu.Sub.CompactFolders" = "Folder names sit closer together";
+"Ayu.Sub.RememberFolder" = "The last folder opens on launch";
+"Ayu.Sub.CompactList" = "More chats on screen";
+"Ayu.Sub.CompactPreview" = "One-line message preview";
+"Ayu.Sub.SwipeOptions" = "Quick actions when swiping a chat";
+"Ayu.Sub.SwipeDelete" = "A delete button in the chat swipe";
+"Ayu.Sub.HideStoriesRow" = "Removes the stories row above the chat list";
+"Ayu.Sub.WarnStories" = "Asks before a story opens";
+"Ayu.Sub.SwipeStory" = "Swiping right in the list doesn't open the story camera";
+"Ayu.Sub.ProfileId" = "ID of a user, group or channel";
+"Ayu.Sub.DC" = "The data center that stores the profile";
+"Ayu.Sub.RegDate" = "Approximate registration date";
+"Ayu.Sub.CreationDate" = "When a chat was created, if known";
+"Ayu.Sub.HidePhone" = "Hides the number on the settings screen";
+"Ayu.Sub.LargePhotos" = "Raises the side limit of compressed photos to 2560 px";
+"Ayu.Sub.StickerTime" = "Send time on stickers";
+"Ayu.Sub.VideoSettings" = "Quality, frame rate and round videos";
+"Ayu.Sub.RearCam" = "A round video starts on the main camera";
+"Ayu.Sub.TranslateBackend" = "What translates your messages";
+"Ayu.Sub.QuickTranslate" = "Translate a message in one tap";
+"Ayu.Sub.Transcription" = "What turns voice messages into text";
+"Ayu.Sub.AppIcon" = "A different icon on the Home Screen";
+"Ayu.Sub.Theme" = "Colors, wallpapers and text size";
+"Ayu.Sub.BadgeShow" = "Draws the AyuGram badge over the island";
+"Ayu.Sub.Copilot" = "Long-press the avatar in a chat: summary and reply ideas";
+"Ayu.Sub.PremiumFooter" = "All of this shows only on this phone. Your real subscription and balance don't change.";
+"Ayu.Sub.LarpStars" = "A stars balance that only shows here";
+"Ayu.Sub.LarpTon" = "A TON balance that only shows here";
+
+/* Round two: assistant entry, backups, catalog wording */
+"Ayu.CopilotMenu" = "AI: analyze this chat";
+"Ayu.Sub.AssistantWhere" = "To open the assistant, use the AI assistant row in Settings, next to AyuGram.";
+"Ayu.Sub.Background" = "How the app catches messages while it is minimized";
+"Ayu.Catalog.Verdict.clean" = "Checked, nothing suspicious";
+"Ayu.Catalog.Verdict.warn" = "Has warnings";
+"Ayu.Catalog.Verdict.danger" = "Dangerous code";
+"Ayu.Catalog.Verdict.none" = "Not scanned";
+"Ayu.Catalog.CheckLine" = "Catalog check: %@";
+"Ayu.Catalog.Installed" = "Plugin “%@” installed";
+"SessionBackup.Auto" = "Automatic backup";
+"SessionBackup.AutoSub" = "Sign-in is saved to Keychain on its own";
+"SessionBackup.AutoFooter" = "The copy sits in your phone's Keychain and never leaves it. If you delete the app and install it again, your accounts come back by themselves, without a code. Logging out of an account removes its copy.";
+"SessionBackup.Saved" = "Saved in Keychain";
+"SessionBackup.EmptyTitle" = "No copies yet";
+"SessionBackup.EmptyHint" = "They appear on their own once you sign in to an account.";
+"SessionBackup.InApp" = "In the app";
+"SessionBackup.OnlyBackup" = "Backup only";
+"SessionBackup.RestoreOne" = "Restore to the app";
+"SessionBackup.DeleteOne" = "Delete the copy";
+"SessionBackup.BackupNow" = "Back up now";
+"SessionBackup.BackupNowSub" = "Saves every account that is in the app";
+"SessionBackup.Restore" = "Restore accounts from the copy";
+"SessionBackup.RestoreSub" = "Adds the ones that are missing from the app";
+"SessionBackup.DeleteAllCopies" = "Delete all copies";
+"SessionBackup.DeleteAllSub" = "Automatic backup turns off too";
+"SessionBackup.DeleteAllText" = "All copies will be deleted from the Keychain and automatic backup will turn off. The accounts in the app stay.";
+"SessionBackup.Done" = "Backup updated";
+"SessionBackup.NothingToRestore" = "All accounts are already in the app";
+"SessionBackup.Tip" = "For the copy to survive a phone reset or a move to a new phone, turn on the encrypted iPhone backup.";
+"Ayu.Look.Font.System" = "System";
+"Ayu.Look.Mode.Standard" = "Standard";
+"Ayu.Look.Mode.Classic" = "Old interface";
+"Ayu.Look.Mode.Max" = "MAXimal interface";
+"Ayu.Look.Mode.StandardSub" = "Liquid glass, the way Telegram draws it now";
+"Ayu.Look.Mode.ClassicSub" = "The classic Telegram look: flat bars, no glass";
+"Ayu.Look.Mode.MaxSub" = "The MAX messenger's interface: its colours, the header and folders of the chat list, tabs, wallpaper, sounds, icon and a welcome tour";
+"Ayu.Look.Interface" = "Interface";
+"Ayu.Look.InterfaceFooter" = "Another interface takes effect after a restart. MAXimal makes the look flat, paints lists and tabs in the colours of MAX, sets the wallpaper and bubble corners of the standard themes, turns on the Calls tab and changes the sounds, tab icons and a few words. The old interface is the classic flat Telegram. Standard puts the liquid glass back.";
+"Ayu.Look.Font" = "App font";
+"Ayu.Look.Font.Sub" = "One typeface for every screen";
+"Ayu.Look.Font.Footer" = "The font is applied after a restart. Code stays monospaced.";
+"Ayu.Look.Font.Use" = "Use";
+"Ayu.Look.Font.Delete" = "Delete %@";
+"Ayu.Look.Font.Import" = "Add a font from a file";
+"Ayu.Look.Font.ImportSub" = ".ttf or .otf";
+"Ayu.Look.Font.Bad" = "This file is not a font.";
+"Ayu.Look.Font.Mine" = "Your fonts";
+"Ayu.Look.Avatars" = "Avatars";
+"Ayu.Look.Square" = "Square avatars";
+"Ayu.Look.SquareSub" = "Rounded squares instead of circles. Applied after a restart";
+"Ayu.Look.Corner" = "Corner roundness";
+"Ayu.Look.Bubbles" = "Messages and colours";
+"Ayu.Look.Colors" = "Theme and colours";
+"Ayu.Look.ColorsSub" = "Telegram's own appearance screen";
+"Ayu.Look.Reset" = "Back to the Telegram look";
+"Ayu.Look.ResetSub" = "Standard interface, system font, round avatars. The plugin stays on.";
+"Ayu.Look.Offer.Title" = "Extra appearance";
+"Ayu.Look.Offer.Sub" = "Built into AyuGram, off until you install it: app font, square avatars, classic interface and the MAX look. Tap to install.";
+"Ayu.Plugins.Settings" = "Settings";
+"Ayu.Plugins.Perm.appearance" = "change the look of the app: font, avatars, interface";
+"Ayu.Plugins.EnablePrompt" = "Turn on “%@”?";
+"Ayu.Plugins.Enable" = "Turn On";
+"Ayu.Look.Glass" = "Glass";
+"Ayu.Look.Glass.Sub" = "Shape, tint, outline and glow of the buttons, bars and menus";
+"Ayu.Look.Glass.Custom" = "Custom";
+"Ayu.Look.Glass.FlatNote" = "The classic interface has no glass. These settings come back when you turn it off.";
+"Ayu.Look.Glass.Ready" = "Ready-made looks";
+"Ayu.Look.Glass.ReadyFooter" = "Changes all the glass of the app at once: the buttons over a chat, the input bar, the tab bar, menus and sheets. Any look can be tuned below.";
+"Ayu.Look.Glass.liquid" = "Liquid glass";
+"Ayu.Look.Glass.liquid.Sub" = "The way Telegram draws it";
+"Ayu.Look.Glass.clear" = "Clear";
+"Ayu.Look.Glass.clear.Sub" = "More of the wallpaper shows through";
+"Ayu.Look.Glass.thin" = "Thin outline";
+"Ayu.Look.Glass.thin.Sub" = "Clear glass with a thin outline";
+"Ayu.Look.Glass.modest" = "Modest corners";
+"Ayu.Look.Glass.modest.Sub" = "Modest corners instead of capsules";
+"Ayu.Look.Glass.square" = "Square";
+"Ayu.Look.Glass.square.Sub" = "Almost no rounding at all";
+"Ayu.Look.Glass.plain" = "Plain";
+"Ayu.Look.Glass.plain.Sub" = "Plain capsules with a soft shadow";
+"Ayu.Look.Glass.seam" = "Seam";
+"Ayu.Look.Glass.seam.Sub" = "A dashed outline, like a seam";
+"Ayu.Look.Glass.glowing" = "Neon";
+"Ayu.Look.Glass.glowing.Sub" = "A glowing outline with flowing colours";
+"Ayu.Look.Glass.Shape" = "Shape";
+"Ayu.Look.Glass.Roundness" = "Roundness of the corners";
+"Ayu.Look.Glass.Tint" = "Tint";
+"Ayu.Look.Glass.Tint.Sub" = "A colour over the glass; buttons that are coloured on purpose keep theirs";
+"Ayu.Look.Glass.Tint.None" = "As Telegram";
+"Ayu.Look.Glass.Tint.Clear" = "Clear";
+"Ayu.Look.Glass.Tint.Color" = "Colour";
+"Ayu.Look.Glass.Color" = "Colour";
+"Ayu.Look.Glass.Strength" = "Strength";
+"Ayu.Look.Glass.Outline" = "Outline";
+"Ayu.Look.Glass.OutlineWidth" = "Width of the outline";
+"Ayu.Look.Glass.OutlineFooter" = "With flowing colours the two colours run around the outline; with one colour a light runs along it.";
+"Ayu.Look.Glass.Flow" = "Flowing colours";
+"Ayu.Look.Glass.Flow.Sub" = "The outline moves";
+"Ayu.Look.Glass.Color2" = "Second colour";
+"Ayu.Look.Glass.Color2.None" = "None";
+"Ayu.Look.Glass.Dashed" = "Dashed";
+"Ayu.Look.Glass.Glow" = "Glow";
+"Ayu.Look.Glass.GlowSize" = "Size of the glow";
+"Ayu.Look.Glass.Reset" = "Reset the glass";
+"Ayu.Max.Tour.Skip" = "Skip";
+"Ayu.Max.Tour.Next" = "Next";
+"Ayu.Max.Tour.Start" = "Get started";
+"Ayu.Max.Tour.1.Title" = "Welcome to MAX";
+"Ayu.Max.Tour.1.Text" = "Chats, calls and channels in the MAX look. We'll show where everything is.";
+"Ayu.Max.Tour.2.Title" = "Chats and folders";
+"Ayu.Max.Tour.2.Text" = "Pin the important chats, and the folders above the list will help you miss nothing.";
+"Ayu.Max.Tour.3.Title" = "Messages";
+"Ayu.Max.Tour.3.Text" = "Reactions, voice messages and files in MAX's bubbles. Hold the microphone to record a voice message.";
+"Ayu.Max.Tour.4.Title" = "Video messages";
+"Ayu.Max.Tour.4.Text" = "Hold the camera button to record a video message. Swipe up and it keeps recording on its own.";
+"Ayu.Max.Tour.5.Title" = "Calls";
+"Ayu.Max.Tour.5.Text" = "Audio and video calls in one tap, on the Calls tab.";
+"Ayu.Max.Tour.6.Title" = "Channels";
+"Ayu.Max.Tour.6.Text" = "Read channels in their own folder and find new ones through search.";
+"Ayu.Max.Tour.7.Title" = "Profile";
+"Ayu.Max.Tour.7.Text" = "Settings, privacy and devices are on the Profile tab.";
+"Ayu.Max.Icon.Title" = "Change the app icon?";
+"Ayu.Max.Icon.Text" = "The Home Screen icon will become the MAX icon. You can switch back in the appearance settings.";
+"Ayu.Max.Icon.Change" = "Change";
+"Ayu.Max.Icon.Keep" = "Keep";
+"Ayu.Max.IconBack.Title" = "Restore the icon?";
+"Ayu.Max.IconBack.Text" = "The MAX icon on the Home Screen will become your previous icon again.";
+"Ayu.Max.IconBack.Change" = "Restore";
+"Ayu.Max.Icon.ChangeRestart" = "Change icon and restart";
+"Ayu.Max.IconBack.ChangeRestart" = "Restore icon and restart";
+"Ayu.Max.Icon.KeepRestart" = "Keep icon, restart";
+
+// Larp
+"Ayu.Larp.Title" = "Larp";
+"Ayu.Larp.Offer.Title" = "Larp";
+"Ayu.Larp.Offer.Sub" = "Profile decorations only you see: a +888 number, usernames, collectible gifts, a gift as the status. Tap to install";
+"Ayu.Plugins.Perm.larp" = "Local profile decorations (fake number, usernames and gifts) and the fake Stars balance";
+"Ayu.Larp.Profiles" = "Profiles";
+"Ayu.Larp.ProfilesFooter" = "The decorations are drawn on this phone only. Nobody else sees them, and Telegram does not know about them. Gifts are looked up by their link, so the first time they need the internet.";
+"Ayu.Larp.MyProfile" = "My profile";
+"Ayu.Larp.MyProfileSub" = "Decorate your own profile";
+"Ayu.Larp.AddProfile" = "Add a profile";
+"Ayu.Larp.PickTitle" = "Whose profile";
+"Ayu.Larp.Nothing" = "Nothing set yet";
+"Ayu.Larp.Gone" = "This profile was deleted";
+"Ayu.Larp.GoneSub" = "Go back and add it again.";
+"Ayu.Larp.Number" = "Number";
+"Ayu.Larp.None" = "None";
+"Ayu.Larp.NumberFooter" = "Only anonymous +888 numbers. The number is shown in place of the real one and found by search.";
+"Ayu.Larp.Usernames" = "Usernames";
+"Ayu.Larp.UsernamesFooter" = "Up to 10. They show next to the real username; they do not open a chat.";
+"Ayu.Larp.UsernameLimit" = "No more than 10 usernames.";
+"Ayu.Larp.Nfts" = "Gifts";
+"Ayu.Larp.NftsFooter" = "Collectible gifts by link. Pinned ones (up to 6) circle the avatar, one can be the status. Tap a gift to change it.";
+"Ayu.Larp.NftLimit" = "No more than 30 gifts.";
+"Ayu.Larp.HideRealInfo" = "Hides this profile's real collectible gifts and the real gift status, so only the ones above show.";
+"Ayu.Larp.Delete" = "Delete the profile's decorations";
+"Ayu.Larp.DeleteConfirm" = "Delete all decorations of this profile?";
+"Ayu.Larp.Balance" = "Balance";
+"Ayu.Larp.BalanceFooter" = "Shown only on this phone. Purchases still use the real balance.";
+"Ayu.Larp.Background" = "Profile background";
+"Ayu.Larp.BackgroundShort" = "Background";
+"Ayu.Larp.BackgroundPhoto" = "Photo";
+"Ayu.Larp.BackgroundVideo" = "Video";
+"Ayu.Larp.BackgroundPick" = "Choose from gallery";
+"Ayu.Larp.BackgroundRemove" = "Remove background";
+"Ayu.Larp.BackgroundFooter" = "A photo or video behind the header of this profile, instead of its colours. A video loops without sound, up to 15 seconds. The copy stays only on this phone.";
+"Ayu.Larp.BackgroundFailed" = "Could not save the background. Try another file.";
+"Ayu.Assistant.Offer.Title" = "AI assistant";
+"Ayu.Assistant.Offer.Sub" = "An AI assistant with your own key: a panel in chats and a row in Settings next to AyuGram. Tap to install";
+"Ayu.Plugins.Perm.assistant" = "AI assistant: a panel in chats and a row in Settings";

@@ -12,6 +12,10 @@
 
 GLuint setup_texture(NSString *fileName, UIColor *color)
 {
+#if TARGET_OS_MACCATALYST
+    // Catalyst: OpenGL ES is unavailable on Mac Catalyst; the intro renderer is compiled out, so there is no texture to create.
+    return 0;
+#else
     (void)color;
     // The opening page shares the generated main-bundle AyuGram icon.
     // Its logo is complete, so the old animated lightning layer is transparent.
@@ -43,12 +47,9 @@ GLuint setup_texture(NSString *fileName, UIColor *color)
     CGContextRef spriteContext = CGBitmapContextCreate(spriteData, width, height, 8, width*4, CGImageGetColorSpace(spriteImage), (CGBitmapInfo)kCGImageAlphaPremultipliedLast);
     
     // 3
-    if (ayuLogo) {
-        CGFloat radius = MIN(width, height) * 0.22;
-        CGPathRef path = CGPathCreateWithRoundedRect(CGRectMake(0, 0, width, height), radius, radius, NULL);
-        CGContextAddPath(spriteContext, path);
-        CGContextClip(spriteContext);
-        CGPathRelease(path);
+    if ([fileName isEqualToString:@"telegram_sphere.png"]) {
+        CGContextSetFillColorWithColor(spriteContext, color.CGColor);
+        CGContextFillRect(spriteContext, CGRectMake(0, 0, width, height));
     }
     CGContextDrawImage(spriteContext, CGRectMake(0, 0, width, height), spriteImage);
     
@@ -73,6 +74,7 @@ GLuint setup_texture(NSString *fileName, UIColor *color)
     
     free(spriteData);
     return texName;
+#endif
 }
 
 

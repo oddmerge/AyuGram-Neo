@@ -42,11 +42,11 @@ final class InChatPrefetchManager {
     }
     
     deinit {
-        if let leanObserver = self.leanObserver {
-            NotificationCenter.default.removeObserver(leanObserver)
-        }
         for (_, context) in self.contexts {
             context.fetchDisposable.dispose()
+        }
+        if let leanObserver = self.leanObserver {
+            NotificationCenter.default.removeObserver(leanObserver)
         }
     }
     

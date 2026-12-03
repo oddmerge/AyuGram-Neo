@@ -1,4 +1,3 @@
-import SGSimpleSettings
 import Foundation
 import UIKit
 import Display
@@ -15,6 +14,7 @@ import AppBundle
 import SearchBarNode
 import TabSelectionRecognizer
 import TabBarLayout
+import SGSimpleSettings
 
 /// The items VoiceOver may reach: while search is active every item but the selected one is faded out.
 func tabBarAccessibleItemIds<Id: Hashable>(ids: [Id], selectedId: Id?, isSearchActive: Bool) -> [Id] {
@@ -22,6 +22,20 @@ func tabBarAccessibleItemIds<Id: Hashable>(ids: [Id], selectedId: Id?, isSearchA
         return ids
     }
     return ids.filter { $0 == selectedId }
+}
+
+/// A tapped item shows as selected at once, before its tab becomes current (the tab controller waits for the tab to be
+/// ready). That override gives way when the owner's selection changes, to the tapped item or to another (a selected
+/// tab was hidden), and when the item leaves the bar: kept, it holds the lens on a tab that is not current, or where
+/// no item is.
+func tabBarRetainedOverrideSelectedId<Id: Hashable>(override: Id?, previousSelectedId: Id?, selectedId: Id?, ids: [Id]) -> Id? {
+    guard let override else {
+        return nil
+    }
+    if previousSelectedId != selectedId || !ids.contains(override) {
+        return nil
+    }
+    return override
 }
 
 private final class CloseAccessibilityElement: UIAccessibilityElement {
@@ -871,9 +885,8 @@ public final class TabBarComponent: Component {
             let innerInset: CGFloat = 4.0
             let isSystemLayout = component.axis == .horizontal && !component.isCompact && component.usesSystemLayout
             var availableSize = CGSize(width: isSystemLayout ? availableSize.width : min(500.0, availableSize.width), height: availableSize.height)
-            if !isSystemLayout && !(SGSimpleSettings.shared.wideTabBar || component.search?.isActive ?? false) { 
+            if !isSystemLayout && !(SGSimpleSettings.shared.wideTabBar || component.search?.isActive ?? false) {
                 let widthReducer: CGFloat
-
                 switch component.items.count {
                 case 1:
                     widthReducer = 1.75
@@ -881,8 +894,6 @@ public final class TabBarComponent: Component {
                     widthReducer = 1.5
                 case 3:
                     widthReducer = 1.25
-                case 4:
-                    widthReducer = 1.0
                 default:
                     widthReducer = 1.0
                 }
@@ -892,7 +903,7 @@ public final class TabBarComponent: Component {
                     availableSize.width -= innerInset * 2.0
                 }
             }
-            
+
             let previousComponent = self.component
             // A new axis or mode is applied without animation, so the capsule does not morph through
             // intermediate shapes.
@@ -905,6 +916,7 @@ public final class TabBarComponent: Component {
             let alphaTransition: ComponentTransition = transition.animation.isImmediate ? .immediate : .easeInOut(duration: 0.25)
             let _ = alphaTransition
 
+            self.overrideSelectedItemId = tabBarRetainedOverrideSelectedId(override: self.overrideSelectedItemId, previousSelectedId: previousComponent?.selectedId, selectedId: component.selectedId, ids: component.items.map { $0.id })
             self.component = component
             self.state = state
             
@@ -941,7 +953,7 @@ public final class TabBarComponent: Component {
                         item: item,
                         theme: component.theme,
                         isSearchActive: false,
-                        showsTitle: true,
+                        showsTitle: SGSimpleSettings.shared.showTabNames,
                         isSelected: false,
                         tintSelectedItem: true,
                         isSystemLayout: isSystemLayout,
@@ -1004,7 +1016,7 @@ public final class TabBarComponent: Component {
                         item: item,
                         theme: component.theme,
                         isSearchActive: search?.isActive == true,
-                        showsTitle: !component.isCompact,
+                        showsTitle: !component.isCompact && SGSimpleSettings.shared.showTabNames,
                         isSelected: false,
                         tintSelectedItem: component.tintSelectedItem,
                         isSystemLayout: isSystemLayout,
@@ -1019,7 +1031,7 @@ public final class TabBarComponent: Component {
                         item: item,
                         theme: component.theme,
                         isSearchActive: search?.isActive == true,
-                        showsTitle: !component.isCompact,
+                        showsTitle: !component.isCompact && SGSimpleSettings.shared.showTabNames,
                         isSelected: true,
                         tintSelectedItem: component.tintSelectedItem,
                         isSystemLayout: isSystemLayout,
@@ -1375,7 +1387,7 @@ private final class ItemComponent: Component {
                 title = tabBarItem.title ?? " "
                 badgeValue = tabBarItem.badgeValue
 
-                if let animationName = tabBarItem.animationName {
+                if let animationName = tabBarItem.animationName.map({ AyuGramLook.maxTabAnimationName($0) }) {
                     if let imageIcon = self.imageIcon {
                         self.imageIcon = nil
                         imageIcon.view?.removeFromSuperview()
@@ -1561,7 +1573,7 @@ private final class ItemComponent: Component {
             // A system item's title starts 35pt below its top: 7pt above the bottom of a 54pt item, for a 12pt line.
             let titleBottomInset: CGFloat = component.isSystemLayout ? 7.0 : 8.0
             let titleFrame = CGRect(origin: CGPoint(x: floor((availableSize.width - titleSize.width) * 0.5), y: availableSize.height - titleBottomInset - titleSize.height), size: titleSize)
-            if SGSimpleSettings.shared.showTabNames, let titleView = self.title.view {
+            if let titleView = self.title.view {
                 if titleView.superview == nil {
                     self.contextContainerView.contentView.addSubview(titleView)
                 }

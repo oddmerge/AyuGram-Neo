@@ -16,6 +16,11 @@ public class WebAppCancelButtonNode: ASDisplayNode {
     
     public var state: State = .cancel
     
+    /// The width of the word on the button ("Close" or "Back").
+    public var labelWidth: CGFloat {
+        return self.labelNode.frame.width
+    }
+    
     private var color: UIColor?
     
     private var _theme: PresentationTheme

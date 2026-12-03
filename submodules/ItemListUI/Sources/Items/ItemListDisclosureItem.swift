@@ -64,6 +64,7 @@ public class ItemListDisclosureItem: ListViewItem, ItemListItem, ListItemCompone
     let attributedLabel: NSAttributedString?
     let labelStyle: ItemListDisclosureLabelStyle
     let sgLabelMaximumNumberOfLines: Int
+    let sgDetailMaximumNumberOfLines: Int
     let centerLabelAlignment: Bool
     let additionalDetailLabel: String?
     let additionalDetailLabelColor: ItemListDisclosureItemDetailLabelColor
@@ -93,7 +94,7 @@ public class ItemListDisclosureItem: ListViewItem, ItemListItem, ListItemCompone
         label: String,
         attributedLabel: NSAttributedString? = nil,
         labelStyle: ItemListDisclosureLabelStyle = .text,
-        sgLabelMaximumNumberOfLines: Int = 1, centerLabelAlignment: Bool = false, additionalDetailLabel: String? = nil,
+        sgLabelMaximumNumberOfLines: Int = 1, sgDetailMaximumNumberOfLines: Int = 1, centerLabelAlignment: Bool = false, additionalDetailLabel: String? = nil,
         additionalDetailLabelColor: ItemListDisclosureItemDetailLabelColor = .generic,
         sectionId: ItemListSectionId,
         style: ItemListStyle,
@@ -107,7 +108,11 @@ public class ItemListDisclosureItem: ListViewItem, ItemListItem, ListItemCompone
     ) {
         self.presentationData = presentationData
         self.systemStyle = systemStyle.resolved
-        self.icon = icon
+        if icon == nil, iconPeer == nil, case .blocks = style {
+            self.icon = AyuGramStockIcons.icon(title: title, strings: presentationData.strings)
+        } else {
+            self.icon = icon
+        }
         self.context = context
         self.iconPeer = iconPeer
         self.title = title
@@ -119,6 +124,7 @@ public class ItemListDisclosureItem: ListViewItem, ItemListItem, ListItemCompone
         self.enabled = enabled
         self.labelStyle = labelStyle
         self.sgLabelMaximumNumberOfLines = sgLabelMaximumNumberOfLines
+        self.sgDetailMaximumNumberOfLines = sgDetailMaximumNumberOfLines
         self.label = label
         self.attributedLabel = attributedLabel
         self.centerLabelAlignment = centerLabelAlignment
@@ -169,6 +175,12 @@ public class ItemListDisclosureItem: ListViewItem, ItemListItem, ListItemCompone
     }
     
     public var selectable: Bool = true
+
+    /// The row node that was just tapped. Its `selected()` runs before this item's action, so a menu opened
+    /// from that action can anchor itself on the row.
+    public static weak var lastTappedNode: ListViewItemNode?
+    /// When it was tapped: a menu anchors itself on the row only if the tap was just now.
+    public static var lastTappedTime: CFAbsoluteTime = 0.0
     
     public func selected(listView: ListView){
         if self.clearHighlightAutomatically {
@@ -235,6 +247,11 @@ public class ItemListDisclosureItemNode: ListViewItemNode, ItemListItemNode {
         } else {
             return false
         }
+    }
+
+    override public func selected() {
+        ItemListDisclosureItem.lastTappedNode = self
+        ItemListDisclosureItem.lastTappedTime = CFAbsoluteTimeGetCurrent()
     }
     
     public var tag: ItemListItemTag? {
@@ -508,6 +525,10 @@ public class ItemListDisclosureItemNode: ListViewItemNode, ItemListItemNode {
             var additionalDetailLabelInfo: (TextNodeLayout, () -> TextNode)?
             if let additionalDetailLabel = item.additionalDetailLabel {
                 var detailRightInset: CGFloat = 20.0 + params.rightInset + additionalTextRightInset
+                if item.sgDetailMaximumNumberOfLines > 1 {
+                    // MARK: Swiftgram: a wrapped line keeps clear of the arrow
+                    detailRightInset += 18.0
+                }
                 if labelLayout.size.width != 0 {
                     detailRightInset += labelLayout.size.width + 7.0
                 }
@@ -520,7 +541,7 @@ public class ItemListDisclosureItemNode: ListViewItemNode, ItemListItemNode {
                 case .destructive:
                     additionalDetailColor = item.presentationData.theme.list.itemDestructiveColor
                 }
-                additionalDetailLabelInfo = makeAdditionalDetailLabelLayout(TextNodeLayoutArguments(attributedString: NSAttributedString(string: additionalDetailLabel, font: detailFont, textColor: additionalDetailColor), backgroundColor: nil, maximumNumberOfLines: 1, truncationType: .end, constrainedSize: CGSize(width: params.width - leftInset - detailRightInset, height: CGFloat.greatestFiniteMagnitude), alignment: .natural, cutout: nil, insets: UIEdgeInsets()))
+                additionalDetailLabelInfo = makeAdditionalDetailLabelLayout(TextNodeLayoutArguments(attributedString: NSAttributedString(string: additionalDetailLabel, font: detailFont, textColor: additionalDetailColor), backgroundColor: nil, maximumNumberOfLines: max(1, item.sgDetailMaximumNumberOfLines), truncationType: .end, constrainedSize: CGSize(width: params.width - leftInset - detailRightInset, height: CGFloat.greatestFiniteMagnitude), alignment: .natural, cutout: nil, insets: UIEdgeInsets()))
             }
             
             let verticalInset: CGFloat

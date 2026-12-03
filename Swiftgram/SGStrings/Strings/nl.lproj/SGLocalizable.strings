@@ -80,9 +80,6 @@
 "Ayu.HistoryNoChats" = "Kies chats voor de geschiedenis. Er wordt niets bewaard tot je er minstens één toevoegt.";
 "Ayu.HistoryEmptyInfo" = "Verwijderde en bewerkte berichten verschijnen hier.";
 "Ayu.AddAccountHelp" = "Je kunt tot 500 accounts met verschillende telefoonnummers toevoegen.";
-"Ayu.HeroGhostOn" = "Spookmodus staat aan";
-"Ayu.HeroGhostOff" = "Spookmodus staat uit";
-"Ayu.HeroHidden" = "Verborgen: %@ van %@";
 "Ayu.GhostSubtitle" = "Online, lezen, typen, opnemen, uploaden en verhalen";
 "Ayu.GhostFooter" = "Spookmodus zet alle schakelaars hieronder aan en bewaart hun eigen waarden.";
 "Ayu.HideSection" = "Wat verbergen";
@@ -92,7 +89,6 @@
 "Ayu.ReadOnSend" = "Chat lezen bij antwoorden";
 "Ayu.ReadOnSendInfo" = "Een verzonden bericht markeert de chat als gelezen";
 "Ayu.QuickToggle" = "Schakelaar in tabblad Chats";
-"Ayu.QuickToggleInfo" = "Houd het tabblad Chats ingedrukt om Spookmodus snel aan of uit te zetten.";
 "Ayu.ContentSection" = "Inhoud";
 "Ayu.IgnoreProtection" = "Inhoudsbeveiliging negeren";
 "Ayu.IgnoreProtectionInfo" = "Opslaan, kopiëren en doorsturen uit beveiligde chats";
@@ -114,7 +110,7 @@
 
 "Settings.ContentSettings" = "Inhoudsinstellingen";
 
-"Settings.Tabs.Header" = "TABS";
+"Settings.Tabs.Header" = "Tabs";
 "Settings.Tabs.HideTabBar" = "Tabbladbalk verbergen";
 "Settings.Tabs.ShowContacts" = "Toon Contacten Tab";
 "Settings.Tabs.ShowNames" = "Show Tab Names";
@@ -129,7 +125,6 @@
 /* Example: Hide "All Chats" */
 "Settings.Folders.AllChatsHidden" = "Verberg \"%@\"";
 "Settings.Folders.RememberLast" = "Laatste map openen";
-"Settings.Folders.RememberLast.Notice" = "Swiftgram zal de laatst gebruikte map openen wanneer u de app herstart of van account wisselt.";
 
 "Settings.Folders.CompactNames" = "Kleinere afstand";
 "Settings.Folders.AllChatsTitle" = "\"Alle Chats\" titel";
@@ -139,10 +134,10 @@
 "Settings.Folders.AllChatsTitle.none" = "Standaard";
 
 
-"Settings.ChatList.Header" = "CHAT LIJST";
+"Settings.ChatList.Header" = "Chat lijst";
 "Settings.CompactChatList" = "Compacte Chat Lijst";
 
-"Settings.Profiles.Header" = "PROFILES";
+"Settings.Profiles.Header" = "Profiles";
 
 "Settings.Stories.Hide" = "Verberg Verhalen";
 "Settings.Stories.WarnBeforeView" = "Vragen voor bekijken";
@@ -160,10 +155,10 @@
 "Settings.Photo.SendLarge" = "Verstuur grote foto's";
 "Settings.Photo.SendLarge.Notice" = "Verhoog de zijlimiet bij gecomprimeerde afbeeldingen naar 2560px.";
 
-"Settings.VideoNotes.Header" = "RONDE VIDEO'S";
+"Settings.VideoNotes.Header" = "Ronde video's";
 "Settings.VideoNotes.StartWithRearCam" = "Start met achtercamera";
 
-"Settings.CustomColors.Header" = "ACCOUNTKLEUREN";
+"Settings.CustomColors.Header" = "Accountkleuren";
 "Settings.CustomColors.Saturation" = "VERZADIGING";
 /* Make sure to escape Percentage sign % */
 "Settings.CustomColors.Saturation.Notice" = "Zet op 0%% om accountkleuren uit te schakelen.";
@@ -197,7 +192,7 @@
 "Common.RestartRequired" = "Herstart vereist";
 "Common.RestartNow" = "Nu herstarten";
 "Common.OpenTelegram" = "Open Telegram";
-"Common.UseTelegramForPremium" = "Om Telegram Premium te krijgen moet je de officiële Telegram app gebruiken. Zodra je Telegram Premium hebt ontvangen, zullen alle functies ervan beschikbaar komen in Swiftgram.";
+"Common.UseTelegramForPremium" = "Om Telegram Premium te krijgen moet je de officiële Telegram app gebruiken. Zodra je Telegram Premium hebt ontvangen, zullen alle functies ervan beschikbaar komen in AyuGram.";
 
 "Message.HoldToShowOrReport" = "Houd vast om te Tonen of te Rapporteren.";
 
@@ -210,8 +205,8 @@
 "ContextMenu.SaveToCloud" = "Opslaan in de Cloud";
 "ContextMenu.SelectFromUser" = "Selecteer van Auteur";
 
-"Settings.ContextMenu" = "CONTEXTMENU";
-"Settings.ContextMenu.Notice" = "Uitgeschakelde items zijn beschikbaar in het 'Swiftgram'-submenu.";
+"Settings.ContextMenu" = "Contextmenu";
+"Settings.ContextMenu.Notice" = "Uitgeschakelde items zijn beschikbaar in het 'AyuGram'-submenu.";
 
 
 "Settings.ChatSwipeOptions" = "Veegopties voor chatlijst";
@@ -225,7 +220,7 @@
 "Settings.SendAsButton" = "\"%@\" knop";
 "Settings.SnapDeletionEffect" = "Verwijderde Berichten Effecten";
 
-"Settings.Stickers.Size" = "GROOTTE";
+"Settings.Stickers.Size" = "Grootte";
 "Settings.Stickers.Timestamp" = "Tijdstempel weergeven";
 
 "Settings.RecordingButton" = "Spraakopname knop";
@@ -236,7 +231,7 @@
 /* Date when chat was created. "created: 24 May 2016" */
 "Chat.Created" = "aangemaakt: %@";
 
-/* Date when user joined the chat. "Joined Swiftgram Chat" */
+/* Date when user joined the chat. "Joined AyuGram Chat" */
 "Chat.JoinedDateTitle" = "Lid geworden %@";
 /* Date when user registered in Telegram. Will be shown like "Registered\n24 May 2016" */
 "Chat.RegDate" = "Geregistreerd";
@@ -252,7 +247,6 @@
 "Settings.hideChannelBottomButton" = "Verberg Kanaal Onderste Paneel";
 
 "Settings.CallConfirmation" = "Belbevestiging";
-"Settings.CallConfirmation.Notice" = "Swiftgram zal om uw bevestiging vragen voordat er een oproep wordt gedaan.";
 
 /* Confirmation before making a Call */
 "CallConfirmation.Audio.Title" = "Een oproep maken?";
@@ -280,7 +274,6 @@
 "Ayu.SaveMedia" = "Media uit de cache opslaan";
 "Ayu.BeforeEdit" = "Voor bewerking";
 "Ayu.Deleted" = "Verwijderd";
-"Ayu.ServerPresence" = "Op de server: %@";
 "Ayu.ServerUnavailable" = "Serverstatus niet beschikbaar";
 "Ayu.SendReadReceipt" = "Leesbevestiging sturen";
 "Ayu.ViewWithoutReceipt" = "Bekijken zonder bevestiging";
@@ -302,7 +295,6 @@
 "Ayu.SilentAlways" = "Altijd";
 "Ayu.ScheduleInGhost" = "Verzenden als gepland";
 "Ayu.ScheduleInGhostInfo" = "In spookmodus gaan berichten gepland over 12 seconden, zodat je nooit online verschijnt";
-"Ayu.ChatsSection" = "Chats";
 "Ayu.DisableAds" = "Gesponsorde berichten verbergen";
 "Ayu.DisableLinkWarning" = "Geen waarschuwing bij verborgen links";
 "Ayu.DisableGreeting" = "Geen begroetingssticker";

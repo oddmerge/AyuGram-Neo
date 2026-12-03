@@ -211,7 +211,8 @@ extension LegacyNavigationBarNode: NavigationBarInlineTransitionParticipant {
 
             if let titleView = self.titleView {
                 let titleViewFrame = titleView.layer.frame
-                let initialX = floor((size.width - titleViewFrame.width) / 2.0)
+                // MAX keeps the chat's avatar and name at the left, so the transition starts from there and not from the centre.
+                let initialX = (titleView as? NavigationBarTitleView)?.placesAtLeading == true ? titleViewFrame.minX : floor((size.width - titleViewFrame.width) / 2.0)
                 let finalX: CGFloat = leftButtonInset
                 result.append(LegacyInlineTransitionItem(layer: titleView.layer, frame: CGRect(origin: CGPoint(x: initialX * (1.0 - progress) + finalX * progress, y: titleViewFrame.minY), size: titleViewFrame.size), alpha: (1.0 - progress) * (1.0 - progress)))
             }
@@ -257,7 +258,7 @@ extension LegacyNavigationBarNode: NavigationBarInlineTransitionParticipant {
                     initialX += floor((counterpartBackButtonWidth - titleViewFrame.width) / 2.0)
                 }
                 initialX += size.width * 0.3
-                let finalX: CGFloat = floor((size.width - titleViewFrame.width) / 2.0)
+                let finalX: CGFloat = (titleView as? NavigationBarTitleView)?.placesAtLeading == true ? titleViewFrame.minX : floor((size.width - titleViewFrame.width) / 2.0)
                 result.append(LegacyInlineTransitionItem(layer: titleView.layer, frame: CGRect(origin: CGPoint(x: initialX * (1.0 - progress) + finalX * progress, y: titleViewFrame.minY), size: titleViewFrame.size), alpha: progress * progress))
             }
         }

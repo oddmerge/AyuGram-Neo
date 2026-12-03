@@ -30,6 +30,13 @@ import DustEffect
 import AyuGramProfileExtras
 
 final class GiftsListView: UIView {
+    /// v2: the page's colour around the tiles (the pane's, `PeerInfoIslandPane`), which a Sale ribbon's outline takes; nil:
+    /// the grouped colour (today's).
+    var pageColor: UIColor?
+    /// v2 (the profile's look switch): the cells' colours animate through the update's transition
+    /// (`GiftItemComponent.tintsColors`), their avatars drawn in the theme of every look (`baseTheme`).
+    var tintsColors = false
+    var baseTheme: (() -> PresentationTheme?)?
     private let context: AccountContext
     private let peerId: EnginePeer.Id
     let profileGifts: ProfileGiftsContext
@@ -134,7 +141,6 @@ final class GiftsListView: UIView {
     let maxPinnedCount: Int
     
     var contextAction: ((ProfileGiftsContext.State.StarGift, UIView, ContextGesture) -> Void)?
-    var ayuFakeContextAction: ((ProfileGiftsContext.State.StarGift, UIView, ContextGesture) -> Void)?
     var addToCollection: (() -> Void)?
     
     init(context: AccountContext, peerId: EnginePeer.Id, profileGifts: ProfileGiftsContext, giftsCollections: ProfileGiftsCollectionsContext?, canSelect: Bool, ignoreCollection: Int32? = nil, remainingSelectionCount: Int32 = 0) {
@@ -162,10 +168,10 @@ final class GiftsListView: UIView {
             guard let self else {
                 return
             }
-            let isFirstTime = self.starsProducts == nil
             self.ayuLastState = state
+            let isFirstTime = self.starsProducts == nil
             let presentationData = self.context.sharedContext.currentPresentationData.with { $0 }
-            self.statusPromise.set(.single(PeerInfoStatusData(text: presentationData.strings.SharedMedia_GiftCount(self.ayuHidesReal ? Int32(self.ayuFakeGifts.count) : max(0, (state.count ?? 0) - Int32(self.ayuHiddenCount(state)))), isActivity: true, key: .gifts)))
+            self.statusPromise.set(.single(PeerInfoStatusData(text: presentationData.strings.SharedMedia_GiftCount(self.ayuDisplayedCount(state)), isActivity: true, key: .gifts)))
             
             if self.isReordering {
                 var stateItems: [ProfileGiftsContext.State.StarGift] = state.gifts
@@ -203,7 +209,7 @@ final class GiftsListView: UIView {
             }
             
             self.resultsAreEmpty = self.ayuResultsAreEmpty(state)
-            self.filteredResultsAreEmpty = state.filter != .All && (state.filteredGifts.isEmpty || self.ayuHidesReal)
+            self.filteredResultsAreEmpty = self.ayuFilteredResultsAreEmpty(state)
         
             if !self.didSetReady {
                 self.didSetReady = true
@@ -223,27 +229,31 @@ final class GiftsListView: UIView {
             }
         })
         
-        if !canSelect && ignoreCollection == nil && profileGifts.collectionId == nil && ayuGramProfileExtrasSupported(peerId) {
-            self.ayuFakeDisposable = (combineLatest(ayuGramFakeNftItems(engine: context.engine, peerId: peerId), ayuGramProfileHidesRealGiftsSignal(peerId: peerId, accountPeerId: context.account.peerId), ayuGramProfileHiddenGiftKeysSignal(peerId: peerId, accountPeerId: context.account.peerId))
+        // The local decorations (the Larp plugin): watched whatever the list holds now, because the plugin can be switched on or
+        // the profile given a gift while this list is already on screen. Without any, the signals are empty and nothing changes.
+        if !canSelect && ignoreCollection == nil && profileGifts.collectionId == nil {
+            self.ayuFakeDisposable = (combineLatest(ayuGramFakeNftItems(engine: context.engine, peerId: peerId), ayuGramProfileHidesRealGiftsSignal(peerId: peerId), ayuGramProfileHiddenGiftKeysSignal(peerId: peerId))
             |> deliverOnMainQueue).startStrict(next: { [weak self] items, hidesReal, hiddenKeys in
                 guard let self else {
                     return
                 }
-                let gifts = items.compactMap { $0.starGift }
+                let gifts = items.compactMap { $0.starGift(owner: peerId) }
                 if gifts == self.ayuFakeGifts && hidesReal == self.ayuHidesReal && hiddenKeys == self.ayuHiddenKeys {
                     return
                 }
                 self.ayuFakeGifts = gifts
                 self.ayuHidesReal = hidesReal
                 self.ayuHiddenKeys = hiddenKeys
-                if let state = self.ayuLastState {
-                    let presentationData = self.context.sharedContext.currentPresentationData.with { $0 }
-                    self.statusPromise.set(.single(PeerInfoStatusData(text: presentationData.strings.SharedMedia_GiftCount(self.ayuHidesReal ? Int32(self.ayuFakeGifts.count) : max(0, (state.count ?? 0) - Int32(self.ayuHiddenCount(state)))), isActivity: true, key: .gifts)))
+                guard let state = self.ayuLastState else {
+                    // The real list has not arrived: its first state applies these.
+                    return
                 }
-                if !self.isReordering, let state = self.ayuLastState {
+                let presentationData = self.context.sharedContext.currentPresentationData.with { $0 }
+                self.statusPromise.set(.single(PeerInfoStatusData(text: presentationData.strings.SharedMedia_GiftCount(self.ayuDisplayedCount(state)), isActivity: true, key: .gifts)))
+                if !self.isReordering {
                     self.starsProducts = self.ayuMerged(state.filteredGifts, state: state)
                     self.resultsAreEmpty = self.ayuResultsAreEmpty(state)
-                    self.filteredResultsAreEmpty = state.filter != .All && (state.filteredGifts.isEmpty || self.ayuHidesReal)
+                    self.filteredResultsAreEmpty = self.ayuFilteredResultsAreEmpty(state)
                     let _ = self.updateScrolling(transition: .easeInOut(duration: 0.25))
                     Queue.mainQueue().justDispatch {
                         self.onContentUpdated()
@@ -342,6 +352,19 @@ final class GiftsListView: UIView {
         return state.filter == .All && (state.gifts.isEmpty || state.gifts.allSatisfy { self.ayuIsHidden($0) }) && state.dataState != .loading && self.ayuFakeGifts.isEmpty
     }
     
+    private func ayuFilteredResultsAreEmpty(_ state: ProfileGiftsContext.State) -> Bool {
+        return state.filter != .All && (state.filteredGifts.isEmpty || self.ayuHidesReal)
+    }
+    
+    /// The number the gifts tab shows: what the list draws, local gifts included and the ones the person hid left out.
+    private func ayuDisplayedCount(_ state: ProfileGiftsContext.State) -> Int32 {
+        if self.ayuHidesReal {
+            return Int32(self.ayuFakeGifts.count)
+        }
+        let real = max(0, (state.count ?? 0) - Int32(self.ayuHiddenCount(state)))
+        return real + Int32(self.ayuFakesWithoutRealTwin(state).count)
+    }
+    
     private func ayuIsHidden(_ gift: ProfileGiftsContext.State.StarGift) -> Bool {
         return !self.ayuHiddenKeys.isEmpty && self.ayuHiddenKeys.contains(ayuGramGiftHideKey(gift: gift.gift, date: gift.date))
     }
@@ -364,18 +387,7 @@ final class GiftsListView: UIView {
         guard !self.ayuFakeGifts.isEmpty, state.filter == .All else {
             return gifts
         }
-        var realSlugs = Set<String>()
-        for gift in state.gifts {
-            if case let .unique(uniqueGift) = gift.gift {
-                realSlugs.insert(uniqueGift.slug.lowercased())
-            }
-        }
-        let fakes = self.ayuFakeGifts.filter { gift in
-            if case let .unique(uniqueGift) = gift.gift {
-                return !realSlugs.contains(uniqueGift.slug.lowercased())
-            }
-            return false
-        }
+        let fakes = self.ayuFakesWithoutRealTwin(state)
         let pinnedCount = gifts.prefix(while: { $0.pinnedToTop }).count
         var result: [ProfileGiftsContext.State.StarGift] = []
         result.append(contentsOf: fakes.filter { $0.pinnedToTop })
@@ -383,6 +395,22 @@ final class GiftsListView: UIView {
         result.append(contentsOf: fakes.filter { !$0.pinnedToTop })
         result.append(contentsOf: gifts.dropFirst(pinnedCount))
         return result
+    }
+    
+    /// The local gifts the list adds: a collectible the person really holds (it is among the real gifts) is not drawn twice.
+    private func ayuFakesWithoutRealTwin(_ state: ProfileGiftsContext.State) -> [ProfileGiftsContext.State.StarGift] {
+        var realSlugs = Set<String>()
+        for gift in state.gifts {
+            if case let .unique(uniqueGift) = gift.gift {
+                realSlugs.insert(uniqueGift.slug.lowercased())
+            }
+        }
+        return self.ayuFakeGifts.filter { gift in
+            if case let .unique(uniqueGift) = gift.gift {
+                return !realSlugs.contains(uniqueGift.slug.lowercased())
+            }
+            return false
+        }
     }
     
     private func ayuIsFake(_ product: ProfileGiftsContext.State.StarGift) -> Bool {
@@ -422,9 +450,6 @@ final class GiftsListView: UIView {
             self.isReordering = isReordering
             
             self.reorderRecognizer?.isEnabled = isReordering
-            if isReordering && !self.ayuFakeGifts.isEmpty {
-                self.starsProducts = self.starsProducts?.filter { !self.ayuIsFake($0) }
-            }
             
             if !isReordering, let _ = self.reorderedReferences, let starsProducts = self.starsProducts {
                 if let collectionId = self.profileGifts.collectionId {
@@ -449,8 +474,6 @@ final class GiftsListView: UIView {
                     self.reorderedReferences = nil
                     self.reorderedPinnedReferences = nil
                 }
-            } else if !isReordering, let state = self.ayuLastState, !self.ayuFakeGifts.isEmpty || self.ayuHidesReal || !self.ayuHiddenKeys.isEmpty {
-                self.starsProducts = self.ayuMerged(state.filteredGifts, state: state)
             }
             
             self.updateScrolling(transition: animated ? .spring(duration: 0.4) : .immediate)
@@ -646,7 +669,6 @@ final class GiftsListView: UIView {
                 var ribbonText: String?
                 var ribbonColor: GiftItemComponent.Ribbon.Color = .blue
                 var ribbonFont: GiftItemComponent.Ribbon.Font = .generic
-                var ribbonOutline: UIColor?
                 
                 let peer: GiftItemComponent.Peer?
                 let subject: GiftItemComponent.Subject
@@ -669,13 +691,13 @@ final class GiftsListView: UIView {
                     } else {
                         peer = nil
                     }
-                    resellAmount = gift.resellAmounts?.first(where: { $0.currency == .stars })
+                    // An on-chain listing sent from here carries only its TON price until the server reports the lot.
+                    resellAmount = gift.resellAmounts?.first(where: { $0.currency == .stars }) ?? gift.resellAmounts?.first(where: { $0.currency == .ton })
                     
                     if !(gift.resellAmounts ?? []).isEmpty {
                         ribbonText = params.presentationData.strings.PeerInfo_Gifts_Sale
                         ribbonFont = .larger
                         ribbonColor = .green
-                        ribbonOutline =  params.presentationData.theme.list.blocksBackgroundColor
                     } else {
                         ribbonFont = .monospaced
                         ribbonText = "#\(gift.number)"
@@ -710,13 +732,19 @@ final class GiftsListView: UIView {
                             strings: params.presentationData.strings,
                             peer: peer,
                             subject: subject,
-                            ribbon: ribbonText.flatMap { GiftItemComponent.Ribbon(text: $0, font: ribbonFont, color: ribbonColor, outline: ribbonOutline) },
+                            ribbon: ribbonText.flatMap { GiftItemComponent.Ribbon(text: $0, font: ribbonFont, color: ribbonColor) },
                             resellPrice: resellAmount?.amount.value,
+                            resellPriceCurrency: resellAmount?.currency ?? .stars,
                             isHidden: !product.savedToProfile,
                             isSelected: self.selectedItemIds.contains(itemReferenceId),
                             isPinned: !self.canSelect && product.pinnedToTop,
                             isEditing: self.isReordering && !self.isCollection,
                             mode: self.canSelect && !isAdded ? .select : .profile,
+                            tintsColors: self.tintsColors,
+                            baseTheme: self.tintsColors ? self.baseTheme?() : nil,
+                            // v2 (its look switch is on only there): glass tiles, as iOS 27's coloured glass buttons (the user,
+                            // 2026-11-16).
+                            glassBackground: self.tintsColors,
                             action: { [weak self] in
                                 guard let self, !isAdded, let presentationData = self.currentParams?.presentationData else {
                                     return
@@ -762,7 +790,7 @@ final class GiftsListView: UIView {
                                         }
                                     }
                                 } else if ayuIsFakeProduct, case let .unique(uniqueGift) = product.gift {
-                                    self.parentController?.push(ayuGramFakeNftViewScreen(context: self.context, gift: uniqueGift))
+                                    self.parentController?.push(ayuGramFakeNftViewScreen(context: self.context, peerId: self.peerId, gift: uniqueGift))
                                 } else {
                                     let realProducts = (self.starsProducts ?? []).filter { !self.ayuIsFake($0) }
                                     let allSubjects: [GiftViewScreen.Subject] = realProducts.map { .profileGift(self.peerId, $0) }
@@ -774,6 +802,13 @@ final class GiftsListView: UIView {
                                         subject: .profileGift(self.peerId, product),
                                         allSubjects: allSubjects,
                                         index: index,
+                                        allSubjectsUpdates: self.profileGifts.state
+                                        |> map { [peerId = self.peerId] state -> [GiftViewScreen.Subject] in
+                                            return state.filteredGifts.map { .profileGift(peerId, $0) }
+                                        },
+                                        loadMoreSubjects: { [weak self] in
+                                            self?.profileGifts.loadMore()
+                                        },
                                         profileGiftsContext: self.profileGifts,
                                         updateSavedToProfile: { [weak self] reference, added in
                                             guard let self else {
@@ -824,6 +859,9 @@ final class GiftsListView: UIView {
                                             }
                                             return self.profileGifts.updateStarGiftResellPrice(reference: reference, price: price)
                                         },
+                                        updateGiftLocally: { [weak self] reference, gift in
+                                            self?.profileGifts.updateUniqueGiftLocally(reference: reference, gift: gift)
+                                        },
                                         togglePinnedToTop: { [weak self] reference, pinnedToTop in
                                             guard let self else {
                                                 return false
@@ -866,15 +904,11 @@ final class GiftsListView: UIView {
                                     self.parentController?.push(controller)
                                 }
                             },
-                            contextAction: self.isReordering || self.canSelect || (ayuIsFakeProduct && (self.peerId != self.context.account.peerId || self.ayuFakeContextAction == nil)) ? nil : { [weak self] view, gesture in
+                            contextAction: self.isReordering || self.canSelect ? nil : { [weak self] view, gesture in
                                 guard let self else {
                                     return
                                 }
-                                if ayuIsFakeProduct {
-                                    self.ayuFakeContextAction?(product, view, gesture)
-                                } else {
-                                    self.contextAction?(product, view, gesture)
-                                }
+                                self.contextAction?(product, view, gesture)
                             }
                         )
                     ),
@@ -975,16 +1009,12 @@ final class GiftsListView: UIView {
         let panelTransition = ComponentTransition.immediate
         let fadeTransition = ComponentTransition.easeInOut(duration: 0.25)
         let contentTopInset = topInset
-        var emptyResultsMinY: CGFloat = 0.0
+        var emptyResultsAreVisible = false
         if self.resultsAreEmpty && self.isCollection {
             let sideInset: CGFloat = 44.0
-            let topInset: CGFloat = contentTopInset
             let emptyTextSpacing: CGFloat = 18.0
             
             self.emptyResultsClippingView.isHidden = false
-            
-            panelTransition.setFrame(view: self.emptyResultsClippingView, frame: CGRect(origin: CGPoint(x: 0.0, y: 48.0), size: params.size))
-            panelTransition.setBounds(view: self.emptyResultsClippingView, bounds: CGRect(origin: CGPoint(x: 0.0, y: 48.0), size: params.size))
             
             let emptyResultsTitleSize = self.emptyResultsTitle.update(
                 transition: .immediate,
@@ -1034,9 +1064,12 @@ final class GiftsListView: UIView {
             )
   
             let emptyTotalHeight = emptyResultsTitleSize.height + emptyTextSpacing + emptyResultsTextSize.height + emptyTextSpacing + emptyResultsActionSize.height
-            let emptyTitleY = topInset + floorToScreenPixels((visibleHeight - topInset - bottomInset - emptyTotalHeight) / 2.0)
+            let emptyLayout = peerInfoGiftsEmptyStateLayout(size: params.size, contentTopInset: contentTopInset, visibleHeight: visibleHeight, bottomInset: bottomInset, contentHeight: emptyTotalHeight)
+            let emptyTitleY = emptyLayout.contentMinY
             
-            emptyResultsMinY = emptyTitleY
+            panelTransition.setFrame(view: self.emptyResultsClippingView, frame: emptyLayout.clipFrame)
+            panelTransition.setBounds(view: self.emptyResultsClippingView, bounds: emptyLayout.clipFrame)
+            emptyResultsAreVisible = emptyLayout.isVisible
             let emptyResultsTitleFrame = CGRect(origin: CGPoint(x: floorToScreenPixels((params.size.width - emptyResultsTitleSize.width) / 2.0), y: emptyTitleY), size: emptyResultsTitleSize)
             let emptyResultsTextFrame = CGRect(origin: CGPoint(x: floorToScreenPixels((params.size.width - emptyResultsTextSize.width) / 2.0), y: emptyResultsTitleFrame.maxY + emptyTextSpacing), size: emptyResultsTextSize)
             let emptyResultsActionFrame = CGRect(origin: CGPoint(x: floorToScreenPixels((params.size.width - emptyResultsActionSize.width) / 2.0), y: emptyResultsTextFrame.maxY + emptyTextSpacing), size: emptyResultsActionSize)
@@ -1071,15 +1104,11 @@ final class GiftsListView: UIView {
         } else if self.filteredResultsAreEmpty {
             let sideInset: CGFloat = 44.0
             let emptyAnimationHeight = 148.0
-            let topInset: CGFloat = contentTopInset
             let bottomInset: CGFloat = bottomPanelHeight
             let emptyAnimationSpacing: CGFloat = 20.0
             let emptyTextSpacing: CGFloat = 18.0
             
             self.emptyResultsClippingView.isHidden = false
-                            
-            panelTransition.setFrame(view: self.emptyResultsClippingView, frame: CGRect(origin: CGPoint(x: 0.0, y: 48.0), size: params.size))
-            panelTransition.setBounds(view: self.emptyResultsClippingView, bounds: CGRect(origin: CGPoint(x: 0.0, y: 48.0), size: params.size))
             
             let emptyResultsTitleSize = self.emptyResultsTitle.update(
                 transition: .immediate,
@@ -1126,9 +1155,12 @@ final class GiftsListView: UIView {
             )
   
             let emptyTotalHeight = emptyAnimationHeight + emptyAnimationSpacing + emptyResultsTitleSize.height + emptyResultsActionSize.height + emptyTextSpacing
-            let emptyAnimationY = topInset + floorToScreenPixels((visibleHeight - topInset - bottomInset - emptyTotalHeight) / 2.0)
+            let emptyLayout = peerInfoGiftsEmptyStateLayout(size: params.size, contentTopInset: contentTopInset, visibleHeight: visibleHeight, bottomInset: bottomInset, contentHeight: emptyTotalHeight)
+            let emptyAnimationY = emptyLayout.contentMinY
             
-            emptyResultsMinY = emptyAnimationY
+            panelTransition.setFrame(view: self.emptyResultsClippingView, frame: emptyLayout.clipFrame)
+            panelTransition.setBounds(view: self.emptyResultsClippingView, bounds: emptyLayout.clipFrame)
+            emptyResultsAreVisible = emptyLayout.isVisible
             let emptyResultsAnimationFrame = CGRect(origin: CGPoint(x: floorToScreenPixels((params.size.width - emptyResultsAnimationSize.width) / 2.0), y: emptyAnimationY), size: emptyResultsAnimationSize)
             
             let emptyResultsTitleFrame = CGRect(origin: CGPoint(x: floorToScreenPixels((params.size.width - emptyResultsTitleSize.width) / 2.0), y: emptyResultsAnimationFrame.maxY + emptyAnimationSpacing), size: emptyResultsTitleSize)
@@ -1187,7 +1219,7 @@ final class GiftsListView: UIView {
             }
         }
         
-        fadeTransition.setAlpha(view: self.emptyResultsClippingView, alpha: emptyResultsMinY < contentTopInset ? 0.0 : 1.0)
+        fadeTransition.setAlpha(view: self.emptyResultsClippingView, alpha: emptyResultsAreVisible ? 1.0 : 0.0)
         
         if self.peerId == self.context.account.peerId, !self.canSelect && !self.filteredResultsAreEmpty && self.profileGifts.collectionId == nil && self.emptyResultsClippingView.isHidden {
             let footerText: ComponentView<Empty>

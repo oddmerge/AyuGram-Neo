@@ -50,10 +50,6 @@ public struct ChatToolbarView: View {
         self.onClearFormatting = onClearFormatting
     }
     
-    public func setShowNewLine(_ value: Bool) {
-        self.showNewLine = value
-    }
-    
     public var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 12) {

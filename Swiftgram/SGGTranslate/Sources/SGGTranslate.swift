@@ -112,9 +112,13 @@ public func gtranslate(_ text: String, _ toLang: String) -> Signal<String, Trans
             return .single(rawLine)
         }
 
-        return gtranslateSentence(core, toLang)
-        |> map { translatedCore in
-            return String(leadingWhitespace) + translatedCore
+        // A long line goes in sentence-sized pieces: the request carries the text in its address.
+        let chunkSignals: [Signal<String, TranslateFetchError>] = gtranslateSplitTextBySentences(core).map { chunk in
+            return gtranslateSentence(chunk, toLang)
+        }
+        return combineLatest(chunkSignals)
+        |> map { translatedChunks in
+            return String(leadingWhitespace) + translatedChunks.joined(separator: " ")
         }
     }
 

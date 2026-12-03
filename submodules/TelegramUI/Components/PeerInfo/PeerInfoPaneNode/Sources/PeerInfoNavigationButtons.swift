@@ -53,6 +53,11 @@ public struct PeerInfoNavigationButtonSet: Equatable {
         self.left = left
         self.right = right
     }
+
+    /// The key the slot (one button for More, Search and Sort) shows: the first right key that uses it.
+    public var slotKey: PeerInfoHeaderNavigationButtonKey? {
+        return self.right.first(where: peerInfoNavigationKeyUsesSlot)
+    }
 }
 
 /// What the button sets depend on.
@@ -75,6 +80,8 @@ public struct PeerInfoNavigationFlags: Equatable {
     public var isOwnStories = false
     /// Swiftgram: Settings is pushed rather than a tab when the tab bar is hidden, so it needs a way back.
     public var sgShowsBackInSettings = false
+    /// MAX's own page has no search icon beside the pencil.
+    public var hidesSettingsSearch = false
 
     public init() {
     }
@@ -95,7 +102,9 @@ public func peerInfoNavigationButtonSets(_ flags: PeerInfoNavigationFlags) -> (n
         if flags.sgShowsBackInSettings {
             normal.left.append(.back)
         }
-        normal.right.append(.search)
+        if !flags.hidesSettingsSearch {
+            normal.right.append(.search)
+        }
         normal.right.append(.edit)
     } else if flags.isMyProfile || flags.canEdit {
         normal.right.append(.edit)
@@ -162,6 +171,8 @@ public struct PeerInfoPaneSetLatch {
 public enum PeerInfoNavigationGlass: Equatable {
     case plain
     case tinted(UIColor)
+    /// Over a light photo: dark glyphs on glass lightened by the colour (Profile v2's open photo, 2026-11-17).
+    case lightTinted(UIColor)
 }
 
 /// The profile bar's theme: `base` (the regular bar's) without an edge effect, its glyphs and glass by `glass`.
@@ -175,11 +186,25 @@ public func peerInfoNavigationBarTheme(glass: PeerInfoNavigationGlass, base: Nav
     case let .tinted(color):
         buttonColor = .white
         glassTintColor = color
+    case let .lightTinted(color):
+        buttonColor = .black
+        glassTintColor = color
     }
-    return NavigationBarTheme(overallDarkAppearance: base.overallDarkAppearance, buttonColor: buttonColor, disabledButtonColor: base.disabledButtonColor, primaryTextColor: base.primaryTextColor, badgeBackgroundColor: base.badgeBackgroundColor, badgeTextColor: base.badgeTextColor, edgeEffectColor: .clear, accentButtonColor: base.accentButtonColor, accentDisabledButtonColor: base.accentDisabledButtonColor, accentForegroundColor: base.accentForegroundColor, glassStyle: base.glassStyle, glassTintColor: glassTintColor, backgroundColor: .clear, opaqueBackgroundColor: base.opaqueBackgroundColor, enableBackgroundBlur: base.enableBackgroundBlur, separatorColor: .clear, badgeStrokeColor: base.badgeStrokeColor)
+    return peerInfoNavigationBarTheme(glassTintColor: glassTintColor, buttonColor: buttonColor, base: base)
+}
+
+/// The profile bar's theme with its glass tint and glyph colour given: a step between two glasses.
+public func peerInfoNavigationBarTheme(glassTintColor: UIColor?, buttonColor: UIColor, base: NavigationBarTheme) -> NavigationBarTheme {
+    return NavigationBarTheme(overallDarkAppearance: base.overallDarkAppearance, buttonColor: buttonColor, disabledButtonColor: base.disabledButtonColor, primaryTextColor: base.primaryTextColor, badgeBackgroundColor: base.badgeBackgroundColor, badgeTextColor: base.badgeTextColor, edgeEffectColor: .clear, accentButtonColor: base.accentButtonColor, accentDisabledButtonColor: base.accentDisabledButtonColor, accentForegroundColor: base.accentForegroundColor, glassStyle: base.glassStyle, glassTintColor: glassTintColor)
 }
 
 /// How many of `keys` the row holds: on iPhone Duo the side column takes the icons.
 public func peerInfoNavigationRowButtonCount(_ keys: [PeerInfoHeaderNavigationButtonKey], iconsInSideColumn: Bool) -> Int {
     return keys.filter({ !iconsInSideColumn || !peerInfoNavigationButtonIsIcon($0) }).count
+}
+
+/// How many right buttons the header's title clears: the bar shows one set at a time, so the wider row of the two,
+/// never both together (an editable bot's Edit and its pane's more are never beside each other).
+public func peerInfoNavigationTitleRowButtonCount(_ sets: (normal: PeerInfoNavigationButtonSet, expanded: PeerInfoNavigationButtonSet), iconsInSideColumn: Bool) -> Int {
+    return max(peerInfoNavigationRowButtonCount(sets.normal.right, iconsInSideColumn: iconsInSideColumn), peerInfoNavigationRowButtonCount(sets.expanded.right, iconsInSideColumn: iconsInSideColumn))
 }

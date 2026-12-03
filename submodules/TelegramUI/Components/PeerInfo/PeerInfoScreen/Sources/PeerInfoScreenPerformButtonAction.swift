@@ -16,6 +16,7 @@ import TelegramNotices
 import AlertComponent
 import WalletContext
 import WalletSendScreen
+import PeerInfoData
 
 extension PeerInfoScreenNode {
     func performButtonAction(key: PeerInfoHeaderButtonKey, buttonNode: PeerInfoHeaderButtonNode?, gesture: ContextGesture?) {
@@ -397,8 +398,8 @@ extension PeerInfoScreenNode {
                     return .single(items)
                 }
                 
-                let allHeaderButtons = Set(peerInfoHeaderButtons(peer: peer, cachedData: data.cachedData, isOpenedFromChat: strongSelf.isOpenedFromChat, isExpanded: false, videoCallsEnabled: strongSelf.videoCallsEnabled, isSecretChat: strongSelf.peerId.namespace == Namespaces.Peer.SecretChat, isContact: strongSelf.data?.isContact ?? false, threadInfo: data.threadData?.info))
-                let headerButtons = Set(peerInfoHeaderButtons(peer: peer, cachedData: data.cachedData, isOpenedFromChat: strongSelf.isOpenedFromChat, isExpanded: true, videoCallsEnabled: strongSelf.videoCallsEnabled, isSecretChat: strongSelf.peerId.namespace == Namespaces.Peer.SecretChat, isContact: strongSelf.data?.isContact ?? false, threadInfo: strongSelf.data?.threadData?.info))
+                let allHeaderButtons = Set(peerInfoHeaderButtons(peer: peer, cachedData: data.cachedData, isOpenedFromChat: strongSelf.headerIsInUserChat, isExpanded: false, videoCallsEnabled: strongSelf.videoCallsEnabled, isSecretChat: strongSelf.peerId.namespace == Namespaces.Peer.SecretChat, isContact: strongSelf.data?.isContact ?? false, threadInfo: data.threadData?.info))
+                let headerButtons = Set(peerInfoHeaderButtons(peer: peer, cachedData: data.cachedData, isOpenedFromChat: strongSelf.headerIsInUserChat, isExpanded: true, videoCallsEnabled: strongSelf.videoCallsEnabled, isSecretChat: strongSelf.peerId.namespace == Namespaces.Peer.SecretChat, isContact: strongSelf.data?.isContact ?? false, threadInfo: strongSelf.data?.threadData?.info))
                 
                 let filteredButtons = allHeaderButtons.subtracting(headerButtons)
                 
@@ -1392,10 +1393,12 @@ extension PeerInfoScreenNode {
                         let context = self.context
                         let navigationController = self.controller?.navigationController as? NavigationController
                         ayuGramOpenFloatingProfile(context: context, peer: floatProfilePeer, openFull: { [weak navigationController] in
-                            guard let navigationController, let controller = context.sharedContext.makePeerInfoController(context: context, updatedPresentationData: nil, peer: floatProfilePeer, mode: .generic, avatarInitiallyExpanded: false, fromChat: false, requestsContext: nil) else {
-                                return
+                            Task { @MainActor in
+                                guard let navigationController, let controller = await context.sharedContext.makePeerInfoController(context: context, updatedPresentationData: nil, peer: floatProfilePeer, mode: .generic, avatarInitiallyExpanded: false, fromChat: false, requestsContext: nil) else {
+                                    return
+                                }
+                                navigationController.pushViewController(controller)
                             }
-                            navigationController.pushViewController(controller)
                         })
                     }))
                     if let separatorIndex = items.firstIndex(where: { item in

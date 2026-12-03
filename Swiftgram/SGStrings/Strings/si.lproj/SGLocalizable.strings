@@ -80,9 +80,6 @@
 "Ayu.HistoryNoChats" = "ඉතිහාසය සඳහා කතාබස් තෝරන්න. අවම වශයෙන් එකක් එක් කරන තුරු කිසිවක් සුරැකෙන්නේ නැත.";
 "Ayu.HistoryEmptyInfo" = "මකා දැමූ සහ සංස්කරණය කළ පණිවිඩ මෙහි පෙන්වනු ඇත.";
 "Ayu.AddAccountHelp" = "විවිධ දුරකථන අංක සහිත ගිණුම් 500 ක් දක්වා එක් කළ හැක.";
-"Ayu.HeroGhostOn" = "සැඟවුණු මාදිලිය සක්‍රියයි";
-"Ayu.HeroGhostOff" = "සැඟවුණු මාදිලිය අක්‍රියයි";
-"Ayu.HeroHidden" = "සඟවා ඇත: %@ න් %@";
 "Ayu.GhostSubtitle" = "සබැඳි, කියවීම, ටයිප් කිරීම, පටිගත කිරීම, උඩුගත කිරීම සහ කතා";
 "Ayu.GhostFooter" = "සැඟවුණු මාදිලිය පහත සියලු ස්විච සක්‍රිය කර ඒවායේ අගයන් රඳවා ගනී.";
 "Ayu.HideSection" = "සැඟවිය යුතු දේ";
@@ -92,7 +89,6 @@
 "Ayu.ReadOnSend" = "පිළිතුරු දෙන විට කතාබහ කියවන්න";
 "Ayu.ReadOnSendInfo" = "යැවූ පණිවිඩය කතාබහ කියවූ ලෙස සලකුණු කරයි";
 "Ayu.QuickToggle" = "කතාබහ ටැබයේ ස්විචය";
-"Ayu.QuickToggleInfo" = "සැඟවුණු මාදිලිය ඉක්මනින් සක්‍රිය හෝ අක්‍රිය කිරීමට කතාබහ ටැබය ඔබාගෙන සිටින්න.";
 "Ayu.ContentSection" = "අන්තර්ගතය";
 "Ayu.IgnoreProtection" = "අන්තර්ගත ආරක්ෂාව නොසලකන්න";
 "Ayu.IgnoreProtectionInfo" = "ආරක්ෂිත කතාබහවලින් සුරකින්න, පිටපත් කරන්න, යොමු කරන්න";
@@ -130,7 +126,6 @@
 "Ayu.SaveMedia" = "හැඹිලිගත මාධ්‍ය සුරකින්න";
 "Ayu.BeforeEdit" = "සංස්කරණයට පෙර";
 "Ayu.Deleted" = "මකා දමන ලදී";
-"Ayu.ServerPresence" = "සේවාදායකයේ: %@";
 "Ayu.ServerUnavailable" = "සේවාදායක තත්ත්වය ලබාගත නොහැක";
 "Ayu.SendReadReceipt" = "කියවීමේ තහවුරුව යවන්න";
 "Ayu.ViewWithoutReceipt" = "තහවුරුවක් නැතිව බලන්න";
@@ -152,7 +147,6 @@
 "Ayu.SilentAlways" = "සැමවිටම";
 "Ayu.ScheduleInGhost" = "කාලසටහන්ගත ලෙස යවන්න";
 "Ayu.ScheduleInGhostInfo" = "අවතාර ප්‍රකාරයේදී පණිවිඩ තත්පර 12කට පසු කාලසටහන්ගතව යන නිසා ඔබ කිසිදා සබැඳිව නොපෙනේ";
-"Ayu.ChatsSection" = "කතාබස්";
 "Ayu.DisableAds" = "අනුග්‍රාහක පණිවිඩ සඟවන්න";
 "Ayu.DisableLinkWarning" = "සැඟවුණු සබැඳි සඳහා අනතුරු ඇඟවීමක් නැත";
 "Ayu.DisableGreeting" = "සුබපැතුම් ස්ටිකරයක් නැත";

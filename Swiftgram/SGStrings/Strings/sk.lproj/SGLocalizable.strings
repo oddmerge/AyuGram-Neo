@@ -80,9 +80,6 @@
 "Ayu.HistoryNoChats" = "Vyberte čety pre históriu. Kým nepridáte aspoň jeden, nič sa neukladá.";
 "Ayu.HistoryEmptyInfo" = "Tu sa zobrazia vymazané a upravené správy.";
 "Ayu.AddAccountHelp" = "Môžete pridať až 500 účtov s rôznymi telefónnymi číslami.";
-"Ayu.HeroGhostOn" = "Režim ducha je zapnutý";
-"Ayu.HeroGhostOff" = "Režim ducha je vypnutý";
-"Ayu.HeroHidden" = "Skryté: %@ z %@";
 "Ayu.GhostSubtitle" = "Online, prečítanie, písanie, nahrávanie, odosielanie a príbehy";
 "Ayu.GhostFooter" = "Režim ducha zapne všetky prepínače nižšie a zachová ich vlastné hodnoty.";
 "Ayu.HideSection" = "Čo skrývať";
@@ -92,7 +89,6 @@
 "Ayu.ReadOnSend" = "Prečítať chat pri odpovedi";
 "Ayu.ReadOnSendInfo" = "Odoslaná správa označí chat ako prečítaný";
 "Ayu.QuickToggle" = "Prepínač na karte Chaty";
-"Ayu.QuickToggleInfo" = "Podržaním karty Chaty rýchlo zapnete alebo vypnete režim ducha.";
 "Ayu.ContentSection" = "Obsah";
 "Ayu.IgnoreProtection" = "Ignorovať ochranu obsahu";
 "Ayu.IgnoreProtectionInfo" = "Ukladanie, kopírovanie a preposielanie z chránených chatov";
@@ -112,7 +108,7 @@
 "Ayu.ChooseVideo" = "Vybrať video";
 "Ayu.ShowBackground" = "Zobraziť pozadie";
 
-"Settings.Tabs.Header" = "ZÁLOŽKY";
+"Settings.Tabs.Header" = "Záložky";
 "Settings.Tabs.ShowContacts" = "Zobraziť kontakty";
 "Settings.Tabs.ShowNames" = "Zobraziť názvy záložiek";
 "ContextMenu.SaveToCloud" = "Uložiť na Cloud";
@@ -132,7 +128,6 @@
 "Ayu.SaveMedia" = "Ukladať médiá z vyrovnávacej pamäte";
 "Ayu.BeforeEdit" = "Pred úpravou";
 "Ayu.Deleted" = "Odstránené";
-"Ayu.ServerPresence" = "Na serveri: %@";
 "Ayu.ServerUnavailable" = "Stav servera nie je dostupný";
 "Ayu.SendReadReceipt" = "Odoslať potvrdenie prečítania";
 "Ayu.ViewWithoutReceipt" = "Zobraziť bez potvrdenia";
@@ -154,7 +149,6 @@
 "Ayu.SilentAlways" = "Vždy";
 "Ayu.ScheduleInGhost" = "Odosielať ako naplánované";
 "Ayu.ScheduleInGhostInfo" = "V režime ducha odchádzajú správy naplánované o 12 sekúnd, takže nikdy nie ste online";
-"Ayu.ChatsSection" = "Čety";
 "Ayu.DisableAds" = "Skryť sponzorované správy";
 "Ayu.DisableLinkWarning" = "Bez varovania pri skrytých odkazoch";
 "Ayu.DisableGreeting" = "Bez uvítacej nálepky";

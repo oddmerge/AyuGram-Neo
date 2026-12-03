@@ -175,6 +175,8 @@ enum ChatTitleCredibilityIcon: Equatable {
     case none
     case fake
     case scam
+    /// The server marked the chat as spam (`PeerStatusSettings.Flags.spam`).
+    case spam
     case verified
     case premium
     case emojiStatus(PeerEmojiStatus)
@@ -190,9 +192,10 @@ public final class ChatTitleView: UIView, NavigationBarTitleView {
     
     private let context: AccountContext
     
-    /// An agent bot's chat shows its model under the title, and follows the composer's model chip.
-    private var agentSelectionPeerId: EnginePeer.Id?
-    private let agentSelectionDisposable = MetaDisposable()
+    /// An agent bot's chat shows the agent's model under the title, and follows it when it changes.
+    private var isObservingAgentSettings = false
+    private var agentModelName: String?
+    private let agentSettingsDisposable = MetaDisposable()
     
     private var theme: PresentationTheme
     private var strings: PresentationStrings
@@ -209,7 +212,6 @@ public final class ChatTitleView: UIView, NavigationBarTitleView {
     public let titleRightIconNode: ASImageNode
     public let titleCredibilityIconView: ComponentHostView<Empty>
     public let titleVerifiedIconView: ComponentHostView<Empty>
-    private let ayuOwnerBadge = UIImageView(image: ayuGramOwnerBadgeImage())
     public let titleStatusIconView: ComponentHostView<Empty>
     public let activityNode: ChatTitleActivityNode
     
@@ -310,13 +312,15 @@ public final class ChatTitleView: UIView, NavigationBarTitleView {
                                 }
                                 if peer.id != self.context.account.peerId {
                                     let premiumConfiguration = PremiumConfiguration.with(appConfiguration: self.context.currentAppConfiguration.with { $0 })
-                                    if peer.isFake {
+                                    if let cachedData = peerView.cachedData as? CachedUserData, let peerStatusSettings = cachedData.peerStatusSettings, peerStatusSettings.contains(.spam) {
+                                        titleCredibilityIcon = .spam
+                                    } else if peer.isFake {
                                         titleCredibilityIcon = .fake
                                     } else if peer.isScam {
                                         titleCredibilityIcon = .scam
                                     } else if !hidePeerStatus, let emojiStatus = peer.emojiStatus {
                                         titleStatusIcon = .emojiStatus(emojiStatus)
-                                    } else if (peer.isPremium) && !premiumConfiguration.isPremiumDisabled {
+                                    } else if peer.isPremium && !premiumConfiguration.isPremiumDisabled {
                                         titleCredibilityIcon = .premium
                                     }
                                     
@@ -636,8 +640,9 @@ public final class ChatTitleView: UIView, NavigationBarTitleView {
                                         let string = NSAttributedString(string: statusText, font: subtitleFont, textColor: titleTheme.rootController.navigationBar.secondaryTextColor)
                                         state = .info(string, .generic)
                                     } else if let _ = user.botInfo, isAgentBotPeer(appConfiguration: self.context.currentAppConfiguration.with({ $0 }), peerId: user.id) {
-                                        self.observeAgentSelection(peerId: user.id)
-                                        let statusText = AgentChatPlaceholderOptions.shared.selection(peerId: user.id).model.fullTitle
+                                        self.observeAgentSettings()
+                                        // Until the agent's settings are known, a bot's usual status.
+                                        let statusText = self.agentModelName ?? self.strings.Bot_GenericBotStatus
                                         let string = NSAttributedString(string: statusText, font: subtitleFont, textColor: titleTheme.rootController.navigationBar.secondaryTextColor)
                                         state = .info(string, .generic)
                                     } else if let _ = user.botInfo {
@@ -771,23 +776,27 @@ public final class ChatTitleView: UIView, NavigationBarTitleView {
     }
     
     deinit {
-        self.agentSelectionDisposable.dispose()
+        self.agentSettingsDisposable.dispose()
     }
     
-    private func observeAgentSelection(peerId: EnginePeer.Id) {
-        if self.agentSelectionPeerId == peerId {
+    private func observeAgentSettings() {
+        // While the agent API is parked (`agentApiIsAvailable` false) the title keeps a bot's usual status, not a
+        // model name cached before.
+        if self.isObservingAgentSettings || !agentApiIsAvailable {
             return
         }
-        self.agentSelectionPeerId = peerId
-        // The signal delivers the current value at once, inside the status update that subscribes; skip it.
-        var isFirst = true
-        self.agentSelectionDisposable.set((AgentChatPlaceholderOptions.shared.selectionSignal(peerId: peerId)
-        |> deliverOnMainQueue).startStrict(next: { [weak self] _ in
-            if isFirst {
-                isFirst = false
+        self.isObservingAgentSettings = true
+        self.agentSettingsDisposable.set((self.context.engine.agent.cachedSettings()
+        |> map { settings -> String? in
+            return settings?.modelName ?? settings?.model
+        }
+        |> distinctUntilChanged
+        |> deliverOnMainQueue).startStrict(next: { [weak self] modelName in
+            guard let self, self.agentModelName != modelName else {
                 return
             }
-            let _ = self?.updateStatus()
+            self.agentModelName = modelName
+            let _ = self.updateStatus()
         }))
     }
     
@@ -936,6 +945,8 @@ public final class ChatTitleView: UIView, NavigationBarTitleView {
             titleCredibilityContent = .text(color: self.theme.chat.message.incoming.scamColor, string: self.strings.Message_FakeAccount.uppercased())
         case .scam:
             titleCredibilityContent = .text(color: self.theme.chat.message.incoming.scamColor, string: self.strings.Message_ScamAccount.uppercased())
+        case .spam:
+            titleCredibilityContent = .text(color: self.theme.chat.message.incoming.scamColor, string: self.strings.Chat_SpamBadge.uppercased())
         case let .emojiStatus(emojiStatus):
             titleCredibilityContent = .animation(content: .customEmoji(fileId: emojiStatus.fileId), size: CGSize(width: 32.0, height: 32.0), placeholderColor: self.theme.list.mediaPlaceholderColor, themeColor: self.theme.list.itemAccentColor, loopMode: .count(2))
         }
@@ -952,6 +963,8 @@ public final class ChatTitleView: UIView, NavigationBarTitleView {
             titleVerifiedContent = .text(color: self.theme.chat.message.incoming.scamColor, string: self.strings.Message_FakeAccount.uppercased())
         case .scam:
             titleVerifiedContent = .text(color: self.theme.chat.message.incoming.scamColor, string: self.strings.Message_ScamAccount.uppercased())
+        case .spam:
+            titleVerifiedContent = .text(color: self.theme.chat.message.incoming.scamColor, string: self.strings.Chat_SpamBadge.uppercased())
         case let .emojiStatus(emojiStatus):
             titleVerifiedContent = .animation(content: .customEmoji(fileId: emojiStatus.fileId), size: CGSize(width: 32.0, height: 32.0), placeholderColor: self.theme.list.mediaPlaceholderColor, themeColor: self.theme.list.itemAccentColor, loopMode: .count(2))
         }
@@ -1038,17 +1051,6 @@ public final class ChatTitleView: UIView, NavigationBarTitleView {
             }
         }
         
-        var ayuBadge: String?
-        var ayuBadgePeerId: Int64 = 0
-        if case let .peer(peerData, _, _, _, _, _, _, _, _) = self.titleContent, let peer = peerData.peer {
-            ayuBadgePeerId = peer.id.namespace == Namespaces.Peer.CloudUser ? peer.id.toInt64() : 0
-            ayuBadge = AyuGramClientBadges.shared.badge(peerId: ayuBadgePeerId, username: peer.addressName)
-        }
-        let ayuOwner = ayuBadge != nil
-        self.ayuOwnerBadge.image = ayuGramBadgeImage(kind: ayuBadge, peerId: ayuBadgePeerId)
-        self.ayuOwnerBadge.isHidden = !ayuOwner
-        if ayuOwner { self.titleTextNode.view.addSubview(self.ayuOwnerBadge) }
-        let ayuOwnerWidth: CGFloat = ayuOwner ? 21 : 0
         if let image = self.titleRightIconNode.image {
             if self.titleRightIconNode.supernode == nil {
                 self.titleTextNode.addSubnode(self.titleRightIconNode)
@@ -1076,8 +1078,7 @@ public final class ChatTitleView: UIView, NavigationBarTitleView {
             titleInsets.left = verifiedIconWidth + inlineLeftIconWidth
         }
         
-        var titleSize = self.titleTextNode.updateLayout(size: CGSize(width: size.width - leftIconWidth - credibilityIconWidth - verifiedIconWidth - statusIconWidth - rightIconWidth - ayuOwnerWidth - titleSideInset * 2.0, height: size.height), insets: titleInsets, animated: titleTransition.isAnimated)
-        titleSize.width += ayuOwnerWidth
+        var titleSize = self.titleTextNode.updateLayout(size: CGSize(width: size.width - leftIconWidth - credibilityIconWidth - verifiedIconWidth - statusIconWidth - rightIconWidth - titleSideInset * 2.0, height: size.height), insets: titleInsets, animated: titleTransition.isAnimated)
         titleSize.width += credibilityIconWidth
         titleSize.width += verifiedIconWidth
         titleSize.width += inlineLeftIconWidth
@@ -1123,10 +1124,6 @@ public final class ChatTitleView: UIView, NavigationBarTitleView {
         }
         
         var nextIconX: CGFloat = titleFrame.width
-        if ayuOwner {
-            self.ayuOwnerBadge.frame = CGRect(x: nextIconX - 18, y: floor((titleFrame.height - 18) / 2), width: 18, height: 18)
-            nextIconX -= ayuOwnerWidth
-        }
         
         titleTransition.updateFrame(view: self.titleVerifiedIconView, frame: CGRect(origin: CGPoint(x: 0.0, y: floor((titleFrame.height - titleVerifiedSize.height) / 2.0)), size: titleVerifiedSize))
         

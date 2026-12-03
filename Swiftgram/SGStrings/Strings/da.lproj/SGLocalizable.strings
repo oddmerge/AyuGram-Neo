@@ -80,9 +80,6 @@
 "Ayu.HistoryNoChats" = "Vælg chats til historikken. Intet gemmes, før du tilføjer mindst én.";
 "Ayu.HistoryEmptyInfo" = "Slettede og redigerede beskeder vises her.";
 "Ayu.AddAccountHelp" = "Du kan tilføje op til 500 konti med forskellige telefonnumre.";
-"Ayu.HeroGhostOn" = "Spøgelsestilstand er slået til";
-"Ayu.HeroGhostOff" = "Spøgelsestilstand er slået fra";
-"Ayu.HeroHidden" = "Skjult: %@ af %@";
 "Ayu.GhostSubtitle" = "Online, læsning, skrivning, optagelse, upload og historier";
 "Ayu.GhostFooter" = "Spøgelsestilstand slår alle kontakter nedenfor til og bevarer deres egne værdier.";
 "Ayu.HideSection" = "Hvad skal skjules";
@@ -92,7 +89,6 @@
 "Ayu.ReadOnSend" = "Læs chat ved svar";
 "Ayu.ReadOnSendInfo" = "En sendt besked markerer chatten som læst";
 "Ayu.QuickToggle" = "Kontakt i fanen Chats";
-"Ayu.QuickToggleInfo" = "Hold fanen Chats nede for hurtigt at slå spøgelsestilstand til eller fra.";
 "Ayu.ContentSection" = "Indhold";
 "Ayu.IgnoreProtection" = "Ignorer indholdsbeskyttelse";
 "Ayu.IgnoreProtectionInfo" = "Gem, kopiér og videresend fra beskyttede chats";
@@ -129,7 +125,6 @@
 /* Example: Hide "All Chats" */
 "Settings.Folders.AllChatsHidden" = "Skjul \"%@\"";
 "Settings.Folders.RememberLast" = "Åbn sidste mappe";
-"Settings.Folders.RememberLast.Notice" = "Swiftgram vil åbne den sidst brugte mappe efter genstart eller konto skift.";
 
 "Settings.Folders.CompactNames" = "Mindre afstand";
 "Settings.Folders.AllChatsTitle" = "\"Alle Chats\" titel";
@@ -139,10 +134,10 @@
 "Settings.Folders.AllChatsTitle.none" = "Standard";
 
 
-"Settings.ChatList.Header" = "CHAT LISTE";
+"Settings.ChatList.Header" = "Chat liste";
 "Settings.CompactChatList" = "Kompakt Chatliste";
 
-"Settings.Profiles.Header" = "PROFILES";
+"Settings.Profiles.Header" = "Profiles";
 
 "Settings.Stories.Hide" = "Skjul Historier";
 "Settings.Stories.WarnBeforeView" = "Spørg før visning";
@@ -160,10 +155,10 @@
 "Settings.Photo.SendLarge" = "Send store fotos";
 "Settings.Photo.SendLarge.Notice" = "Forøg sidestørrelsesgrænsen på komprimerede billeder til 2560px.";
 
-"Settings.VideoNotes.Header" = "RUNDE VIDEOS";
+"Settings.VideoNotes.Header" = "Runde videos";
 "Settings.VideoNotes.StartWithRearCam" = "Starte mit umgedrehter Kamera";
 
-"Settings.CustomColors.Header" = "KONTOFARVER";
+"Settings.CustomColors.Header" = "Kontofarver";
 "Settings.CustomColors.Saturation" = "MÆTNING";
 /* Make sure to escape Percentage sign % */
 "Settings.CustomColors.Saturation.Notice" = "Indstil mætning til 0%% for at deaktivere konto farver.";
@@ -197,7 +192,7 @@
 "Common.RestartRequired" = "Genstart krævet";
 "Common.RestartNow" = "Genstart Nu";
 "Common.OpenTelegram" = "Åben Telegram";
-"Common.UseTelegramForPremium" = "Bemærk venligst, at for at få Telegram Premium skal du bruge den officielle Telegram app. Når du har fået Telegram Premium, vil alle dens funktioner blive tilgængelige i Swiftgram.";
+"Common.UseTelegramForPremium" = "Bemærk venligst, at for at få Telegram Premium skal du bruge den officielle Telegram app. Når du har fået Telegram Premium, vil alle dens funktioner blive tilgængelige i AyuGram.";
 
 "Message.HoldToShowOrReport" = "Hold for at Vise eller Rapportere.";
 
@@ -210,8 +205,8 @@
 "ContextMenu.SaveToCloud" = "In Cloud speichern";
 "ContextMenu.SelectFromUser" = "Vælg fra Forfatter";
 
-"Settings.ContextMenu" = "KONTEKSTMENU";
-"Settings.ContextMenu.Notice" = "Deaktiverede indgange vil være tilgængelige i \"Swiftgram\" undermenuen.";
+"Settings.ContextMenu" = "Kontekstmenu";
+"Settings.ContextMenu.Notice" = "Deaktiverede indgange vil være tilgængelige i \"AyuGram\" undermenuen.";
 
 
 "Settings.ChatSwipeOptions" = "Chat List Swipe Options";
@@ -225,7 +220,7 @@
 "Settings.SendAsButton" = "\"%@\" Knap";
 "Settings.SnapDeletionEffect" = "Besked Sletnings Effekter";
 
-"Settings.Stickers.Size" = "STØRRELSE";
+"Settings.Stickers.Size" = "Størrelse";
 "Settings.Stickers.Timestamp" = "Vis tidsstempel";
 
 "Settings.RecordingButton" = "Lydoptageknap";
@@ -236,7 +231,7 @@
 /* Date when chat was created. "created: 24 May 2016" */
 "Chat.Created" = "oprettet: %@";
 
-/* Date when user joined the chat. "Joined Swiftgram Chat" */
+/* Date when user joined the chat. "Joined AyuGram Chat" */
 "Chat.JoinedDateTitle" = "Tilmeldt %@";
 /* Date when user registered in Telegram. Will be shown like "Registered\n24 May 2016" */
 "Chat.RegDate" = "Registreret";
@@ -252,7 +247,6 @@
 "Settings.hideChannelBottomButton" = "Skjul Kanal Bund Panel";
 
 "Settings.CallConfirmation" = "Opkaldsbekræftelse";
-"Settings.CallConfirmation.Notice" = "Swiftgram vil bede om din bekræftelse, før der foretages et opkald.";
 
 /* Confirmation before making a Call */
 "CallConfirmation.Audio.Title" = "Foretage et opkald?";
@@ -280,7 +274,6 @@
 "Ayu.SaveMedia" = "Gem cachelagrede medier";
 "Ayu.BeforeEdit" = "Før redigering";
 "Ayu.Deleted" = "Slettet";
-"Ayu.ServerPresence" = "På serveren: %@";
 "Ayu.ServerUnavailable" = "Serverstatus er ikke tilgængelig";
 "Ayu.SendReadReceipt" = "Send læsekvittering";
 "Ayu.ViewWithoutReceipt" = "Vis uden kvittering";
@@ -302,7 +295,6 @@
 "Ayu.SilentAlways" = "Altid";
 "Ayu.ScheduleInGhost" = "Send som planlagt";
 "Ayu.ScheduleInGhostInfo" = "I spøgelsestilstand sendes beskeder planlagt om 12 sekunder, så du aldrig ses online";
-"Ayu.ChatsSection" = "Chats";
 "Ayu.DisableAds" = "Skjul sponsorerede beskeder";
 "Ayu.DisableLinkWarning" = "Ingen advarsel ved skjulte links";
 "Ayu.DisableGreeting" = "Intet velkomstklistermærke";

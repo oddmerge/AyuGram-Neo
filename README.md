@@ -1,66 +1,79 @@
-# AyuGram for iOS
+<p align="center"><b>Такой AyuGram, которым он должен быть.</b></p>
 
-Unofficial, open-source Telegram client for iOS built on [Swiftgram](https://github.com/Swiftgram/Telegram-iOS), which is itself based on [Telegram for iOS](https://github.com/TelegramMessenger/Telegram-iOS).
+Канал: [t.me/CorrectAyuGram](https://t.me/CorrectAyuGram)
 
-Updates: [t.me/ayugramiosupdates](https://t.me/ayugramiosupdates)
+## Что это
 
-## Features
+AyuGram Neo: Telegram для iPhone с режимом призрака, сохранением удалённых сообщений, плагинами и ИИ-ассистентом.
 
-- **Ghost mode** — hide read receipts, online status, typing, recording and story views, separately or all at once.
-- **Message history** — keep deleted and edited messages from chosen chats on your device, with photos, videos, voice and round messages; save voice messages as M4A.
-- **Content** — save and forward from restricted chats, allow screenshots.
-- **Appearance** — themes, backgrounds and video wallpapers (Custom build).
-- **Update notice** — tells you when a newer build is published and opens the channel.
+Главное это режим призрака и сохранение удалённых сообщений. В режиме призрака собеседники не видят, что вы в сети, что вы прочитали сообщение, что вы печатаете, записываете голосовое или смотрите историю. Удалённые и изменённые сообщения остаются у вас, вместе с фото и видео.
 
-Saved messages, history and settings stay on the device. AyuGram also talks to its own relay (`ayugram-push.ayugram-status.workers.dev`) and to GitHub:
+Цель одна: лучший открытый клиент Telegram для iPhone, у которого есть всё, что обычно продают за деньги. Режим призрака, удалённые сообщения, плагины, ИИ-ассистент, оформление на любой вкус. И всё это бесплатно, с открытым кодом и на свежем Telegram 13.5.
 
-- **Every launch:** `update.json` from this repository, and the `integrity.json` of the installed build from its release, to tell an official build from a patched one.
-- **Every launch:** a moderation check on the relay with a random install id, the build, its signing source and bundle id, and SHA-256 hashes of the logged-in Telegram account ids. These hashes are not salted, so whoever runs the relay can match them to known Telegram ids; this check does not depend on the anonymous statistics switch.
-- **Anonymous statistics** (can be turned off): build, variant, signing team, iOS version and device model.
-- **Notifications through the relay** (opt-in): the relay decrypts each push to show it, so it sees the notification text.
-- **AI assistant and Copilot** (with the AyuGram provider): your question, or the analysed messages, go through the relay to Gemini or Groq. Other providers are called directly with your own key.
-- **Supporter badge and scam reports** (when used): the account id, the payment code, or the report with its attachments.
+- **Бесплатно и с открытым кодом.** Подписок и платных функций нет, исходники лежат здесь, их можно прочитать и собрать самому.
+- **Свежая база.** Telegram 13.5: те же новые экраны, анимации и быстрые списки, что в официальном приложении, а не старая версия с добавленными функциями.
+- **Удобно и красиво.** Переделанные настройки, свои иконки и оформление на выбор: современное стекло, классический вид без стекла или в духе МАКС.
+- **Ничего лишнего.** Нет телеметрии, серверов разработчика и фоновых запросов, которые приложению не нужны.
+- **Расширяется.** Плагины на JavaScript, которые перед установкой показывают, к чему им нужен доступ.
 
-## Branches
+## Что мы сделали
 
-| Branch | Build | Contents |
-| --- | --- | --- |
-| `standard` | Standard | Swiftgram with the AyuGram features |
-| `custom` | Custom | `standard` plus the appearance options |
-| `upstream` | — | Unmodified Swiftgram this project is based on |
+В оригинальном AyuGram возможности хорошие, но внутри был бардак, а часть кода ходила на сервер разработчика. Мы это разобрали.
 
-The first commit on `standard` is the unmodified Swiftgram source. Every change AyuGram makes is in the commits after it, so you can compare `upstream...standard` (and `standard...custom`) on GitHub to see exactly what is different.
+**Убрали телеметрию.** Приложение общается только с Telegram. Серверы разработчика, проверки обновлений, удалённые баны и статистика вырезаны. Исключение одно: каталог плагинов оригинального AyuGram. Он открывается только после предупреждения и вашего согласия.
 
-## Building
+**Собрали настройки в одном месте.** Раньше они делились на Swiftgram, Swiftgram Pro и AyuGram, и пункты повторялись. Теперь это один раздел AyuGram, внутри всё разложено по темам. Подписок и платных функций нет, то, что раньше было в Pro, работает бесплатно.
 
-The app is built by GitHub Actions as unsigned IPAs. Sign them with your own certificate (AltStore, SideStore, Sideloadly, ESign, Feather, …) or run them in LiveContainer.
+**Поправили дизайн.** Новая иконка, переделанный экран настроек, у ИИ-ассистента больше нет навязчивой заставки. Ещё есть бейдж для скриншотов: на месте Dynamic Island рисуется капсула с логотипом. На самом телефоне её не видно, а на скриншотах и в записи экрана она есть. Выключается в настройках.
 
-1. Fork or clone this repository.
-2. In **Settings → Secrets and variables → Actions**, add:
-   - `TELEGRAM_API_ID` and `TELEGRAM_API_HASH` — your own, from [my.telegram.org](https://my.telegram.org)
-   - `APPLE_TEAM_ID` — your 10-character Apple team ID
-   - `APP_BUNDLE_ID` — the bundle identifier to build with
-3. Open **Actions → AyuGram iOS → Run workflow** and choose the variant.
-4. Download the IPA from the run's artifacts.
+**Починили зависания.** Нашли места, где приложение могло вставать из-за плагинов и фоновых задач, и исправили.
 
-`ci/` contains the build driver and the checks that run before the full build.
+**Сделали нормальные плагины.** Плагин это обычный файл на JavaScript. Перед установкой он показывает, к чему ему нужен доступ, а скачанный файл проверяется по контрольной сумме. Каталог можно сделать из любого репозитория на GitHub, как это сделать, написано в папке `plugins`.
 
-## Updating to a new Swiftgram or Telegram version
+**Вынесли украшения в плагин.** Шрифт приложения, квадратные аватарки, свой вид стекла (форма, оттенок, обводка, свечение), старый интерфейс без стекла и оформление в духе МАКС лежат в одном плагине «Доп. кастомизация оформления». Он встроен в приложение и спит, пока вы его не поставите. Включается в настройках плагинов или ссылкой `ayugram://plugin/appearance`, любой другой плагин ставится ссылкой `ayugram://plugin?url=https://...`.
 
-Fetch the new upstream revision into the `upstream` branch, then merge `upstream` into `standard` and `standard` into `custom`, resolving any conflicts.
+## Установка
 
-## Publishing an update
+В [релизах](../../releases) лежит `.ipa` без подписи. Чтобы поставить его на iPhone, его нужно подписать. Это не страшно, ниже по шагам, как сделать это с компьютером и без. Нужен iOS 15 или новее. Расширений (шеринг, виджеты) в сборке нет, потому что одним личным сертификатом их не подписать.
 
-1. Build a new version. The build number is in `build-manifest.json` next to the IPA.
-2. Post the IPA in the channel.
-3. Edit `update.json` on `standard`: set `build` to the new build number, `version` to the version you want to show, and `url` to the post link.
+### Если есть компьютер
 
-Everyone on an older build sees the update notice on the next launch. Only put a build number in `update.json` once that build is actually published.
+Проще всего поставить бесплатную программу, которая сама подпишет приложение и поставит его на телефон: [AltStore](https://altstore.io), [SideStore](https://sidestore.io) или [Sideloadly](https://sideloadly.io). Подойдёт любая, у каждой на сайте есть инструкция.
 
-## License
+1. Скачайте `.ipa` из последнего релиза.
+2. Поставьте выбранную программу на компьютер (Windows или Mac) и подключите iPhone кабелем.
+3. Откройте в программе скачанный `.ipa`. Она попросит Apple ID: подойдёт обычный, отдельный заводить не нужно.
+4. На iPhone включите режим разработчика: Настройки, Конфиденциальность и безопасность, Режим разработчика. Телефон перезагрузится.
+5. Разрешите приложение: Настройки, Основные, VPN и управление устройством, ваш Apple ID, Доверять.
+6. Откройте AyuGram.
 
-GPL-2.0, the same as Telegram for iOS and Swiftgram. See [LICENSE](LICENSE).
+С бесплатным Apple ID приложение живёт 7 дней, потом его нужно обновить, иначе оно перестанет открываться. AltStore делает это сам, пока компьютер с программой включён и в той же сети Wi-Fi. Данные при обновлении остаются.
 
-## Disclaimer
+### Если компьютера нет
 
-This project is not affiliated with Telegram or Swiftgram. It uses its own `api_id`, and the Telegram name and logo belong to their owners.
+Нужен сертификат. Он платный, и купить его можно в любом Telegram-боте или на сайте, где их продают. Мы никого не рекламируем, поищите сами. Сертификат нужен только затем, чтобы iOS разрешила запустить приложение, к вашим чатам он доступа не даёт.
+
+Дальше всё делается прямо на телефоне:
+
+1. Скачайте `.ipa` из релиза на iPhone.
+2. Подпишите его в любом сервисе подписи или приложении для подписи: загрузите `.ipa` и файлы сертификата, которые вам выдали, нажмите «Подписать».
+3. Поставьте подписанное приложение по ссылке, которую даст сервис.
+4. Если iOS попросит, включите режим разработчика и разрешите приложение в настройках, как в шагах 4 и 5 выше.
+
+Сертификат могут отозвать: тогда приложение перестанет открываться, и его придётся подписать заново.
+
+## Сборка
+
+Нужны macOS, Xcode (какой именно, записано в `versions.json`) и свои `api_id` и `api_hash` с [my.telegram.org](https://my.telegram.org/apps).
+
+```bash
+python3 tools/build_ipa.py --api-id <id> --api-hash <hash> --bundle-id com.example.ayugram
+```
+
+Готовый файл появится в `build-output/AyuGram.ipa`. Первая сборка долгая, следующие быстрее: кеш лежит в `~/telegram-bazel-cache`. Ключи вшиваются в `.ipa`, поэтому в репозиторий их не кладите. Они хранятся только в `build-input`, а он в `.gitignore`.
+
+## Благодарности и лицензия
+
+Спасибо авторам [AyuGram for iOS](https://github.com/mapix3/AyuGram-iOS) (mapix3), [Swiftgram](https://github.com/Swiftgram/Telegram-iOS) и [Telegram for iOS](https://github.com/TelegramMessenger/Telegram-iOS). Лицензия GPL-2.0, как у них, текст в [LICENSE](LICENSE).
+
+К Telegram, Swiftgram и авторам AyuGram проект отношения не имеет.

@@ -1,5 +1,4 @@
 import Foundation
-import SGStrings
 import UIKit
 import Display
 import AccountContext
@@ -14,6 +13,27 @@ import DeviceAccess
 import TelegramStringFormatting
 import PeerNameColorItem
 import WalletContext
+import PeerInfoData
+import SGSimpleSettings
+import SGStrings
+import SGSettingsUI
+
+/// The outlined white icons of MAX for the rows of the settings tab, in the size of the row's icon slot. Nil unless the
+/// MAX look is on, in which case the row keeps Telegram's icon.
+private func ayuMaxSettingsIcon(_ name: String, _ theme: PresentationTheme) -> UIImage? {
+    if !AyuGramLook.isMax {
+        return nil
+    }
+    guard let image = UIImage(bundleImageName: "AorusMax/" + name) else {
+        return nil
+    }
+    let size = CGSize(width: 29.0, height: 29.0)
+    let color = theme.list.itemPrimaryTextColor
+    return UIGraphicsImageRenderer(size: size).image { _ in
+        let tinted = image.withTintColor(color, renderingMode: .alwaysOriginal)
+        tinted.draw(in: CGRect(x: floor((size.width - image.size.width) / 2.0), y: floor((size.height - image.size.height) / 2.0), width: image.size.width, height: image.size.height))
+    }
+}
 
 enum SettingsSection: Int, CaseIterable {
     case edit
@@ -22,17 +42,20 @@ enum SettingsSection: Int, CaseIterable {
     case myProfile
     case wallet
     case proxy
-    case swiftgram
-    case swiftgramPro
+    case ayuGram
     case apps
     case shortcuts
     case advanced
     case payment
     case extra
     case support
+    case maxServices
+    case maxAyu
+    case maxMain
+    case maxMore
 }
 
-func settingsItems(showProfileId: Bool, data: PeerInfoScreenData?, context: AccountContext, presentationData: PresentationData, interaction: PeerInfoInteraction, isExpanded: Bool) -> [(AnyHashable, [PeerInfoScreenItem])] {
+func settingsItems(data: PeerInfoScreenData?, context: AccountContext, presentationData: PresentationData, interaction: PeerInfoInteraction, isExpanded: Bool) -> [(AnyHashable, [PeerInfoScreenItem])] {
     guard let data = data else {
         return []
     }
@@ -85,7 +108,7 @@ func settingsItems(showProfileId: Bool, data: PeerInfoScreenData?, context: Acco
     }
     
     // MARK: Swiftgram
-    if showProfileId {
+    if SGSimpleSettings.shared.showProfileId {
         var idText = ""
         
         if let peer = data.peer {
@@ -178,7 +201,7 @@ func settingsItems(showProfileId: Bool, data: PeerInfoScreenData?, context: Acco
             interaction.openSettings(.addAccount)
         }))
         
-        items[.myProfile]!.append(PeerInfoScreenDisclosureItem(id: 0, text: presentationData.strings.Settings_MyProfile, icon: PresentationResourcesSettings.myProfile, action: {
+        items[.myProfile]!.append(PeerInfoScreenDisclosureItem(id: 0, text: presentationData.strings.Settings_MyProfile, icon: ayuMaxSettingsIcon("profile_24", presentationData.theme) ?? PresentationResourcesSettings.myProfile, action: {
             interaction.openSettings(.profile)
         }))
         
@@ -224,29 +247,14 @@ func settingsItems(showProfileId: Bool, data: PeerInfoScreenData?, context: Acco
         }
     }
     
-    // let locale = presentationData.strings.baseLanguageCode
-    // MARK: Swiftgram
-    let hasNewSGFeatures = {
-        return false
+    items[.ayuGram]!.append(PeerInfoScreenDisclosureItem(id: 0, text: "AyuGram", icon: ayuGramSettingsIcon(), action: {
+        interaction.openSettings(.ayuGram)
+    }))
+    if AyuGramAssistantPack.isActive {
+        items[.ayuGram]!.append(PeerInfoScreenDisclosureItem(id: 1, text: i18n("Ayu.Hub.Assistant", presentationData.strings.baseLanguageCode), icon: ayuGramRowIconTile(symbol: "sparkles", color: UIColor(red: 0.62, green: 0.38, blue: 0.95, alpha: 1.0)), action: {
+            interaction.openSettings(.ayuAssistant)
+        }))
     }
-    let swiftgramLabel: PeerInfoScreenDisclosureItem.Label
-    if hasNewSGFeatures() {
-        swiftgramLabel = .titleBadge(presentationData.strings.Settings_New, presentationData.theme.list.itemAccentColor)
-    } else {
-        swiftgramLabel = .none
-    }
-
-    let sgWebSettings = context.currentAppConfiguration.with({ $0 }).sgWebSettings
-    items[.swiftgram]!.append(PeerInfoScreenDisclosureItem(id: 0, text: "Swiftgram Pro", icon: PresentationResourcesSettings.swiftgramPro, action: {
-        interaction.openSettings(.swiftgramPro)
-    }))
-    items[.swiftgram]!.append(PeerInfoScreenDisclosureItem(id: 1, label: swiftgramLabel, text: "Swiftgram", icon: PresentationResourcesSettings.swiftgram, action: {
-        interaction.openSettings(.swiftgram)
-    }))
-
-    items[.swiftgram]!.append(PeerInfoScreenDisclosureItem(id: 2, text: "AyuGram", icon: ayuGramSettingsIcon(), action: {
-        interaction.openSettings(.ayuGramPrivacy)
-    }))
 
     var appIndex = 1000
     if let settings = data.globalSettings {
@@ -275,15 +283,15 @@ func settingsItems(showProfileId: Bool, data: PeerInfoScreenData?, context: Acco
         }
     }
     
-    items[.shortcuts]!.append(PeerInfoScreenDisclosureItem(id: 1, text: presentationData.strings.Settings_SavedMessages, icon: PresentationResourcesSettings.savedMessages, action: {
+    items[.shortcuts]!.append(PeerInfoScreenDisclosureItem(id: 1, text: presentationData.strings.Settings_SavedMessages, icon: ayuMaxSettingsIcon("favorites_24", presentationData.theme) ?? PresentationResourcesSettings.savedMessages, action: {
         interaction.openSettings(.savedMessages)
     }))
-    items[.shortcuts]!.append(PeerInfoScreenDisclosureItem(id: 2, text: presentationData.strings.CallSettings_RecentCalls, icon: PresentationResourcesSettings.recentCalls, action: {
+    items[.shortcuts]!.append(PeerInfoScreenDisclosureItem(id: 2, text: presentationData.strings.CallSettings_RecentCalls, icon: ayuMaxSettingsIcon("call_24", presentationData.theme) ?? PresentationResourcesSettings.recentCalls, action: {
         interaction.openSettings(.recentCalls)
     }))
     // Contacts live here rather than in the tab bar, which News took; so does its tab's "!" for contacts access.
     let contactsWarning = data.globalSettings?.contactsWarning ?? false
-    items[.shortcuts]!.append(PeerInfoScreenDisclosureItem(id: 21, label: contactsWarning ? .badge("!", presentationData.theme.list.itemDestructiveColor) : .none, text: presentationData.strings.Contacts_Title, icon: PresentationResourcesSettings.contacts, action: {
+    items[.shortcuts]!.append(PeerInfoScreenDisclosureItem(id: 21, label: contactsWarning ? .badge("!", presentationData.theme.list.itemDestructiveColor) : .none, text: presentationData.strings.Contacts_Title, icon: ayuMaxSettingsIcon("users_24", presentationData.theme) ?? PresentationResourcesSettings.contacts, action: {
         interaction.openSettings(.contacts)
     }))
     
@@ -298,10 +306,10 @@ func settingsItems(showProfileId: Bool, data: PeerInfoScreenData?, context: Acco
         devicesLabel = ""
     }
     
-    items[.shortcuts]!.append(PeerInfoScreenDisclosureItem(id: 3, label: .text(devicesLabel), text: presentationData.strings.Settings_Devices, icon: PresentationResourcesSettings.devices, action: {
+    items[.shortcuts]!.append(PeerInfoScreenDisclosureItem(id: 3, label: .text(devicesLabel), text: presentationData.strings.Settings_Devices, icon: ayuMaxSettingsIcon("devices_24", presentationData.theme) ?? PresentationResourcesSettings.devices, action: {
         interaction.openSettings(.devices)
     }))
-    items[.shortcuts]!.append(PeerInfoScreenDisclosureItem(id: 4, text: presentationData.strings.Settings_ChatFolders, icon: PresentationResourcesSettings.chatFolders, action: {
+    items[.shortcuts]!.append(PeerInfoScreenDisclosureItem(id: 4, text: presentationData.strings.Settings_ChatFolders, icon: ayuMaxSettingsIcon("folder_24", presentationData.theme) ?? PresentationResourcesSettings.chatFolders, action: {
         interaction.openSettings(.chatFolders)
     }))
     
@@ -314,22 +322,22 @@ func settingsItems(showProfileId: Bool, data: PeerInfoScreenData?, context: Acco
     items[.advanced]!.append(PeerInfoScreenDisclosureItem(id: 0, label: notificationsWarning ? .badge("!", presentationData.theme.list.itemDestructiveColor) : .none, text: presentationData.strings.Settings_NotificationsAndSounds, icon: PresentationResourcesSettings.notifications, labelAccessibilityText: notificationsWarning ? presentationData.strings.VoiceOver_TabBar_AttentionRequired : nil, action: {
         interaction.openSettings(.notificationsAndSounds)
     }))
-    items[.advanced]!.append(PeerInfoScreenDisclosureItem(id: 1, text: presentationData.strings.Settings_PrivacySettings, icon: PresentationResourcesSettings.security, action: {
+    items[.advanced]!.append(PeerInfoScreenDisclosureItem(id: 1, text: presentationData.strings.Settings_PrivacySettings, icon: ayuMaxSettingsIcon("privacy_24", presentationData.theme) ?? PresentationResourcesSettings.security, action: {
         interaction.openSettings(.privacyAndSecurity)
     }))
-    items[.advanced]!.append(PeerInfoScreenDisclosureItem(id: 2, text: presentationData.strings.Settings_ChatSettings, icon: PresentationResourcesSettings.dataAndStorage, action: {
+    items[.advanced]!.append(PeerInfoScreenDisclosureItem(id: 2, text: presentationData.strings.Settings_ChatSettings, icon: ayuMaxSettingsIcon("memory_24", presentationData.theme) ?? PresentationResourcesSettings.dataAndStorage, action: {
         interaction.openSettings(.dataAndStorage)
     }))
-    items[.advanced]!.append(PeerInfoScreenDisclosureItem(id: 3, text: presentationData.strings.Settings_Appearance, icon: PresentationResourcesSettings.appearance, action: {
+    items[.advanced]!.append(PeerInfoScreenDisclosureItem(id: 3, text: presentationData.strings.Settings_Appearance, icon: ayuMaxSettingsIcon("customization_24", presentationData.theme) ?? PresentationResourcesSettings.appearance, action: {
         interaction.openSettings(.appearance)
     }))
     
-    items[.advanced]!.append(PeerInfoScreenDisclosureItem(id: 6, label: .text(data.isPowerSavingEnabled == true ? presentationData.strings.Settings_PowerSavingOn : presentationData.strings.Settings_PowerSavingOff), text: presentationData.strings.Settings_PowerSaving, icon: PresentationResourcesSettings.powerSaving, action: {
+    items[.advanced]!.append(PeerInfoScreenDisclosureItem(id: 6, label: .text(data.isPowerSavingEnabled == true ? presentationData.strings.Settings_PowerSavingOn : presentationData.strings.Settings_PowerSavingOff), text: presentationData.strings.Settings_PowerSaving, icon: ayuMaxSettingsIcon("battery_and_network_24", presentationData.theme) ?? PresentationResourcesSettings.powerSaving, action: {
         interaction.openSettings(.powerSaving)
     }))
     
     let languageName = presentationData.strings.primaryComponent.localizedName
-    items[.advanced]!.append(PeerInfoScreenDisclosureItem(id: 4, label: .text(languageName.isEmpty ? presentationData.strings.Localization_LanguageName : languageName), text: presentationData.strings.Settings_AppLanguage, icon: PresentationResourcesSettings.language, action: {
+    items[.advanced]!.append(PeerInfoScreenDisclosureItem(id: 4, label: .text(languageName.isEmpty ? presentationData.strings.Localization_LanguageName : languageName), text: presentationData.strings.Settings_AppLanguage, icon: ayuMaxSettingsIcon("globe_language_24", presentationData.theme) ?? PresentationResourcesSettings.language, action: {
         interaction.openSettings(.language)
     }))
     
@@ -380,8 +388,8 @@ func settingsItems(showProfileId: Bool, data: PeerInfoScreenData?, context: Acco
         }))
     }
     if let starsState = data.starsState {
-        if (!isPremiumDisabled || starsState.balance > StarsAmount.zero) && sgWebSettings.global.canGrant {
-            items[.payment]!.append(PeerInfoScreenDisclosureItem(id: 105, label: .text(""), text: "Telegram Gifts", icon: PresentationResourcesSettings.premiumGift, action: {
+        if !isPremiumDisabled || starsState.balance > StarsAmount.zero {
+            items[.payment]!.append(PeerInfoScreenDisclosureItem(id: 105, label: .text(""), text: presentationData.strings.Settings_SendGift, icon: PresentationResourcesSettings.premiumGift, action: {
                 interaction.openSettings(.premiumGift)
             }))
         }
@@ -400,17 +408,93 @@ func settingsItems(showProfileId: Bool, data: PeerInfoScreenData?, context: Acco
         }
     }
     
-    items[.support]!.append(PeerInfoScreenDisclosureItem(id: 0, text: presentationData.strings.Settings_Support, icon: PresentationResourcesSettings.support, action: {
+    items[.support]!.append(PeerInfoScreenDisclosureItem(id: 0, text: presentationData.strings.Settings_Support, icon: ayuMaxSettingsIcon("support_24", presentationData.theme) ?? PresentationResourcesSettings.support, action: {
         interaction.openSettings(.support)
     }))
-    items[.support]!.append(PeerInfoScreenDisclosureItem(id: 1, text: presentationData.strings.Settings_FAQ, icon: PresentationResourcesSettings.faq, action: {
+    items[.support]!.append(PeerInfoScreenDisclosureItem(id: 1, text: presentationData.strings.Settings_FAQ, icon: ayuMaxSettingsIcon("help_outline_24", presentationData.theme) ?? PresentationResourcesSettings.faq, action: {
         interaction.openSettings(.faq)
     }))
-    items[.support]!.append(PeerInfoScreenDisclosureItem(id: 2, text: presentationData.strings.Settings_Tips, icon: PresentationResourcesSettings.tips, action: {
+    items[.support]!.append(PeerInfoScreenDisclosureItem(id: 2, text: presentationData.strings.Settings_Tips, icon: ayuMaxSettingsIcon("lamp_24", presentationData.theme) ?? PresentationResourcesSettings.tips, action: {
         interaction.openSettings(.tips)
     }))
     
     var result: [(AnyHashable, [PeerInfoScreenItem])] = []
+    if AyuGramLook.isMax {
+        // MAX's profile page as AorusGram draws it: the Gosuslugi card with the Digital ID row, a card with the app's own rows,
+        // then the lists of its settings. The payment and extra sections, the contact rows and the recent calls (the Calls tab
+        // shows them) are left out. A section keys its rows by id, so the rows taken from other sections are given new ids.
+        func pick(_ section: SettingsSection, _ id: Int) -> PeerInfoScreenDisclosureItem? {
+            return (items[section] ?? []).first(where: { ($0.id as? Int) == id }) as? PeerInfoScreenDisclosureItem
+        }
+        let isRussian = presentationData.strings.baseLanguageCode.hasPrefix("ru")
+
+        var services: [PeerInfoScreenItem] = []
+        if let wordmark = ayuMaxGosuslugiWordmark() {
+            services.append(PeerInfoScreenMaxBrandItem(id: 0, image: wordmark))
+        }
+        services.append(PeerInfoScreenDisclosureItem(id: 1, text: isRussian ? "Цифровой ID" : "Digital ID", icon: ayuMaxDigitalIdIcon(), action: {
+            interaction.openSettings(.maxGosuslugi)
+        }))
+        items[.maxServices] = services
+
+        var ayuMaxItems: [PeerInfoScreenItem] = [
+            PeerInfoScreenDisclosureItem(id: 0, text: "AyuGram", icon: ayuGramSettingsIcon(), action: {
+                interaction.openSettings(.ayuGram)
+            })
+        ]
+        if AyuGramAssistantPack.isActive {
+            ayuMaxItems.append(PeerInfoScreenDisclosureItem(id: 1, text: isRussian ? "ИИ-ассистент" : "AI assistant", icon: ayuMaxSettingsIcon("lamp_24", presentationData.theme), action: {
+                interaction.openSettings(.ayuAssistant)
+            }))
+        }
+        items[.maxAyu] = ayuMaxItems
+
+        var main: [PeerInfoScreenItem] = []
+        if let item = pick(.advanced, 0) {
+            main.append(item.withId(0, text: isRussian ? "Уведомления и звуки" : "Notifications and sounds"))
+        }
+        if let item = pick(.advanced, 1) {
+            main.append(item.withId(1, text: isRussian ? "Безопасность" : "Security"))
+        }
+        if let item = pick(.shortcuts, 3) {
+            main.append(item.withId(2))
+        }
+        main.append(PeerInfoScreenDisclosureItem(id: 3, text: isRussian ? "Сообщения" : "Messages", icon: ayuMaxSettingsIcon("message_24", presentationData.theme), action: {
+            interaction.openSettings(.appearance)
+        }))
+        if let item = pick(.shortcuts, 1) {
+            main.append(item.withId(4))
+        }
+        if let item = pick(.shortcuts, 4) {
+            main.append(item.withId(5))
+        }
+        items[.maxMain] = main
+
+        var more: [PeerInfoScreenItem] = [
+            PeerInfoScreenDisclosureItem(id: 0, text: isRussian ? "Оформление" : "Appearance", icon: ayuMaxSettingsIcon("customization_24", presentationData.theme), action: {
+                interaction.openSettings(.ayuAppearance)
+            })
+        ]
+        for (index, id) in [2, 6, 4].enumerated() {
+            if let item = pick(.advanced, id) {
+                more.append(item.withId(index + 1))
+            }
+        }
+        items[.maxMore] = more
+
+        if let item = pick(.support, 0) {
+            items[.support] = [item]
+        }
+        for section in [SettingsSection.wallet, .apps, .payment, .extra, .myProfile, .edit, .phone, .advanced, .shortcuts, .ayuGram] {
+            items[section] = []
+        }
+        for section in [SettingsSection.maxServices, .maxAyu, .maxMain, .maxMore, .support, .accounts, .proxy] {
+            if let sectionItems = items[section], !sectionItems.isEmpty {
+                result.append((section, sectionItems))
+            }
+        }
+        return result
+    }
     for section in SettingsSection.allCases {
         if let sectionItems = items[section], !sectionItems.isEmpty {
             result.append((section, sectionItems))
@@ -528,7 +612,7 @@ func settingsEditingItems(data: PeerInfoScreenData?, state: PeerInfoState, conte
     }
     
     if case let .user(user) = data.peer {
-        items[.info]!.append(PeerInfoScreenDisclosureItem(id: ItemPhoneNumber, label: .text(user.phone.flatMap({ formatPhoneNumber(context: context, number: $0) }) ?? ""), text: presentationData.strings.Settings_PhoneNumber, icon: PresentationResourcesSettings.recentCalls, action: {
+        items[.info]!.append(PeerInfoScreenDisclosureItem(id: ItemPhoneNumber, label: .text(user.phone.flatMap({ formatPhoneNumber(context: context, number: $0) }) ?? ""), text: presentationData.strings.Settings_PhoneNumber, icon: ayuMaxSettingsIcon("call_24", presentationData.theme) ?? PresentationResourcesSettings.recentCalls, action: {
             interaction.openSettings(.phoneNumber)
         }))
     }

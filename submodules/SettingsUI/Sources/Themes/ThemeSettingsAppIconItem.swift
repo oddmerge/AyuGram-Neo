@@ -9,6 +9,11 @@ import ItemListUI
 import PresentationDataUtils
 import AppBundle
 
+/// The names of the icons that AyuGram adds, in the language of the app (Russian for the Russian-speaking ones).
+private func ayuAppIconName(_ strings: PresentationStrings, ru: String, en: String) -> String {
+    return ["ru", "uk", "be"].contains(strings.baseLanguageCode) ? ru : en
+}
+
 private func generateBorderImage(theme: PresentationTheme, bordered: Bool, selected: Bool) -> UIImage? {
     return generateImage(CGSize(width: 30.0, height: 30.0), rotatedContext: { size, context in
         let bounds = CGRect(origin: CGPoint(), size: size)
@@ -387,54 +392,20 @@ class ThemeSettingsAppIconItemNode: ListViewItemNode, ItemListItemNode {
                             var name = "Icon"
                             var bordered = true
                             switch icon.name {
-                                case "SGDefault":
-                                    name = item.strings.Appearance_AppIconDefault
+                                case "AyuGram":
+                                    name = "AyuGram"
                                     bordered = false
-                                case "SGBlack":
-                                    name = "Black"
+                                case "AyuPurple":
+                                    name = ayuAppIconName(item.strings, ru: "Фиолетовая", en: "Purple")
                                     bordered = false
-                                case "SGLegacy":
-                                    name = "Legacy"
+                                case "AyuRed":
+                                    name = ayuAppIconName(item.strings, ru: "Красная", en: "Red")
                                     bordered = false
-                                case "SGInverted":
-                                    name = "Inverted"
-                                case "SGWhite":
-                                    name = "White"
-                                case "SGNight":
-                                    name = "Night"
+                                case "AyuTeal":
+                                    name = ayuAppIconName(item.strings, ru: "Бирюзовая", en: "Teal")
                                     bordered = false
-                                case "SGSky":
-                                    name = "Sky"
-                                    bordered = false
-                                case "SGTitanium":
-                                    name = "Titanium"
-                                    bordered = false
-                                case "SGNeon":
-                                    name = "Neon"
-                                    bordered = false
-                                case "SGNeonBlue":
-                                    name = "Neon Blue"
-                                    bordered = false
-                                case "SGGlass":
-                                    name = "Glass"
-                                    bordered = false
-                                case "SGSparkling":
-                                    name = "Sparkling"
-                                    bordered = false
-                                case "SGBeta":
-                                    name = "β Beta"
-                                    bordered = false
-                                case "SGPro":
-                                    name = "Pro"
-                                    bordered = false
-                                case "SGGold":
-                                    name = "Gold"
-                                    bordered = false
-                                case "SGDucky":
-                                    name = "Ducky"
-                                    bordered = false
-                                case "SGDay":
-                                    name = "Day"
+                                case "MaxIcon":
+                                    name = ayuAppIconName(item.strings, ru: "МАКС", en: "MAX")
                                     bordered = false
                                 case "BlueIcon":
                                     name = "Telegram"
@@ -451,7 +422,8 @@ class ThemeSettingsAppIconItemNode: ListViewItemNode, ItemListItemNode {
                                     name = item.strings.Appearance_AppIconFilledX
                                     bordered = false
                                 case "WhiteFilled", "WhiteFilledIcon":
-                                    name = "White"
+                                    // A white tile with a yellow plane: it is named after what you see.
+                                    name = ayuAppIconName(item.strings, ru: "Жёлтая", en: "Yellow")
                                 case "New1":
                                     name = item.strings.Appearance_AppIconNew1
                                 case "New2":
@@ -466,7 +438,7 @@ class ThemeSettingsAppIconItemNode: ListViewItemNode, ItemListItemNode {
                                     name = icon.name
                             }
                         
-                            imageNode.setup(theme: item.theme, icon: image, title: NSAttributedString(string: name, font: selected ? selectedTextFont : textFont, textColor: selected  ? item.theme.list.itemAccentColor : item.theme.list.itemPrimaryTextColor, paragraphAlignment: .center), locked: !item.isPremium && icon.isSGPro, color: item.theme.list.itemPrimaryTextColor, bordered: bordered, selected: selected, action: {
+                            imageNode.setup(theme: item.theme, icon: image, title: NSAttributedString(string: name, font: selected ? selectedTextFont : textFont, textColor: selected  ? item.theme.list.itemAccentColor : item.theme.list.itemPrimaryTextColor, paragraphAlignment: .center), locked: false, color: item.theme.list.itemPrimaryTextColor, bordered: bordered, selected: selected, action: {
                                 item.updated(icon)
                             })
                         }

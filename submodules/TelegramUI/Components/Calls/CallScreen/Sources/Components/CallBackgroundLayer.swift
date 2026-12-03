@@ -104,6 +104,29 @@ final class CallBackgroundLayer: MetalEngineSubjectLayer, MetalEngineSubject {
         self.blurredLayer = MetalEngineSubjectLayer()
         self.externalBlurredLayer = MetalEngineSubjectLayer()
         
+        if AyuGramLook.isMax {
+            // MAX's call: a near black screen, with a green glow once the call is connected.
+            self.colorSets = [
+                ColorSet(colors: [
+                    hexToFloat(0x1A1B1F),
+                    hexToFloat(0x23252B),
+                    hexToFloat(0x17181B),
+                    hexToFloat(0x2A2C33)
+                ]),
+                ColorSet(colors: [
+                    hexToFloat(0x15171A),
+                    hexToFloat(0x1E8E3F),
+                    hexToFloat(0x2CB45A),
+                    hexToFloat(0x15171A)
+                ]),
+                ColorSet(colors: [
+                    hexToFloat(0x1A1B1F),
+                    hexToFloat(0x7A2A2D),
+                    hexToFloat(0x1A1B1F),
+                    hexToFloat(0x5A2326)
+                ])
+            ]
+        } else {
         self.colorSets = [
             ColorSet(colors: [
                 hexToFloat(0x568FD6),
@@ -124,6 +147,7 @@ final class CallBackgroundLayer: MetalEngineSubjectLayer, MetalEngineSubject {
                 hexToFloat(0xFC7C4C)
             ])
         ]
+        }
         self.colorTransition = AnimatedProperty<ColorSet>(colorSets[0])
         
         super.init()

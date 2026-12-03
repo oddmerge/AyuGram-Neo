@@ -128,7 +128,7 @@ private func actionForPeer(context: AccountContext, peer: EnginePeer, interfaceS
                 isBroadcast = true
             }
             // Before the participation switch below: a light join (in_news, not joined) shows the News states.
-            switch newsChannelBarAction(isBroadcast: isBroadcast, isInNews: channel.flags.contains(.isInNews), participation: participation, isMuted: isMuted, featureEnabled: isNewsFeedEnabled(appConfiguration: context.currentAppConfiguration.with { $0 }), pending: pending) {
+            switch newsChannelBarAction(isBroadcast: isBroadcast, isInNews: channel.flags.contains(.isInNews), participation: participation, isMuted: isMuted, featureEnabled: isNewsFeedEnabled(appConfiguration: context.currentAppConfiguration.with { $0 }, isPremium: context.isPremium), pending: pending) {
             case .addToNews:
                 return .addToNews
             case .addedToNews:
@@ -267,7 +267,6 @@ public final class ChatChannelSubscriberInputPanelNode: ChatInputPanelNode {
     private let newsActionDisposable = MetaDisposable()
     
     private var presentationInterfaceState: ChatPresentationInterfaceState?
-    
     private var legacyBar: LegacySubscriberBar?
     
     private var layoutData: (CGFloat, CGFloat, CGFloat, CGFloat, UIEdgeInsets, CGFloat, CGFloat, Bool, LayoutMetrics, DeviceMetrics)?
@@ -1213,7 +1212,6 @@ public final class ChatChannelSubscriberInputPanelNode: ChatInputPanelNode {
         return defaultHeight(metrics: metrics)
     }
 }
-
 private final class LegacySubscriberBar: UIView {
     private let centerButton: HighlightableButton
     private var sideButtons: [String: HighlightableButton] = [:]

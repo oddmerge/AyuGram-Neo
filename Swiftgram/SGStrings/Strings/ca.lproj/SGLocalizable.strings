@@ -80,9 +80,6 @@
 "Ayu.HistoryNoChats" = "Tria els xats per a l’historial. No es desa res fins que n’afegeixis almenys un.";
 "Ayu.HistoryEmptyInfo" = "Aquí apareixeran els missatges eliminats i editats.";
 "Ayu.AddAccountHelp" = "Pots afegir fins a 500 comptes amb números de telèfon diferents.";
-"Ayu.HeroGhostOn" = "Mode fantasma activat";
-"Ayu.HeroGhostOff" = "Mode fantasma desactivat";
-"Ayu.HeroHidden" = "Ocult: %@ de %@";
 "Ayu.GhostSubtitle" = "En línia, lectura, escriptura, gravació, pujada i històries";
 "Ayu.GhostFooter" = "El mode fantasma activa tots els interruptors de sota i en conserva els valors.";
 "Ayu.HideSection" = "Què amagar";
@@ -92,7 +89,6 @@
 "Ayu.ReadOnSend" = "Llegir el xat en respondre";
 "Ayu.ReadOnSendInfo" = "Un missatge enviat marca el xat com a llegit";
 "Ayu.QuickToggle" = "Interruptor a la pestanya Xats";
-"Ayu.QuickToggleInfo" = "Mantén premuda la pestanya Xats per activar o desactivar ràpidament el mode fantasma.";
 "Ayu.ContentSection" = "Contingut";
 "Ayu.IgnoreProtection" = "Ignorar la protecció de contingut";
 "Ayu.IgnoreProtectionInfo" = "Desar, copiar i reenviar des de xats protegits";
@@ -114,7 +110,7 @@
 
 "Settings.ContentSettings" = "Configuració del Contingut";
 
-"Settings.Tabs.Header" = "PESTANYES";
+"Settings.Tabs.Header" = "Pestanyes";
 "Settings.Tabs.HideTabBar" = "Amagar barra de pestanyes";
 "Settings.Tabs.ShowContacts" = "Mostrar Pestanya de Contactes";
 "Settings.Tabs.ShowNames" = "Mostrar noms de les pestanyes";
@@ -129,7 +125,6 @@
 /* Example: Hide "All Chats" */
 "Settings.Folders.AllChatsHidden" = "Amaga \"%@\"";
 "Settings.Folders.RememberLast" = "Obrir l'última carpeta";
-"Settings.Folders.RememberLast.Notice" = "Swiftgram obrirà l'última carpeta utilitzada després de reiniciar o canviar de compte.";
 
 "Settings.Folders.CompactNames" = "Espaiat més petit";
 "Settings.Folders.AllChatsTitle" = "Títol \"Tots els xats\"";
@@ -139,10 +134,10 @@
 "Settings.Folders.AllChatsTitle.none" = "Per defecte";
 
 
-"Settings.ChatList.Header" = "LLISTA DE XATS";
+"Settings.ChatList.Header" = "Llista de xats";
 "Settings.CompactChatList" = "Llista de xats compacta";
 
-"Settings.Profiles.Header" = "PERFILS";
+"Settings.Profiles.Header" = "Perfils";
 
 "Settings.Stories.Hide" = "Amagar Històries";
 "Settings.Stories.WarnBeforeView" = "Preguntar abans de veure";
@@ -160,10 +155,10 @@
 "Settings.Photo.SendLarge" = "Enviar fotos grans";
 "Settings.Photo.SendLarge.Notice" = "Incrementar el límit de mida en imatges comprimides a 2560px.";
 
-"Settings.VideoNotes.Header" = "VÍDEOS RODONS";
+"Settings.VideoNotes.Header" = "Vídeos rodons";
 "Settings.VideoNotes.StartWithRearCam" = "Començar amb càmera posterior";
 
-"Settings.CustomColors.Header" = "COLORS DEL COMPTE";
+"Settings.CustomColors.Header" = "Colors del compte";
 "Settings.CustomColors.Saturation" = "SATURACIÓ";
 /* Make sure to escape Percentage sign % */
 "Settings.CustomColors.Saturation.Notice" = "Estableix la saturació a 0%% per desactivar els colors del compte.";
@@ -197,7 +192,7 @@
 "Common.RestartRequired" = "Reinici requerit";
 "Common.RestartNow" = "Reiniciar Ara";
 "Common.OpenTelegram" = "Obrir Telegram";
-"Common.UseTelegramForPremium" = "Recorda que per obtenir Telegram Premium, has d'utilitzar l'aplicació oficial de Telegram. Un cop hagis obtingut Telegram Premium, totes les seves funcions estaran disponibles a Swiftgram.";
+"Common.UseTelegramForPremium" = "Recorda que per obtenir Telegram Premium, has d'utilitzar l'aplicació oficial de Telegram. Un cop hagis obtingut Telegram Premium, totes les seves funcions estaran disponibles a AyuGram.";
 
 "Message.HoldToShowOrReport" = "Mantingues per Mostrar o Informar.";
 
@@ -210,8 +205,8 @@
 "ContextMenu.SaveToCloud" = "Desar al Núvol";
 "ContextMenu.SelectFromUser" = "Seleccionar de l'Autor";
 
-"Settings.ContextMenu" = "MENÚ CONTEXTUAL";
-"Settings.ContextMenu.Notice" = "Les entrades desactivades estaran disponibles al submenú \"Swiftgram\".";
+"Settings.ContextMenu" = "Menú contextual";
+"Settings.ContextMenu.Notice" = "Les entrades desactivades estaran disponibles al submenú \"AyuGram\".";
 
 
 "Settings.ChatSwipeOptions" = "Opcions desplaçament de la llista de xats";
@@ -225,7 +220,7 @@
 "Settings.SendAsButton" = "\"%@\" Botó";
 "Settings.SnapDeletionEffect" = "Efectes d'eliminació de missatges";
 
-"Settings.Stickers.Size" = "GRANOR";
+"Settings.Stickers.Size" = "Granor";
 "Settings.Stickers.Timestamp" = "Mostra l'estona";
 
 "Settings.RecordingButton" = "Botó d'enregistrament de veu";
@@ -236,7 +231,7 @@
 /* Date when chat was created. "created: 24 May 2016" */
 "Chat.Created" = "creada: %@";
 
-/* Date when user joined the chat. "Joined Swiftgram Chat" */
+/* Date when user joined the chat. "Joined AyuGram Chat" */
 "Chat.JoinedDateTitle" = "Unida a %@";
 /* Date when user registered in Telegram. Will be shown like "Registered\n24 May 2016" */
 "Chat.RegDate" = "Inscrit";
@@ -252,7 +247,6 @@
 "Settings.hideChannelBottomButton" = "Amaga el panell inferior del canal";
 
 "Settings.CallConfirmation" = "Confirmació de trucada";
-"Settings.CallConfirmation.Notice" = "Swiftgram et demanarà la teva confirmació abans de fer una trucada.";
 
 /* Confirmation before making a Call */
 "CallConfirmation.Audio.Title" = "Vols fer una trucada?";
@@ -280,7 +274,6 @@
 "Ayu.SaveMedia" = "Desa els fitxers en memòria cau";
 "Ayu.BeforeEdit" = "Abans de l'edició";
 "Ayu.Deleted" = "Eliminat";
-"Ayu.ServerPresence" = "Al servidor: %@";
 "Ayu.ServerUnavailable" = "Estat del servidor no disponible";
 "Ayu.SendReadReceipt" = "Envia confirmació de lectura";
 "Ayu.ViewWithoutReceipt" = "Mostra sense confirmació";
@@ -302,7 +295,6 @@
 "Ayu.SilentAlways" = "Sempre";
 "Ayu.ScheduleInGhost" = "Envia com a programat";
 "Ayu.ScheduleInGhostInfo" = "En mode fantasma els missatges surten programats d'aquí a 12 segons, així mai apareixes en línia";
-"Ayu.ChatsSection" = "Xats";
 "Ayu.DisableAds" = "Amaga els missatges patrocinats";
 "Ayu.DisableLinkWarning" = "Sense avís als enllaços ocults";
 "Ayu.DisableGreeting" = "Sense adhesiu de salutació";

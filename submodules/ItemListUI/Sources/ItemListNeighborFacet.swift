@@ -70,8 +70,9 @@ public extension ItemListItem where Self: ListViewItem {
 
 /// Facet-based replacement for `itemListNeighbors(item:topItem:bottomItem:)`.
 ///
-/// Note the asymmetry carried over from the original: the `.reduced` inset is computed for the top
-/// neighbor only — the bottom branch has no `isTextItem` check.
+/// A text row is a caption, not part of the card: the row beside it keeps its corners, and the caption
+/// stays in the section so it is not pushed down by a section break. The `.reduced` inset still applies
+/// only when the previous section ends on a caption.
 public func itemListNeighbors(item: ItemListItem,
                               topFacet: ItemListNeighborFacet?,
                               bottomFacet: ItemListNeighborFacet?) -> ItemListNeighbors {
@@ -89,6 +90,9 @@ public func itemListNeighbors(item: ItemListItem,
                 }
             }
             topNeighbor = .otherSection(topInset)
+        } else if topFacet.isTextItem {
+            // A caption is not a card row. The row under it starts its own card, without a section break's gap.
+            topNeighbor = .otherSection(.none)
         } else {
             topNeighbor = .sameSection(alwaysPlain: topFacet.isAlwaysPlain)
         }
@@ -106,6 +110,9 @@ public func itemListNeighbors(item: ItemListItem,
                 bottomInset = .full
             }
             bottomNeighbor = .otherSection(bottomInset)
+        } else if bottomFacet.isTextItem {
+            // The caption stays in this section, so it sits against the card, and the card keeps its bottom corners.
+            bottomNeighbor = .otherSection(.none)
         } else {
             bottomNeighbor = .sameSection(alwaysPlain: bottomFacet.isAlwaysPlain)
         }

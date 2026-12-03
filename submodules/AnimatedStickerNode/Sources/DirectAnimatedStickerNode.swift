@@ -81,21 +81,14 @@ public final class DirectAnimatedStickerNode: ASDisplayNode, AnimatedStickerNode
     private var frameImages: [Int: UIImage] = [:]
     private var loadFrameTasks: [Int: LoadFrameTask] = [:]
     private var nextFrameTimer: SwiftSignalKit.Timer?
-    private var renderGateObserver: NSObjectProtocol?
+    
 
     override public init() {
 
         super.init()
-        
-        self.renderGateObserver = AyuGramRenderGate.observe({ [weak self] _ in
-            self?.updatePlayback()
-        })
     }
     
     deinit {
-        if let renderGateObserver = self.renderGateObserver {
-            NotificationCenter.default.removeObserver(renderGateObserver)
-        }
         self.sourceDisposable?.dispose()
         self.nextFrameTimer?.invalidate()
     }

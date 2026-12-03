@@ -5,12 +5,6 @@ import MtProtoKit
 import SGSimpleSettings
 
 
-public enum EarliestUnseenPersonalMentionMessageResult: Equatable {
-    case loading
-    case result(MessageId?)
-}
-
-
 private enum AyuEarliestUnseen {
     case loading
     case result(MessageId?)

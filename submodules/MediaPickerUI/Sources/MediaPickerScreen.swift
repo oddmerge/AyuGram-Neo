@@ -1,6 +1,6 @@
-import SGSimpleSettings
 import Foundation
 import UIKit
+import SGSimpleSettings
 import Display
 import AsyncDisplayKit
 import TelegramCore
@@ -363,6 +363,8 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
     private let selectedButtonNode: SelectedButtonNode
     
     public var openCamera: ((Any?) -> Void)?
+    /// AyuGram: "send as round video" for the one video chosen from the gallery (set by the chat).
+    public var ayuSendAsRoundVideo: (title: String, action: (PHAsset) -> Void)?
     public var opensChatCameraWithHolder = false
     public var presentSchedulePicker: (Bool, @escaping (Int32, Bool) -> Void) -> Void = { _, _ in }
     public var presentTimerPicker: (@escaping (Int32) -> Void) -> Void = { _ in }
@@ -400,7 +402,6 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
     public var isMinimized: Bool = false
     
     public var getCurrentSendMessageContextMediaPreview: (() -> ChatSendMessageContextScreenMediaPreview?)? = nil
-    public var ayuSendAsRoundVideo: (title: String, action: (PHAsset) -> Void)?
     
     fileprivate let usesMediaGridV2: Bool
     fileprivate let gridModeKind: MediaPickerGridModeKind
@@ -562,6 +563,7 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
             self.warpView = controller.warpContentsOnEdges ? WarpView(frame: CGRect()) : nil
             if controller.usesMediaGridV2, let interaction = controller.interaction {
                 let initialTheme = controller.presentationData.theme
+                let initialPresentationData = controller.presentationData
                 self.gridHost = MediaPickerMediaGridHost(
                     interaction: interaction,
                     mode: mediaPickerGridModeConfiguration(controller.gridModeKind),
@@ -570,6 +572,9 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
                     enableAnimations: controller.context.sharedContext.energyUsageSettings.fullTranslucency,
                     getTheme: { [weak controller] in
                         return controller?.presentationData.theme ?? initialTheme
+                    },
+                    getPresentationData: { [weak controller] in
+                        return controller?.presentationData ?? initialPresentationData
                     },
                     selectionPanBegan: { [weak controller] in
                         controller?.cancelPanGesture()
@@ -907,7 +912,7 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
             let isSimulator = false
             #endif
             let isIpad = LegacyCameraImpl.shared.isIpad
-            let cameraCellBranch: MediaPickerCameraCellBranch = SGSimpleSettings.shared.disableGalleryCamera ? .none : mediaPickerCameraCellBranch(
+            let cameraCellBranch = mediaPickerCameraCellBranch(
                 flagOn: controller.context.routesToChatMediaEditorV2(.inlineCameraCell) && controller.preparedCompletion != nil && controller.opensChatCameraWithHolder,
                 subject: cameraCellSubject,
                 isIpad: isIpad,
@@ -917,7 +922,7 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
             
             switch cameraCellBranch {
             case .legacyAttachmentCamera:
-                let enableAnimations = self.controller?.context.sharedContext.energyUsageSettings.fullTranslucency ?? true && !SGSimpleSettings.shared.disableGalleryCameraPreview
+                let enableAnimations = self.controller?.context.sharedContext.energyUsageSettings.fullTranslucency ?? true
   
                 let cameraView = TGAttachmentCameraView(forSelfPortrait: false, videoModeByDefault: controller.bannedSendPhotos != nil && controller.bannedSendVideos == nil)!
                 cameraView.clipsToBounds = true
@@ -949,16 +954,23 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
                 let tapGestureRecognizer = UITapGestureRecognizer(target: self, action: #selector(self.cameraTapped))
                 cameraPreviewView.addGestureRecognizer(tapGestureRecognizer)
                 self.modernCameraTapGestureRecognizer = tapGestureRecognizer
-                
-                let _ = (cameraPreviewView.isPreviewing
-                |> filter { $0 }
-                |> take(1)
-                |> deliverOnMainQueue).startStandalone(next: { [weak self] _ in
-                    self?.modernCameraView?.removePlaceholder(delay: 0.35)
-                })
-                
+
+                let enableAnimations = controller.context.sharedContext.energyUsageSettings.fullTranslucency
+                self.modernCameraHasLivePreview = enableAnimations
+
+                // Without a live preview the session is stopped right after its first frames (the camera starts
+                // itself when created), so the cell keeps its placeholder until the camera is opened.
+                if enableAnimations {
+                    let _ = (cameraPreviewView.isPreviewing
+                    |> filter { $0 }
+                    |> take(1)
+                    |> deliverOnMainQueue).startStandalone(next: { [weak self] _ in
+                        self?.modernCameraView?.removePlaceholder(delay: 0.35)
+                    })
+                }
+
                 self.cameraWrapperView.addSubview(cameraPreviewView)
-                
+
                 self.cameraActivateAreaNode.activate = { [weak self] in
                     self?.cameraTapped()
                     return true
@@ -982,8 +994,6 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
                     secondaryPreviewView: nil
                 )
                 self.modernCamera = camera
-                let enableAnimations = controller.context.sharedContext.energyUsageSettings.fullTranslucency && !SGSimpleSettings.shared.disableGalleryCameraPreview
-                self.modernCameraHasLivePreview = enableAnimations
             case .editorCamera:
                 let cameraImpl = LegacyCameraImpl.shared
                 var cameraPosition: Camera.Position = .back
@@ -1138,7 +1148,15 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
                 }
                 self.dismissInput()
                 if !self.modernCameraHasLivePreview {
+                    // The cell's stop disabled the preview's connection; nothing else enables it for the camera screen.
+                    previewView.isEnabled = true
                     camera.startCapture()
+                    let _ = (previewView.isPreviewing
+                    |> filter { $0 }
+                    |> take(1)
+                    |> deliverOnMainQueue).startStandalone(next: { [weak previewView] _ in
+                        previewView?.removePlaceholder(delay: 0.0)
+                    })
                 }
                 self.isModernCameraHandedOff = true
                 self.chatCameraCaptureState = nil
@@ -1156,6 +1174,9 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
                         if isChatCamera {
                             self.isModernCameraHandedOff = false
                             self.chatCameraCaptureState = nil
+                            if !self.modernCameraHasLivePreview {
+                                previewView?.resetPlaceholder(front: false)
+                            }
                             if !self.isModernCameraInvalidated {
                                 let _ = camera.setCaptureMode(.photo).startStandalone()
                             }
@@ -1188,10 +1209,8 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
                 if self.cameraCellBranch == .chatCamera {
                     self.scheduleChatCameraCaptureUpdate()
                 } else if isCameraActive {
-                    if !SGSimpleSettings.shared.disableGalleryCameraPreview {
-                        cameraView.isEnabled = true
-                        camera.startCapture()
-                    }
+                    cameraView.isEnabled = true
+                    camera.startCapture()
                 } else {
                     cameraView.isEnabled = false
                     camera.stopCapture()
@@ -1708,7 +1727,7 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
             
             self.openingMedia = true
             
-            self.currentGalleryController = presentLegacyMediaPickerGallery(context: controller.context, peer: controller.peer, threadTitle: controller.threadTitle, chatLocation: controller.chatLocation, isScheduledMessages: controller.isScheduledMessages, isActionButtonDone: controller.isActionButtonDone, presentationData: self.presentationData, source: .fetchResult(fetchResult: fetchResult, index: index, reversed: reversed), immediateThumbnail: immediateThumbnail, selectionContext: interaction.selectionState?.selectionLimit == 1 ? nil : interaction.selectionState, editingContext: interaction.editingState, asFile: controller.subjectIsFile, hasSilentPosting: true, hasSchedule: hasSchedule, hasTimer: hasTimer, updateHiddenMedia: { [weak self] id in
+            self.currentGalleryController = presentLegacyMediaPickerGallery(context: controller.context, peer: controller.peer, threadTitle: controller.threadTitle, chatLocation: controller.chatLocation, isScheduledMessages: controller.isScheduledMessages, isActionButtonDone: controller.isActionButtonDone, presentationData: self.presentationData, source: .fetchResult(fetchResult: fetchResult, index: index, reversed: reversed), immediateThumbnail: immediateThumbnail, selectionContext: interaction.selectionState?.selectionLimit == 1 ? nil : interaction.selectionState, editingContext: interaction.editingState, asFile: controller.subjectIsFile, hasSilentPosting: true, hasSchedule: hasSchedule, hasTimer: hasTimer, ayuSendAsRoundVideo: controller.ayuSendAsRoundVideo, updateHiddenMedia: { [weak self] id in
                 self?.hiddenMediaId.set(.single(id))
             }, initialLayout: layout, transitionHostView: { [weak self] in
                 return self?.gridHost.view
@@ -1738,7 +1757,7 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
                 self?.controller?.dismissAll()
             }, editCover: { [weak self] dimensions, completion in
                 self?.controller?.editCover(dimensions, completion)
-            }, ayuSendAsRoundVideo: controller.subjectIsFile ? nil : controller.ayuSendAsRoundVideo)
+            })
         }
         
         fileprivate func openSelectedMedia(item: TGMediaSelectableItem, immediateThumbnail: UIImage?) {
@@ -1761,7 +1780,7 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
             }
             
             self.openingMedia = true
-            self.currentGalleryController = presentLegacyMediaPickerGallery(context: controller.context, peer: controller.peer, threadTitle: controller.threadTitle, chatLocation: controller.chatLocation, isScheduledMessages: controller.isScheduledMessages, presentationData: self.presentationData, source: .selection(item: item), immediateThumbnail: immediateThumbnail, selectionContext: interaction.selectionState, editingContext: interaction.editingState, asFile: controller.subjectIsFile, hasSilentPosting: true, hasSchedule: true, hasTimer: hasTimer, updateHiddenMedia: { [weak self] id in
+            self.currentGalleryController = presentLegacyMediaPickerGallery(context: controller.context, peer: controller.peer, threadTitle: controller.threadTitle, chatLocation: controller.chatLocation, isScheduledMessages: controller.isScheduledMessages, presentationData: self.presentationData, source: .selection(item: item), immediateThumbnail: immediateThumbnail, selectionContext: interaction.selectionState, editingContext: interaction.editingState, asFile: controller.subjectIsFile, hasSilentPosting: true, hasSchedule: true, hasTimer: hasTimer, ayuSendAsRoundVideo: controller.ayuSendAsRoundVideo, updateHiddenMedia: { [weak self] id in
                 self?.hiddenMediaId.set(.single(id))
             }, initialLayout: layout, transitionHostView: { [weak self] in
                 return self?.selectionNode?.view
@@ -1785,7 +1804,7 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
                 self?.controller?.dismissAll()
             }, editCover: { _, _ in
                 
-            }, ayuSendAsRoundVideo: controller.subjectIsFile ? nil : controller.ayuSendAsRoundVideo)
+            })
         }
         
         private func openChatMediaGallery(source: ChatMediaGallerySource, immediateThumbnail: UIImage?, transitionHostView: @escaping () -> UIView?) -> Bool {
@@ -1852,7 +1871,6 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
             let presentSchedulePicker = controller.presentSchedulePicker
             let presentTimerPicker = controller.presentTimerPicker
             let getCaptionPanelView = controller.getCaptionPanelView
-            let sendAsRoundVideo: (title: String, action: (PHAsset) -> Void)? = isFilePreview || isPassport || controller.isScheduledMessages ? nil : controller.ayuSendAsRoundVideo
             let parameters = ChatMediaGalleryParameters(
                 source: source,
                 itemStore: store,
@@ -1911,8 +1929,7 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
                     self?.controller?.dismissAll()
                 },
                 isFilePreview: isFilePreview,
-                isCropOnly: isPassport,
-                sendAsRoundVideo: sendAsRoundVideo
+                isCropOnly: isPassport
             )
             guard let galleryController = context.sharedContext.makeChatMediaGalleryController(context: context, parameters: parameters) else {
                 return false
@@ -4035,6 +4052,17 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
         self.controllerNode.hiddenMediaId.set(.single(id))
     }
     
+    /// Where the "N selected" pill starts. The flat bar's close button is a word, not the 44 point glass circle, and the pill
+    /// stands after it (it used to cover the end of "Закрыть").
+    private func selectedButtonOriginX(layout: ContainerViewLayout) -> CGFloat {
+        var x = selectedButtonMinX(layout: layout)
+        if AyuLegacyUI.isEnabled {
+            let stripLeftInset: CGFloat = layout.safeInsets.left != layout.safeInsets.right ? layout.safeInsets.left : 0.0
+            x = max(x, stripLeftInset + 16.0 + self.cancelButtonNode.labelWidth + 14.0)
+        }
+        return x
+    }
+    
     override public func containerLayoutUpdated(_ layout: ContainerViewLayout, transition: ContainedViewLayoutTransition) {
         super.containerLayoutUpdated(layout, transition: transition)
                 
@@ -4056,18 +4084,6 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
 
 final class MediaPickerContext: AttachmentMediaPickerContext {
     private weak var controller: MediaPickerScreenImpl?
-
-    var ayuSendAsRoundVideo: (title: String, action: () -> Void)? {
-        guard let controller = self.controller, let handler = controller.ayuSendAsRoundVideo else {
-            return nil
-        }
-        guard let items = controller.interaction?.selectionState?.selectedItems(), items.count == 1, let item = items.first as? TGMediaAsset, item.isVideo, let asset = item.backingAsset else {
-            return nil
-        }
-        return (handler.title, {
-            handler.action(asset)
-        })
-    }
     
     var selectionCount: Signal<Int, NoError> {
         if let controller = self.controller, case .assets(_, .story) = controller.subject {
@@ -4156,6 +4172,19 @@ final class MediaPickerContext: AttachmentMediaPickerContext {
         }
     }
     
+    var ayuSendAsRoundVideo: (title: String, action: () -> Void)? {
+        guard let controller = self.controller, let handler = controller.ayuSendAsRoundVideo, let selectionContext = controller.interaction?.selectionState else {
+            return nil
+        }
+        let selected = selectionContext.selectedItems() ?? []
+        guard selected.count == 1, let asset = selected.first as? TGMediaAsset, asset.isVideo, let backingAsset = asset.backingAsset else {
+            return nil
+        }
+        return (handler.title, {
+            handler.action(backingAsset)
+        })
+    }
+
     var hasTimers: Bool {
         guard let controller = self.controller else {
             return false
@@ -4883,33 +4912,29 @@ public func avatarMediaPickerController(
             (context.sharedContext.mainWindow?.viewController as? NavigationController)?.topViewController?.present(picker, animated: true, completion: nil)
         }
         let presentationData = avatarPresentationData
-        let controller = ActionSheetController(presentationData: presentationData)
-        let dismissAction: () -> Void = { [weak controller] in
-            controller?.dismissAnimated()
-        }
-        
-        var items: [ActionSheetButtonItem] = [
-            ActionSheetButtonItem(title: presentationData.strings.Settings_SetNewProfilePhotoOrVideo, color: .accent, action: {
-                dismissAction()
+        var actions: [AlertScreen.Action] = [
+            AlertScreen.Action(title: presentationData.strings.Settings_SetNewProfilePhotoOrVideo, type: .default, action: {
                 openMediaPicker()
             })
         ]
         if allowsEmojiAvatar {
-            items.append(ActionSheetButtonItem(title: presentationData.strings.ProfilePhoto_SetEmoji, color: .accent, action: {
-                dismissAction()
+            actions.append(AlertScreen.Action(title: presentationData.strings.ProfilePhoto_SetEmoji, type: .default, action: {
                 completion(nil, nil, CGRect(), nil, false, { _ in return nil }, {})
             }))
         }
         if canDelete {
-            items.append(ActionSheetButtonItem(title: presentationData.strings.MediaPicker_RemovePhoto, color: .destructive, action: {
-                dismissAction()
+            actions.append(AlertScreen.Action(title: presentationData.strings.MediaPicker_RemovePhoto, type: .destructive, action: {
                 performDelete()
             }))
         }
-        controller.setItemGroups([
-            ActionSheetItemGroup(items: items),
-            ActionSheetItemGroup(items: [ActionSheetButtonItem(title: presentationData.strings.Common_Cancel, action: { dismissAction() })])
-        ])
+        actions.append(AlertScreen.Action(title: presentationData.strings.Common_Cancel))
+        let controller = AlertScreen(
+            configuration: AlertScreen.Configuration(actionAlignment: .vertical),
+            title: presentationData.strings.Privacy_ProfilePhoto,
+            text: "",
+            actions: actions,
+            updatedPresentationData: (initial: presentationData, signal: .single(presentationData))
+        )
         return (controller, holder)
     } else {
         let presentationData = avatarPresentationData

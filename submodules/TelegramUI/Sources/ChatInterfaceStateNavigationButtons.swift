@@ -282,7 +282,50 @@ func rightNavigationButtonForChatInterfaceState(context: AccountContext, present
         }
     }
 
+    // MAX has no avatar at the right: a call button (for a person) and the chat's menu, with the avatar before the title.
+    if AyuGramLook.isMax, let button = maxChatNavigationButton(action: .maxCall, context: context, presentationInterfaceState: presentationInterfaceState, strings: strings, currentButton: currentButton, target: target, selector: selector) ?? maxChatNavigationButton(action: .maxMore, context: context, presentationInterfaceState: presentationInterfaceState, strings: strings, currentButton: currentButton, target: target, selector: selector) {
+        return button
+    }
+
     return chatInfoNavigationButton
+}
+
+private func maxChatNavigationButton(action: ChatNavigationButtonAction, context: AccountContext, presentationInterfaceState: ChatPresentationInterfaceState, strings: PresentationStrings, currentButton: ChatNavigationButton?, target: Any?, selector: Selector?) -> ChatNavigationButton? {
+    guard case let .peer(peerId) = presentationInterfaceState.chatLocation, peerId != context.account.peerId, presentationInterfaceState.chatLocation.threadId == nil else {
+        return nil
+    }
+    if case .standard(.default) = presentationInterfaceState.mode {
+    } else {
+        return nil
+    }
+    let peer = presentationInterfaceState.renderedPeer?.peer
+    if action != .maxMore {
+        guard let user = peer as? TelegramUser, user.botInfo == nil, peerId.namespace == Namespaces.Peer.CloudUser else {
+            return nil
+        }
+    }
+    if let currentButton, currentButton.action == action {
+        return currentButton
+    }
+    let imageName: String
+    let label: String
+    switch action {
+    case .maxVideo:
+        imageName = "AorusMax/videocam_on_24"
+        label = strings.PeerInfo_ButtonVideoCall
+    case .maxCall:
+        imageName = "AorusMax/call_24"
+        label = strings.Conversation_Call
+    default:
+        imageName = "AorusMax/dots_vertical_24"
+        label = strings.Common_More
+    }
+    guard let image = generateTintedImage(image: UIImage(bundleImageName: imageName), color: presentationInterfaceState.theme.rootController.navigationBar.primaryTextColor) else {
+        return nil
+    }
+    let buttonItem = UIBarButtonItem(image: image, style: .plain, target: target, action: selector)
+    buttonItem.accessibilityLabel = label
+    return ChatNavigationButton(action: action, buttonItem: buttonItem)
 }
 
 func secondaryRightNavigationButtonForChatInterfaceState(context: AccountContext, presentationInterfaceState: ChatPresentationInterfaceState, strings: PresentationStrings, currentButton: ChatNavigationButton?, target: Any?, selector: Selector?, chatInfoNavigationButton: ChatNavigationButton?, moreInfoNavigationButton: ChatNavigationButton?, sideListKind: ChatSideListKind?) -> ChatNavigationButton? {
@@ -307,6 +350,11 @@ func secondaryRightNavigationButtonForChatInterfaceState(context: AccountContext
         if case .peer(context.account.peerId) = presentationInterfaceState.chatLocation, presentationInterfaceState.subject != .scheduledMessages, presentationInterfaceState.hasSavedChats {
             return moreInfoNavigationButton
         }
+    }
+    
+    // MAX: the menu beside the call button of a person (a group or channel has the menu alone, as the first button).
+    if AyuGramLook.isMax, let user = presentationInterfaceState.renderedPeer?.peer as? TelegramUser, user.botInfo == nil, let button = maxChatNavigationButton(action: .maxMore, context: context, presentationInterfaceState: presentationInterfaceState, strings: strings, currentButton: currentButton, target: target, selector: selector) {
+        return button
     }
     
     return nil

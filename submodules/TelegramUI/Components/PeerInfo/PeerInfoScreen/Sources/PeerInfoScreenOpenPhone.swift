@@ -33,7 +33,7 @@ extension PeerInfoScreenNode {
     }
 
     func openPhone(value: String, node: ASDisplayNode, gesture: ContextGesture?, progress: Promise<Bool>?) {
-        if let entry = ayuGramProfileEntry(peerId: self.data?.peer?.id ?? self.peerId, refresh: false), entry.isFakeNumber(value) {
+        if let entry = ayuGramProfileEntry(peerId: self.data?.peer?.id ?? self.peerId), entry.isFakeNumber(value) {
             var realPhone: String?
             if case let .user(user) = self.data?.peer {
                 realPhone = user.phone.flatMap { AyuGramProfileEntry.normalizeNumber($0) }

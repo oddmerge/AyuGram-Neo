@@ -2,7 +2,6 @@ load("@build_bazel_rules_swift//swift:swift.bzl", "swift_library")
 
 sgdeps = [
     "//Swiftgram/SGSimpleSettings:SGSimpleSettings",
-    "//Swiftgram/SGIAP:SGIAP"
 ]
 
 swift_library(
@@ -15,7 +14,9 @@ swift_library(
         "-warnings-as-errors",
     ],
     deps = sgdeps + [
+        "//submodules/TelegramUI/Components/CoreList:CoreList",
         "//submodules/TelegramAudio:TelegramAudio",
+        "//submodules/AudioFeatureExtraction",
         "//submodules/AsyncDisplayKit:AsyncDisplayKit",
         "//submodules/TemporaryCachedPeerDataManager:TemporaryCachedPeerDataManager",
         "//submodules/DeviceLocationManager:DeviceLocationManager",

@@ -1,6 +1,7 @@
 import Foundation
 import UIKit
 import TelegramCore
+import SGSimpleSettings
 import LegacyMediaPickerUI
 import MediaEditor
 
@@ -135,7 +136,7 @@ public func mediaPickerChatMediaSendFallback(selection: MediaPickerChatMediaSend
 }
 
 public func mediaPickerChatMediaSendGlobalOptions(selection: MediaPickerChatMediaSendSelection, editing: MediaPickerChatMediaSendEditing, saveEditedPhotosToCameraRoll: Bool = false) -> ChatMediaSendGlobalOptions {
-    return ChatMediaSendGlobalOptions(grouping: selection.grouping, forcedCaption: editing.forcedCaption, forceHd: editing.isHighQualityPhoto, saveEditedPhotosToCameraRoll: saveEditedPhotosToCameraRoll)
+    return ChatMediaSendGlobalOptions(grouping: selection.grouping, forcedCaption: editing.forcedCaption, forceHd: editing.isHighQualityPhoto || SGSimpleSettings.shared.sendLargePhotos, saveEditedPhotosToCameraRoll: saveEditedPhotosToCameraRoll)
 }
 
 public func mediaPickerChatMediaSendItems(selection: MediaPickerChatMediaSendSelection, editing: MediaPickerChatMediaSendEditing, store: ChatMediaEditorItemStore, assetFor: (String) -> MediaPickerChatMediaSendSource?, fileNameFor: (String) -> String?, legacyMedia: [String: ChatMediaSendLegacyMedia] = [:]) -> [ChatMediaSendItem] {

@@ -27,8 +27,12 @@ extension PeerInfoScreenNode {
                 strongSelf.context.sharedContext.navigateToChatController(NavigateToChatControllerParams(navigationController: navigationController, context: strongSelf.context, chatLocation: .peer(peer), subject: subject, updateTextInputState: inputState, activateInput: inputState != nil ? .text : nil, keepStack: .always, peekData: peekData))
             case .info:
                 if let strongSelf = self, peer.restrictionText(platform: "ios", contentSettings: strongSelf.context.currentContentSettings.with { $0 }) == nil {
-                    if let infoController = strongSelf.context.sharedContext.makePeerInfoController(context: strongSelf.context, updatedPresentationData: nil, peer: peer, mode: .generic, avatarInitiallyExpanded: false, fromChat: false, requestsContext: nil) {
-                        strongSelf.controller?.push(infoController)
+                    let context = strongSelf.context
+                    let controller = strongSelf.controller
+                    Task { @MainActor [weak controller] in
+                        context.sharedContext.pushPeerInfoController(context: context, peer: peer, source: controller, push: { infoController in
+                            controller?.push(infoController)
+                        })
                     }
                 }
             case let .withBotStartPayload(startPayload):
@@ -213,7 +217,7 @@ extension PeerInfoScreenNode {
     }
 
     func ayuFakeUsernameIfAny(_ value: String) -> String? {
-        guard let entry = ayuGramProfileEntry(peerId: self.data?.peer?.id ?? self.peerId, refresh: false), let name = AyuGramProfileEntry.normalizeUsername(value), entry.usernames.contains(name) else {
+        guard let entry = ayuGramProfileEntry(peerId: self.data?.peer?.id ?? self.peerId), let name = AyuGramProfileEntry.normalizeUsername(value), entry.usernames.contains(name) else {
             return nil
         }
         if let peer = self.data?.peer, peer.usernames.contains(where: { $0.username.lowercased() == name }) {

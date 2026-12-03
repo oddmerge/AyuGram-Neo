@@ -4,25 +4,6 @@ import CoreMedia
 import CoreVideo
 import QuartzCore
 
-enum AyuGramSilentVideo {
-    enum Failure: Error { case noVideo }
-
-    static func composition(from asset: AVAsset) throws -> AVMutableComposition {
-        guard let video = asset.tracks(withMediaType: .video).first else {
-            throw Failure.noVideo
-        }
-        let output = AVMutableComposition()
-        guard let track = output.addMutableTrack(withMediaType: .video, preferredTrackID: kCMPersistentTrackID_Invalid) else {
-            throw Failure.noVideo
-        }
-        let range = video.timeRange
-        guard range.duration.isNumeric, CMTimeCompare(range.duration, .zero) > 0 else { throw Failure.noVideo }
-        try track.insertTimeRange(range, of: video, at: .zero)
-        track.preferredTransform = video.preferredTransform
-        return output
-    }
-}
-
 final class AyuGramSilentVideoRenderer {
     let layer = AVSampleBufferDisplayLayer()
     var firstFrameDisplayed: (() -> Void)?

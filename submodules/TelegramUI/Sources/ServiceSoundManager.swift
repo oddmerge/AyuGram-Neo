@@ -2,6 +2,7 @@ import Foundation
 import SwiftSignalKit
 import AudioToolbox
 import AppBundle
+import Display
 
 private func loadSystemSoundFromBundle(name: String) -> SystemSoundID? {
     let path = "\(getAppBundle().resourcePath!)/\(name)"
@@ -20,8 +21,9 @@ public final class ServiceSoundManager {
     
     init() {
         self.queue.async {
-            self.messageDeliverySound = loadSystemSoundFromBundle(name: "MessageSent.mp3")
-            self.incomingMessageSound = loadSystemSoundFromBundle(name: "notification.mp3")
+            // The MAX look brings its own sounds for a sent and a received message.
+            self.messageDeliverySound = loadSystemSoundFromBundle(name: AyuGramLook.isMax ? "AorusMaxSentMessage.aiff" : "MessageSent.mp3")
+            self.incomingMessageSound = loadSystemSoundFromBundle(name: AyuGramLook.isMax ? "AorusMaxMessageIn.m4a" : "notification.mp3")
         }
     }
     

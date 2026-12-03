@@ -21,16 +21,6 @@ func roundVideoNeutralZoomFactor(device: AVCaptureDevice) -> CGFloat {
     return max(1.0, CGFloat(switchOverFactors[index - 1].doubleValue))
 }
 
-@available(iOS 13.0, *)
-func roundVideoMultiCamSupports(devices: [AVCaptureDevice]) -> Bool {
-    let discoverySession = AVCaptureDevice.DiscoverySession(deviceTypes: devices.map(\.deviceType), mediaType: .video, position: .unspecified)
-    return discoverySession.supportedMultiCamDeviceSets.contains(where: { deviceSet in
-        return devices.allSatisfy { device in
-            return deviceSet.contains(where: { $0.uniqueID == device.uniqueID })
-        }
-    })
-}
-
 public protocol RoundVideoCameraInitializationReporting: AnyObject {
     var roundVideoInitializationFailed: Signal<Bool, NoError> { get }
 }
@@ -54,6 +44,10 @@ final class CameraNeo: NSObject, CameraProtocol, RoundVideoCameraInitializationR
     private let previewView: CameraPreviewView?
     private let secondaryPreviewView: CameraPreviewView?
 
+    var roundVideoInitializationFailed: Signal<Bool, NoError> {
+        return self.initializationFailedPromise.get()
+    }
+
     private let sessionQueue = DispatchQueue(label: "Camera.Session", qos: .userInitiated)
     private let mediaQueue = DispatchQueue(label: "Camera.Media", qos: .userInitiated)
     private let sessionQueueKey = DispatchSpecificKey<Void>()
@@ -63,8 +57,6 @@ final class CameraNeo: NSObject, CameraProtocol, RoundVideoCameraInitializationR
     private var wantsRunning = false
     private var isConfigured = false
     private var isInvalidated = false
-    private var allowsUltraWideBackDevice = true
-    private var multiCamCostsRequiredDowngrade = false
 
     private var backDevice: AVCaptureDevice?
     private var frontDevice: AVCaptureDevice?
@@ -248,10 +240,6 @@ final class CameraNeo: NSObject, CameraProtocol, RoundVideoCameraInitializationR
         return self.positionPromise.get()
     }
 
-    var roundVideoInitializationFailed: Signal<Bool, NoError> {
-        return self.initializationFailedPromise.get()
-    }
-
     func togglePosition() {
         let currentPosition = self.positionValue.with { $0 }
         self.setPosition(currentPosition == .front ? .back : .front)
@@ -327,6 +315,9 @@ final class CameraNeo: NSObject, CameraProtocol, RoundVideoCameraInitializationR
     }
 
     func endExposureTargetBiasChange() {
+    }
+
+    func setCaptureOrientation(_ orientation: CameraVideoOrientation?) {
     }
 
     func takePhoto() -> Signal<PhotoCaptureResult, NoError> {
@@ -553,7 +544,7 @@ final class CameraNeo: NSObject, CameraProtocol, RoundVideoCameraInitializationR
 
     func setZoomLevel(_ zoomLevel: CGFloat) {
         self.updateZoom { device in
-            return roundVideoNeutralZoomFactor(device: device) * (1.0 + zoomLevel)
+            return 1.0 + zoomLevel
         }
     }
 
@@ -569,7 +560,7 @@ final class CameraNeo: NSObject, CameraProtocol, RoundVideoCameraInitializationR
                 return
             }
             self.withLockedDevice(device) { device in
-                device.ramp(toVideoZoomFactor: self.clampedZoom(zoomLevel * roundVideoNeutralZoomFactor(device: device), device: device), withRate: Float(rate))
+                device.ramp(toVideoZoomFactor: self.clampedZoom(zoomLevel, device: device), withRate: Float(rate))
             }
         }
     }
@@ -648,7 +639,6 @@ final class CameraNeo: NSObject, CameraProtocol, RoundVideoCameraInitializationR
             return
         }
 
-        self.sessionFrameRate = self.negotiatedSessionFrameRate()
         self.session.beginConfiguration()
         self.session.sessionPreset = .inputPriority
         var videoConfigured: Bool
@@ -658,17 +648,14 @@ final class CameraNeo: NSObject, CameraProtocol, RoundVideoCameraInitializationR
             videoConfigured = self.configureSingleCameraVideo(position: self.positionValue.with { $0 }, addOutput: true)
         }
         let audioConfigured = !self.configuration.audio || self.configureAudio()
+        if !audioConfigured {
+            // The camera fails as before; the route says which audio device was in it (#288).
+            self.log?("audio input not configured: \(CameraAudioRoute.current.description)")
+        }
         self.session.commitConfiguration()
         self.configureVideoStabilization()
         if videoConfigured && self.useMultiCam {
             videoConfigured = self.configureSupportedMultiCamCosts()
-        }
-        let ultraWideMayHaveFailed = !videoConfigured || (self.useMultiCam && self.multiCamCostsRequiredDowngrade)
-        if ultraWideMayHaveFailed && self.allowsUltraWideBackDevice && self.ultraWideBackDevice() != nil {
-            self.allowsUltraWideBackDevice = false
-            self.tearDownSession()
-            self.configureSession()
-            return
         }
         self.logCaptureState(reason: "configured")
 
@@ -682,8 +669,6 @@ final class CameraNeo: NSObject, CameraProtocol, RoundVideoCameraInitializationR
             initializationStatus = .ready
         }
         let _ = self.captureInitializationStatus.modify { _ in initializationStatus }
-        let negotiatedFrameRate = self.sessionFrameRate
-        let _ = self.recordingFrameRate.modify { _ in negotiatedFrameRate }
         if !self.isConfigured {
             self.initializationFailedPromise.set(true)
             self.tearDownSession()
@@ -719,7 +704,6 @@ final class CameraNeo: NSObject, CameraProtocol, RoundVideoCameraInitializationR
         }
         self.session.addInput(videoInput)
         self.configureFrameRate(self.sessionFrameRate, device: device, input: videoInput)
-        self.applyNeutralZoom(device: device)
 
         if addOutput {
             guard let output = self.makeVideoOutput(), self.session.canAddOutput(output) else {
@@ -765,7 +749,6 @@ final class CameraNeo: NSObject, CameraProtocol, RoundVideoCameraInitializationR
         multiCamSession.addInputWithNoConnections(frontInput)
         self.configureFrameRate(self.sessionFrameRate, device: backDevice, input: backInput)
         self.configureFrameRate(self.sessionFrameRate, device: frontDevice, input: frontInput)
-        self.applyNeutralZoom(device: backDevice)
         multiCamSession.addOutputWithNoConnections(backOutput)
         multiCamSession.addOutputWithNoConnections(frontOutput)
 
@@ -800,7 +783,7 @@ final class CameraNeo: NSObject, CameraProtocol, RoundVideoCameraInitializationR
         previewView: CameraPreviewView?,
         mirrored: Bool
     ) -> Bool {
-        let videoPorts = input.ports(for: .video, sourceDeviceType: input.device.deviceType, sourceDevicePosition: input.device.position)
+        let videoPorts = input.ports.filter { $0.mediaType == .video }
         guard !videoPorts.isEmpty else {
             return false
         }
@@ -829,9 +812,19 @@ final class CameraNeo: NSObject, CameraProtocol, RoundVideoCameraInitializationR
         return true
     }
 
+    // The log lines name no device: its name can carry the owner's (the route's port types are logged instead, #288).
     private func configureAudio() -> Bool {
-        guard let audioDevice = AVCaptureDevice.default(for: .audio),
-              let input = try? AVCaptureDeviceInput(device: audioDevice) else {
+        guard let audioDevice = AVCaptureDevice.default(for: .audio) else {
+            self.log?("audio input: no audio capture device")
+            return false
+        }
+        let input: AVCaptureDeviceInput
+        do {
+            input = try AVCaptureDeviceInput(device: audioDevice)
+        } catch {
+            // The domain and code only: an AVFoundation error's user info can describe the device.
+            let nsError = error as NSError
+            self.log?("audio input: not opened (\(nsError.domain) \(nsError.code))")
             return false
         }
         let output = AVCaptureAudioDataOutput()
@@ -839,21 +832,25 @@ final class CameraNeo: NSObject, CameraProtocol, RoundVideoCameraInitializationR
 
         if self.useMultiCam, #available(iOS 13.0, *), let multiCamSession = self.session as? AVCaptureMultiCamSession {
             guard multiCamSession.canAddInput(input), multiCamSession.canAddOutput(output) else {
+                self.log?("audio input: not added (canAddInput \(multiCamSession.canAddInput(input)), canAddOutput \(multiCamSession.canAddOutput(output)))")
                 return false
             }
             multiCamSession.addInputWithNoConnections(input)
             multiCamSession.addOutputWithNoConnections(output)
             let audioPorts = input.ports.filter { $0.mediaType == .audio }
             guard !audioPorts.isEmpty else {
+                self.log?("audio input: no audio ports")
                 return false
             }
             let connection = AVCaptureConnection(inputPorts: audioPorts, output: output)
             guard multiCamSession.canAddConnection(connection) else {
+                self.log?("audio input: not connected (\(audioPorts.count) audio ports)")
                 return false
             }
             multiCamSession.addConnection(connection)
         } else {
             guard self.session.canAddInput(input), self.session.canAddOutput(output) else {
+                self.log?("audio input: not added (canAddInput \(self.session.canAddInput(input)), canAddOutput \(self.session.canAddOutput(output)))")
                 return false
             }
             self.session.addInput(input)
@@ -885,41 +882,7 @@ final class CameraNeo: NSObject, CameraProtocol, RoundVideoCameraInitializationR
         return output
     }
 
-    private func bestRoundVideoFrameRate(device: AVCaptureDevice) -> Double? {
-        return self.frameRateCandidates.first(where: { frameRate in
-            return roundVideoCaptureFormat(for: device, requiresMultiCam: self.useMultiCam, mode: self.roundVideoMode, frameRate: frameRate, outputSide: self.outputSide) != nil
-        })
-    }
-
-    private func ultraWideBackDevice() -> AVCaptureDevice? {
-        guard self.allowsUltraWideBackDevice, #available(iOS 13.0, *) else {
-            return nil
-        }
-        guard let wideDevice = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .back), let wideFrameRate = self.bestRoundVideoFrameRate(device: wideDevice) else {
-            return nil
-        }
-        let frontDevice = self.useMultiCam ? AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .front) : nil
-        if self.useMultiCam && frontDevice == nil {
-            return nil
-        }
-        for deviceType in [AVCaptureDevice.DeviceType.builtInDualWideCamera, AVCaptureDevice.DeviceType.builtInTripleCamera] {
-            guard let device = AVCaptureDevice.default(deviceType, for: .video, position: .back), device.isVirtualDevice, roundVideoNeutralZoomFactor(device: device) > 1.0 else {
-                continue
-            }
-            if let frontDevice, !roundVideoMultiCamSupports(devices: [device, frontDevice]) {
-                continue
-            }
-            if let frameRate = self.bestRoundVideoFrameRate(device: device), frameRate >= wideFrameRate {
-                return device
-            }
-        }
-        return nil
-    }
-
     private func makeVideoDevice(position: Camera.Position) -> AVCaptureDevice? {
-        if position == .back, let device = self.ultraWideBackDevice() {
-            return device
-        }
         if let device = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: position) {
             return device
         }
@@ -1009,32 +972,26 @@ final class CameraNeo: NSObject, CameraProtocol, RoundVideoCameraInitializationR
         }
 
         let initialProfile: RoundVideoCaptureProfile = self.roundVideoMode == .vga ? .vga : .high
-        let initialFrameRate = self.sessionFrameRate
-        self.multiCamCostsRequiredDowngrade = false
-        for frameRate in self.frameRateCandidates where frameRate <= initialFrameRate {
-            for maximumProfile in RoundVideoCaptureProfile.allCases where maximumProfile.rawValue >= initialProfile.rawValue {
-                if maximumProfile != initialProfile || frameRate != initialFrameRate {
-                    guard let backFormat = roundVideoCaptureFormat(for: backDevice, requiresMultiCam: true, mode: self.roundVideoMode, maximumProfile: maximumProfile, frameRate: frameRate, outputSide: self.outputSide),
-                          let frontFormat = roundVideoCaptureFormat(for: frontDevice, requiresMultiCam: true, mode: self.roundVideoMode, maximumProfile: maximumProfile, frameRate: frameRate, outputSide: self.outputSide) else {
-                        continue
-                    }
-                    session.beginConfiguration()
-                    let backConfigured = self.applyCaptureFormat(backFormat, device: backDevice, frameRate: frameRate)
-                    let frontConfigured = self.applyCaptureFormat(frontFormat, device: frontDevice, frameRate: frameRate)
-                    self.configureFrameRate(frameRate, device: backDevice, input: backInput)
-                    self.configureFrameRate(frameRate, device: frontDevice, input: frontInput)
-                    session.commitConfiguration()
-                    guard backConfigured && frontConfigured else {
-                        return false
-                    }
-                    self.sessionFrameRate = frameRate
-                    self.configureVideoStabilization()
+        for maximumProfile in RoundVideoCaptureProfile.allCases where maximumProfile.rawValue >= initialProfile.rawValue {
+            if maximumProfile != initialProfile {
+                guard let backFormat = roundVideoCaptureFormat(for: backDevice, requiresMultiCam: true, mode: self.roundVideoMode, maximumProfile: maximumProfile, frameRate: self.sessionFrameRate, outputSide: self.outputSide),
+                      let frontFormat = roundVideoCaptureFormat(for: frontDevice, requiresMultiCam: true, mode: self.roundVideoMode, maximumProfile: maximumProfile, frameRate: self.sessionFrameRate, outputSide: self.outputSide) else {
+                    continue
                 }
-                self.logCaptureState(reason: "MultiCam budget")
-                if roundVideoCaptureCostsAreSupported(hardwareCost: session.hardwareCost, systemPressureCost: session.systemPressureCost) {
-                    self.multiCamCostsRequiredDowngrade = maximumProfile != initialProfile || frameRate != initialFrameRate
-                    return true
+                session.beginConfiguration()
+                let backConfigured = self.applyCaptureFormat(backFormat, device: backDevice, frameRate: self.sessionFrameRate)
+                let frontConfigured = self.applyCaptureFormat(frontFormat, device: frontDevice, frameRate: self.sessionFrameRate)
+                self.configureFrameRate(self.sessionFrameRate, device: backDevice, input: backInput)
+                self.configureFrameRate(self.sessionFrameRate, device: frontDevice, input: frontInput)
+                session.commitConfiguration()
+                guard backConfigured && frontConfigured else {
+                    return false
                 }
+                self.configureVideoStabilization()
+            }
+            self.logCaptureState(reason: "MultiCam budget")
+            if roundVideoCaptureCostsAreSupported(hardwareCost: session.hardwareCost, systemPressureCost: session.systemPressureCost) {
+                return true
             }
         }
         return false
@@ -1112,11 +1069,7 @@ final class CameraNeo: NSObject, CameraProtocol, RoundVideoCameraInitializationR
             self.session.removeInput(singleVideoInput)
         }
         self.singleVideoInput = nil
-        var configured = self.configureSingleCameraVideo(position: position, addOutput: false)
-        if !configured && position == .back && self.ultraWideBackDevice() != nil {
-            self.allowsUltraWideBackDevice = false
-            configured = self.configureSingleCameraVideo(position: position, addOutput: false)
-        }
+        let configured = self.configureSingleCameraVideo(position: position, addOutput: false)
         self.session.commitConfiguration()
         self.configureVideoStabilization()
         self.logCaptureState(reason: "camera switched")
@@ -1173,7 +1126,7 @@ final class CameraNeo: NSObject, CameraProtocol, RoundVideoCameraInitializationR
     }
 
     private func clampedZoom(_ value: CGFloat, device: AVCaptureDevice) -> CGFloat {
-        let minimum = max(1.0, device.minAvailableVideoZoomFactor, roundVideoNeutralZoomFactor(device: device) * 0.5)
+        let minimum = max(1.0, device.minAvailableVideoZoomFactor)
         let maximum = max(minimum, device.maxAvailableVideoZoomFactor)
         return min(maximum, max(minimum, value))
     }

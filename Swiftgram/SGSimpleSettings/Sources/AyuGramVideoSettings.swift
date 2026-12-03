@@ -46,10 +46,6 @@ public struct AyuGramVideoSettings: Codable, Equatable {
         return Double(AyuGramVideoSettings.roundFrameRates.contains(self.roundFrameRate) ? self.roundFrameRate : 30)
     }
 
-    public var roundIsOverridden: Bool {
-        return self.roundSide != 480 || self.roundFps > 30.0
-    }
-
     public func roundBitrate(side: Int, fps: Double) -> Int {
         if let roundBitrateOverride = self.roundBitrateOverride {
             return roundBitrateOverride

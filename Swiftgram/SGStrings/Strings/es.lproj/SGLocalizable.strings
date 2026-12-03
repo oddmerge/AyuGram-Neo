@@ -80,9 +80,6 @@
 "Ayu.HistoryNoChats" = "Elige los chats para el historial. No se guarda nada hasta que añadas al menos uno.";
 "Ayu.HistoryEmptyInfo" = "Aquí aparecerán los mensajes eliminados y editados.";
 "Ayu.AddAccountHelp" = "Puedes añadir hasta 500 cuentas con distintos números de teléfono.";
-"Ayu.HeroGhostOn" = "Modo fantasma activado";
-"Ayu.HeroGhostOff" = "Modo fantasma desactivado";
-"Ayu.HeroHidden" = "Oculto: %@ de %@";
 "Ayu.GhostSubtitle" = "En línea, lectura, escritura, grabación, subida e historias";
 "Ayu.GhostFooter" = "El modo fantasma activa todos los interruptores de abajo y conserva sus propios valores.";
 "Ayu.HideSection" = "Qué ocultar";
@@ -92,7 +89,6 @@
 "Ayu.ReadOnSend" = "Leer el chat al responder";
 "Ayu.ReadOnSendInfo" = "Un mensaje enviado marca el chat como leído";
 "Ayu.QuickToggle" = "Interruptor en la pestaña Chats";
-"Ayu.QuickToggleInfo" = "Mantén pulsada la pestaña Chats para activar o desactivar rápidamente el modo fantasma.";
 "Ayu.ContentSection" = "Contenido";
 "Ayu.IgnoreProtection" = "Ignorar la protección de contenido";
 "Ayu.IgnoreProtectionInfo" = "Guardar, copiar y reenviar desde chats protegidos";
@@ -114,7 +110,7 @@
 
 "Settings.ContentSettings" = "Configuración de contenido";
 
-"Settings.Tabs.Header" = "PESTAÑAS";
+"Settings.Tabs.Header" = "Pestañas";
 "Settings.Tabs.HideTabBar" = "Ocultar barra de pestaña";
 "Settings.Tabs.ShowContacts" = "Mostrar pestaña de Contactos";
 "Settings.Tabs.ShowNames" = "Mostrar nombres de pestañas";
@@ -129,7 +125,6 @@
 /* Example: Hide "All Chats" */
 "Settings.Folders.AllChatsHidden" = "Ocultar \"%@\"";
 "Settings.Folders.RememberLast" = "Abrir última carpeta";
-"Settings.Folders.RememberLast.Notice" = "Swiftgram abrirá la última carpeta usada después de reiniciar o cambiar de cuenta";
 
 "Settings.Folders.CompactNames" = "Espaciado más pequeño";
 "Settings.Folders.AllChatsTitle" = "Título \"Todos los Chats\"";
@@ -139,10 +134,10 @@
 "Settings.Folders.AllChatsTitle.none" = "Por defecto";
 
 
-"Settings.ChatList.Header" = "LISTA DE CHAT";
+"Settings.ChatList.Header" = "Lista de chat";
 "Settings.CompactChatList" = "Lista de Chat de Compacto";
 
-"Settings.Profiles.Header" = "PROFILES";
+"Settings.Profiles.Header" = "Profiles";
 
 "Settings.Stories.Hide" = "Ocultar Historias";
 "Settings.Stories.WarnBeforeView" = "Preguntar antes de ver";
@@ -160,10 +155,10 @@
 "Settings.Photo.SendLarge" = "Enviar fotos grandes";
 "Settings.Photo.SendLarge.Notice" = "Aumentar el límite de tamaño de las imágenes comprimidas a 2560px";
 
-"Settings.VideoNotes.Header" = "VIDEOS REDONDOS";
+"Settings.VideoNotes.Header" = "Videos redondos";
 "Settings.VideoNotes.StartWithRearCam" = "Comenzar con la cámara trasera";
 
-"Settings.CustomColors.Header" = "COLORES DE LA CUENTA";
+"Settings.CustomColors.Header" = "Colores de la cuenta";
 "Settings.CustomColors.Saturation" = "SATURACIÓN";
 /* Make sure to escape Percentage sign % */
 "Settings.CustomColors.Saturation.Notice" = "Establecer saturación en 0%% para desactivar los colores de la cuenta";
@@ -197,7 +192,7 @@
 "Common.RestartRequired" = "Es necesario reiniciar";
 "Common.RestartNow" = "Reiniciar ahora";
 "Common.OpenTelegram" = "Abrir Telegram";
-"Common.UseTelegramForPremium" = "Ten en cuenta que para obtener Telegram Premium, debes usar la aplicación oficial de Telegram. Una vez que haya obtenido Telegram Premium, todas sus características estarán disponibles en Swiftgram.";
+"Common.UseTelegramForPremium" = "Ten en cuenta que para obtener Telegram Premium, debes usar la aplicación oficial de Telegram. Una vez que haya obtenido Telegram Premium, todas sus características estarán disponibles en AyuGram.";
 
 "Message.HoldToShowOrReport" = "Mantenga presionado para mostrar o reportar.";
 
@@ -210,8 +205,8 @@
 "ContextMenu.SaveToCloud" = "Guardar en la nube";
 "ContextMenu.SelectFromUser" = "Seleccionar del autor";
 
-"Settings.ContextMenu" = "MENÚ CONTEXTUAL";
-"Settings.ContextMenu.Notice" = "Las entradas desactivadas estarán disponibles en el submenú \"Swiftgram\".";
+"Settings.ContextMenu" = "Menú contextual";
+"Settings.ContextMenu.Notice" = "Las entradas desactivadas estarán disponibles en el submenú \"AyuGram\".";
 
 
 "Settings.ChatSwipeOptions" = "Opciones de deslizamiento de la lista de chats";
@@ -225,7 +220,7 @@
 "Settings.SendAsButton" = "Botón \"%@\"";
 "Settings.SnapDeletionEffect" = "Efectos de eliminación de mensajes";
 
-"Settings.Stickers.Size" = "TAMAÑO";
+"Settings.Stickers.Size" = "Tamaño";
 "Settings.Stickers.Timestamp" = "Mostrar marca de tiempo";
 
 "Settings.RecordingButton" = "Botón de grabación de voz";
@@ -236,7 +231,7 @@
 /* Date when chat was created. "created: 24 May 2016" */
 "Chat.Created" = "creado: %@";
 
-/* Date when user joined the chat. "Joined Swiftgram Chat" */
+/* Date when user joined the chat. "Joined AyuGram Chat" */
 "Chat.JoinedDateTitle" = "Unido a %@";
 /* Date when user registered in Telegram. Will be shown like "Registered\n24 May 2016" */
 "Chat.RegDate" = "Registrado";
@@ -252,7 +247,6 @@
 "Settings.hideChannelBottomButton" = "Ocultar Panel Inferior del Canal";
 
 "Settings.CallConfirmation" = "Confirmación de llamada";
-"Settings.CallConfirmation.Notice" = "Swiftgram pedirá tu confirmación antes de realizar una llamada.";
 
 /* Confirmation before making a Call */
 "CallConfirmation.Audio.Title" = "¿Hacer una llamada?";
@@ -280,7 +274,6 @@
 "Ayu.SaveMedia" = "Guardar multimedia en caché";
 "Ayu.BeforeEdit" = "Antes de editar";
 "Ayu.Deleted" = "Eliminado";
-"Ayu.ServerPresence" = "En el servidor: %@";
 "Ayu.ServerUnavailable" = "Estado del servidor no disponible";
 "Ayu.SendReadReceipt" = "Enviar confirmación de lectura";
 "Ayu.ViewWithoutReceipt" = "Ver sin confirmación";
@@ -302,7 +295,6 @@
 "Ayu.SilentAlways" = "Siempre";
 "Ayu.ScheduleInGhost" = "Enviar como programado";
 "Ayu.ScheduleInGhostInfo" = "En modo fantasma los mensajes salen programados en 12 segundos, así nunca apareces en línea";
-"Ayu.ChatsSection" = "Chats";
 "Ayu.DisableAds" = "Ocultar mensajes patrocinados";
 "Ayu.DisableLinkWarning" = "Sin aviso en enlaces ocultos";
 "Ayu.DisableGreeting" = "Sin sticker de saludo";

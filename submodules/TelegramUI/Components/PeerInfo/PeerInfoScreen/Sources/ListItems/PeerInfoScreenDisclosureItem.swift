@@ -86,6 +86,11 @@ final class PeerInfoScreenDisclosureItem: PeerInfoScreenItem {
         self.action = action
     }
     
+    /// The same row under another id (and, if given, another title): a section keys its rows by id.
+    func withId(_ id: AnyHashable, text: String? = nil) -> PeerInfoScreenDisclosureItem {
+        return PeerInfoScreenDisclosureItem(id: id, label: self.label, additionalBadgeLabel: self.additionalBadgeLabel, additionalBadgeIcon: self.additionalBadgeIcon, text: text ?? self.text, icon: self.icon, iconSignal: self.iconSignal, hasArrow: self.hasArrow, labelAccessibilityText: self.labelAccessibilityText, action: self.action)
+    }
+    
     func node() -> PeerInfoScreenItemNode {
         return PeerInfoScreenDisclosureItemNode()
     }

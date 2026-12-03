@@ -5,7 +5,6 @@ sgdeps = [
 ]
 
 sgsrcs = [
-    "//Swiftgram/SGStatus:SGStatus"
 ]
 
 swift_library(

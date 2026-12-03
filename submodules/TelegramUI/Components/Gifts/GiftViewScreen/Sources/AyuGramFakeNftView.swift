@@ -2,13 +2,13 @@ import Foundation
 import TelegramCore
 import AccountContext
 import TelegramPresentationData
+import AyuGramProfileExtras
 
-public func ayuGramFakeNftViewScreen(context: AccountContext, gift: StarGift.UniqueGift) -> GiftViewScreen {
-    let presentationData = context.sharedContext.currentPresentationData.with { $0 }
+public func ayuGramFakeNftViewScreen(context: AccountContext, peerId: EnginePeer.Id, gift: StarGift.UniqueGift) -> GiftViewScreen {
     return GiftViewScreen(
         context: context,
-        subject: .uniqueGift(gift.withResellAmounts(nil), nil),
-        customAction: GiftViewScreen.CustomAction(title: presentationData.strings.Common_Close, action: {}),
-        ayuFakeNft: true
+        subject: .uniqueGift(ayuGramLarpOwnedGift(gift, owner: peerId), nil),
+        ayuFakeNft: true,
+        ayuFakePeerId: peerId
     )
 }

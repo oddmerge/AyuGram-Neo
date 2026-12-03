@@ -369,6 +369,7 @@ private final class ChatMessageDateContentNode: ASDisplayNode {
     }
     
     /// The parked date's label: the date in the primary text colour, where the gray one is.
+    /// The parked date's label: the date in the primary text colour, where the gray one is.
     private func layoutParkedLabel(_ parkedLabelNode: TextNode) {
         let titleFont = Font.medium(min(18.0, floor(self.presentationData.fontSize.baseDisplaySize * 13.0 / 17.0)))
         let (layout, apply) = TextNode.asyncLayout(parkedLabelNode)(TextNodeLayoutArguments(attributedString: NSAttributedString(string: self.text, font: titleFont, textColor: self.presentationData.theme.theme.list.itemPrimaryTextColor), backgroundColor: nil, maximumNumberOfLines: 1, truncationType: .end, constrainedSize: CGSize(width: 320.0, height: CGFloat.greatestFiniteMagnitude), alignment: .natural, cutout: nil, insets: UIEdgeInsets()))
@@ -475,6 +476,7 @@ private final class ChatMessageDateContentNode: ASDisplayNode {
         return chatMessageBubblelessDateState(stickDistanceFactor: self.stickDistanceFactor, isFlashing: self.isFlashing).takesTaps
     }
     
+    
     func updateBackgroundColor(color: UIColor, enableBlur: Bool) {
         self.backgroundNode.updateColor(color: color, enableBlur: enableBlur, transition: .immediate)
     }
@@ -503,11 +505,6 @@ private final class ChatMessageDateContentNode: ASDisplayNode {
             let glassFrame = backgroundFrame.insetBy(dx: -6.0, dy: -3.0)
             transition.updateFrame(view: glassView, frame: glassFrame)
             glassView.update(size: glassFrame.size, cornerRadius: glassFrame.height * 0.5, isDark: self.presentationData.theme.theme.overallDarkAppearance, tintColor: .init(kind: .panel), isVisible: chatMessageBubblelessDateState(stickDistanceFactor: self.stickDistanceFactor, isFlashing: self.isFlashing).showsIsland, transition: ComponentTransition(transition))
-        }
-        if let legacyIslandNode = self.legacyIslandNode {
-            let islandFrame = backgroundFrame.insetBy(dx: -6.0, dy: -3.0)
-            transition.updateFrame(node: legacyIslandNode, frame: islandFrame)
-            legacyIslandNode.update(size: islandFrame.size, cornerRadius: islandFrame.height * 0.5, transition: transition)
         }
                 
         if let backgroundContent = self.backgroundContent {

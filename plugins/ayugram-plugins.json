@@ -1,0 +1,95 @@
+{
+  "schema": 1,
+  "name": "AyuGram starter plugins",
+  "plugins": [
+    {
+      "id": "appearance-pack",
+      "name": "Extra appearance",
+      "version": "1.2",
+      "description": "App-wide font, square avatars, your own glass look, the old interface without glass, Interface 2.0 and the MAX interface: colours, tabs, wallpapers, sounds, icon and a welcome tour. Settings: Plugins, this plugin's row.",
+      "author": "AyuGram",
+      "url": "https://raw.githubusercontent.com/YOUR-NAME/ayugram-plugins/HEAD/src/appearance-pack.js",
+      "sha256": "99d793a77a7867bec37adb987ab20d910bd097ff5bab7a6603d68617fb4c6086",
+      "size": 910,
+      "categories": [
+        "appearance"
+      ],
+      "domains": [],
+      "permissions": [
+        "appearance"
+      ]
+    },
+    {
+      "id": "hello-plugin",
+      "name": "Hello Plugin",
+      "version": "1.0",
+      "description": "A small example for plugin authors: a message menu item that counts how often it was used.",
+      "author": "AyuGram",
+      "url": "https://raw.githubusercontent.com/YOUR-NAME/ayugram-plugins/HEAD/src/hello-plugin.js",
+      "sha256": "fc8c0cb694bf32b578006b1d56f485b3b76b1f4b2351366fba5d76d3de7ded4f",
+      "size": 766,
+      "categories": [
+        "example",
+        "developer"
+      ],
+      "domains": [],
+      "permissions": [
+        "ui.inject"
+      ]
+    },
+    {
+      "id": "keyword-alert",
+      "name": "Keyword Alert",
+      "version": "1.0",
+      "description": "Shows a notification when a new message contains one of your words. Edit the words from a message's menu.",
+      "author": "AyuGram",
+      "url": "https://raw.githubusercontent.com/YOUR-NAME/ayugram-plugins/HEAD/src/keyword-alert.js",
+      "sha256": "dbc9daddd7bdceca497499a9a8672d265e61137cc8aa68b6b3871cef577a3b49",
+      "size": 1732,
+      "categories": [
+        "notifications"
+      ],
+      "domains": [],
+      "permissions": [
+        "messages.read",
+        "notifications",
+        "ui.inject"
+      ]
+    },
+    {
+      "id": "link-cleaner",
+      "name": "Link Cleaner",
+      "version": "1.0",
+      "description": "Removes tracking parameters (utm_*, fbclid, gclid, igshid and similar) from links before they are sent.",
+      "author": "AyuGram",
+      "url": "https://raw.githubusercontent.com/YOUR-NAME/ayugram-plugins/HEAD/src/link-cleaner.js",
+      "sha256": "9b7f52fdb5a4a5280b004c56f0bd5ae45dd927558955a3d31d0ec3a4462b8eea",
+      "size": 1563,
+      "categories": [
+        "text",
+        "privacy"
+      ],
+      "domains": [],
+      "permissions": [
+        "messages.intercept"
+      ]
+    },
+    {
+      "id": "smart-typography",
+      "name": "Smart Typography",
+      "version": "1.0",
+      "description": "Turns \"...\" into an ellipsis, \" - \" into a dash and runs of spaces into one. Code and links are left alone.",
+      "author": "AyuGram",
+      "url": "https://raw.githubusercontent.com/YOUR-NAME/ayugram-plugins/HEAD/src/smart-typography.js",
+      "sha256": "a51f679e96c6cf28b5b3e347085289c9fb0647c1d7694c6636f924808bed15da",
+      "size": 920,
+      "categories": [
+        "text"
+      ],
+      "domains": [],
+      "permissions": [
+        "messages.intercept"
+      ]
+    }
+  ]
+}

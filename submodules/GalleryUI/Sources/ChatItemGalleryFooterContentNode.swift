@@ -1,5 +1,3 @@
-import SGStrings
-import SGSimpleSettings
 import Foundation
 import UIKit
 import AsyncDisplayKit
@@ -176,10 +174,6 @@ final class ChatItemGalleryFooterContentNode: GalleryFooterContentNode, ASScroll
     private var currentWebPageAndMedia: (TelegramMediaWebpage, EngineRawMedia)?
     private var mediaSubject: GalleryMediaSubject?
     private let messageContextDisposable = MetaDisposable()
-    private let ayuViewLookupDisposable = MetaDisposable()
-    private var ayuViewButton: SolidRoundedButtonNode?
-    private var ayuViewInProgress = false
-    private let ayuPresent: (ViewController, Any?) -> Void
     
     private var videoFramePreviewNode: (ASImageNode, ImmediateTextNode)?
     
@@ -216,6 +210,9 @@ final class ChatItemGalleryFooterContentNode: GalleryFooterContentNode, ASScroll
     
     var performAction: ((GalleryControllerInteractionTapAction) -> Void)?
     var openActionOptions: ((GalleryControllerInteractionTapAction, EngineRawMessage) -> Void)?
+    /// The long-pressed caption entity's centre, in window coordinates, set just before `openActionOptions`;
+    /// `GalleryController` takes it (once) to anchor the entity's menu.
+    var pendingActionOptionsLocation: CGPoint?
     
     private var isAd: Bool {
         if self.currentMessage?.adAttribute != nil {
@@ -396,7 +393,6 @@ final class ChatItemGalleryFooterContentNode: GalleryFooterContentNode, ASScroll
     
     init(context: AccountContext, presentationData: PresentationData, present: @escaping (ViewController, Any?) -> Void = { _, _ in }) {
         self.context = context
-        self.ayuPresent = present
         self.presentationData = presentationData
         self.theme = presentationData.theme
         self.strings = presentationData.strings
@@ -480,6 +476,7 @@ final class ChatItemGalleryFooterContentNode: GalleryFooterContentNode, ASScroll
         }
         self.textNode.longTapAttributeAction = { [weak self] attributes, index in
             if let strongSelf = self, let action = strongSelf.actionForAttributes(attributes, index), let message = strongSelf.currentMessage {
+                strongSelf.pendingActionOptionsLocation = strongSelf.actionOptionsLocation(attributes: attributes, index: index)
                 strongSelf.openActionOptions?(action, message)
             } else {
                 
@@ -524,7 +521,7 @@ final class ChatItemGalleryFooterContentNode: GalleryFooterContentNode, ASScroll
                 let theme = defaultDarkPresentationTheme
                 let updatedPresentationData: (initial: PresentationData, signal: Signal<PresentationData, NoError>) = (self.context.sharedContext.currentPresentationData.with({ $0 }).withUpdated(theme: theme), self.context.sharedContext.presentationData |> map { $0.withUpdated(theme: theme) })
                 
-                let shareController = self.context.sharedContext.makeShareScreen(context: self.context, params: ShareControllerParams(subject: .text(text.string), externalShare: true, immediateExternalShare: false, updatedPresentationData: updatedPresentationData))
+                let shareController = self.context.sharedContext.makeShareScreen(context: self.context, params: ShareControllerParams(subject: .text(text.string), externalShare: true, updatedPresentationData: updatedPresentationData))
 
                 self.controllerInteraction?.presentController(shareController, nil)
             case .lookup:
@@ -701,7 +698,6 @@ final class ChatItemGalleryFooterContentNode: GalleryFooterContentNode, ASScroll
     
     deinit {
         self.messageContextDisposable.dispose()
-        self.ayuViewLookupDisposable.dispose()
         self.codeHighlightState?.disposable.dispose()
     }
     
@@ -818,6 +814,27 @@ final class ChatItemGalleryFooterContentNode: GalleryFooterContentNode, ASScroll
         return result
     }
     
+    private func actionOptionsLocation(attributes: [NSAttributedString.Key: Any], index: Int) -> CGPoint {
+        let names = [
+            TelegramTextAttributes.URL,
+            TelegramTextAttributes.PeerMention,
+            TelegramTextAttributes.PeerTextMention,
+            TelegramTextAttributes.BotCommand,
+            TelegramTextAttributes.Hashtag,
+            TelegramTextAttributes.Timecode
+        ]
+        for name in names where attributes[NSAttributedString.Key(rawValue: name)] != nil {
+            if let rects = self.textNode.attributeRects(name: name, at: index), var rect = rects.first {
+                for other in rects.dropFirst() {
+                    rect = rect.union(other)
+                }
+                return self.textNode.view.convert(CGPoint(x: rect.midX, y: rect.midY), to: nil)
+            }
+        }
+        let bounds = self.textNode.bounds
+        return self.textNode.view.convert(CGPoint(x: bounds.midX, y: bounds.midY), to: nil)
+    }
+    
     private func actionForAttributes(_ attributes: [NSAttributedString.Key: Any], _ index: Int) -> GalleryControllerInteractionTapAction? {
         if let url = attributes[NSAttributedString.Key(rawValue: TelegramTextAttributes.URL)] as? String {
             var concealed = true
@@ -881,19 +898,7 @@ final class ChatItemGalleryFooterContentNode: GalleryFooterContentNode, ASScroll
     }
     
     func setMessage(_ message: EngineRawMessage, mediaSubject: GalleryMediaSubject? = nil, displayInfo: Bool = true, translateToLanguage: String? = nil, peerIsCopyProtected: Bool = false, displayPictureInPictureButton: Bool = false, settingsButtonState: SettingsButtonState? = nil, displayTextRecognitionButton: Bool = false, displayStickersButton: Bool = false, animated: Bool = false) {
-        let ayuMessageChanged = self.currentMessage?.id != message.id
         self.currentMessage = message
-        if ayuMessageChanged {
-            self.ayuViewInProgress = false
-            self.ayuUpdateViewButton(available: false)
-            self.ayuViewLookupDisposable.set((self.context.account.postbox.transaction { transaction -> Bool in
-                guard let original = transaction.getMessage(message.id), ayuPrivateMediaDisplayMessage(original) != nil else { return false }
-                return !original.attributes.contains(where: { ($0 as? ConsumableContentMessageAttribute)?.consumed == true })
-            } |> deliverOnMainQueue).start(next: { [weak self] available in
-                guard let self, self.currentMessage?.id == message.id else { return }
-                self.ayuUpdateViewButton(available: available)
-            }))
-        }
         self.mediaSubject = mediaSubject
         
         var displayInfo = displayInfo
@@ -1211,46 +1216,6 @@ final class ChatItemGalleryFooterContentNode: GalleryFooterContentNode, ASScroll
         self.hasExpandedCaptionPromise.set(scrollView.contentOffset.y > 1.0)
     }
     
-    private func ayuUpdateViewButton(available: Bool) {
-        if available {
-            if self.ayuViewButton == nil {
-                let data = self.context.sharedContext.currentPresentationData.with { $0 }
-                let button = SolidRoundedButtonNode(title: i18n("Ayu.View", data.strings.baseLanguageCode), theme: SolidRoundedButtonTheme(backgroundColor: data.theme.list.itemAccentColor, foregroundColor: data.theme.list.itemCheckColors.foregroundColor), height: 44.0, cornerRadius: 22.0)
-                button.pressed = { [weak self] in self?.ayuConfirmView() }
-                self.contentNode.addSubnode(button)
-                self.ayuViewButton = button
-            }
-        } else {
-            self.ayuViewButton?.removeFromSupernode()
-            self.ayuViewButton = nil
-        }
-        self.requestLayout?(.immediate)
-    }
-
-    private func ayuConfirmView() {
-        guard let messageId = self.currentMessage?.id, !self.ayuViewInProgress else { return }
-        let data = self.context.sharedContext.currentPresentationData.with { $0 }
-        self.ayuPresent(standardTextAlertController(theme: AlertControllerTheme(presentationData: data), title: i18n("Ayu.ReportPhotoView", data.strings.baseLanguageCode), text: i18n("Ayu.ViewWarning", data.strings.baseLanguageCode), actions: [
-            TextAlertAction(type: .genericAction, title: data.strings.Common_Cancel, action: {}),
-            TextAlertAction(type: .defaultAction, title: i18n("Ayu.View", data.strings.baseLanguageCode), action: { [weak self] in
-                guard let self, self.currentMessage?.id == messageId, !self.ayuViewInProgress else { return }
-                self.ayuViewInProgress = true
-                self.ayuViewButton?.isEnabled = false
-                let _ = (self.context.engine.messages.ayuReportContentViewed(messageId: messageId)
-                |> deliverOnMainQueue).startStandalone(next: { [weak self] success in
-                    guard let self, self.currentMessage?.id == messageId else { return }
-                    self.ayuViewInProgress = false
-                    if success {
-                        self.ayuUpdateViewButton(available: false)
-                    } else {
-                        self.ayuViewButton?.isEnabled = true
-                        self.ayuPresent(standardTextAlertController(theme: AlertControllerTheme(presentationData: data), title: i18n("Ayu.ReceiptError", data.strings.baseLanguageCode), text: "", actions: [TextAlertAction(type: .defaultAction, title: data.strings.Common_OK, action: {})]), nil)
-                    }
-                })
-            })
-        ]), nil)
-    }
-
     override func updateLayout(size: CGSize, metrics: LayoutMetrics, leftInset: CGFloat, rightInset: CGFloat, bottomInset: CGFloat, contentInset: CGFloat, transition: ContainedViewLayoutTransition) -> LayoutInfo {
         self.validLayout = (size, metrics, leftInset, rightInset, bottomInset, contentInset)
         
@@ -1541,14 +1506,6 @@ final class ChatItemGalleryFooterContentNode: GalleryFooterContentNode, ASScroll
             centerControlItems = []
         }
         
-        if let button = self.ayuViewButton {
-            panelHeight += 52.0
-            let buttonWidth = min(380.0, width - leftInset - rightInset - 32.0)
-            let buttonHeight = button.updateLayout(width: buttonWidth, transition: transition)
-            transition.updateFrame(node: button, frame: CGRect(x: leftInset + (width - leftInset - rightInset - buttonWidth) / 2.0, y: panelHeight - buttonPanelInsets.bottom - 44.0 - 8.0 - buttonHeight, width: buttonWidth, height: buttonHeight))
-            needsShadow = true
-        }
-
         let buttonPanelSize = self.buttonPanel.update(
             transition: ComponentTransition(transition),
             component: AnyComponent(GlassControlPanelComponent(
@@ -1565,8 +1522,7 @@ final class ChatItemGalleryFooterContentNode: GalleryFooterContentNode, ASScroll
                     items: rightControlItems,
                     background: .panel
                 ),
-                centerAlignmentIfPossible: true,
-                legacyPlain: true
+                centerAlignmentIfPossible: true
             )),
             environment: {},
             containerSize: CGSize(width: size.width - buttonPanelInsets.left - buttonPanelInsets.right, height: 44.0)
@@ -1658,7 +1614,6 @@ final class ChatItemGalleryFooterContentNode: GalleryFooterContentNode, ASScroll
         self.statusNode.alpha = 1.0
         self.playbackControlButton.alpha = 1.0
         self.buttonNode?.alpha = 1.0
-        self.ayuViewButton?.alpha = 1.0
     }
     
     override func animateOut(transition: ContainedViewLayoutTransition) {
@@ -1688,7 +1643,6 @@ final class ChatItemGalleryFooterContentNode: GalleryFooterContentNode, ASScroll
         self.statusNode.alpha = 0.0
         self.playbackControlButton.alpha = 0.0
         self.buttonNode?.alpha = 0.0
-        self.ayuViewButton?.alpha = 0.0
     }
 
     @objc func fullscreenButtonPressed() {
@@ -1763,20 +1717,24 @@ final class ChatItemGalleryFooterContentNode: GalleryFooterContentNode, ASScroll
         }
     }
 
-    private func deleteButtonSourceView() -> UIView? {
+    private func buttonSourceView(id: String) -> UIView? {
         guard let buttonPanelView = self.buttonPanel.view as? GlassControlPanelComponent.View else {
             return nil
         }
-        if let rightItemView = buttonPanelView.rightItemView, let itemView = rightItemView.itemView(id: AnyHashable("delete")) {
-            return itemView
-        } else if let centerItemView = buttonPanelView.centerItemView, let itemView = centerItemView.itemView(id: AnyHashable("delete")) {
-            return itemView
+        for groupView in [buttonPanelView.leftItemView, buttonPanelView.centerItemView, buttonPanelView.rightItemView] {
+            if let groupView, let itemView = groupView.itemView(id: AnyHashable(id)) {
+                return itemView
+            }
         }
         return buttonPanelView
     }
     
     private func presentDeleteContextMenu(items: [ContextMenuItem], presentationData: PresentationData) {
-        guard let controller = self.controllerInteraction?.controller(), let sourceView = self.deleteButtonSourceView() else {
+        self.presentButtonContextMenu(sourceId: "delete", items: items, presentationData: presentationData)
+    }
+    
+    private func presentButtonContextMenu(sourceId: String, items: [ContextMenuItem], presentationData: PresentationData, keepInteracting: (() -> Bool)? = nil) {
+        guard let controller = self.controllerInteraction?.controller(), let sourceView = self.buttonSourceView(id: sourceId) else {
             self.interacting?(false)
             return
         }
@@ -1786,6 +1744,9 @@ final class ChatItemGalleryFooterContentNode: GalleryFooterContentNode, ASScroll
             items: .single(ContextController.Items(content: .list(items)))
         )
         contextController.dismissed = { [weak self] in
+            if let keepInteracting, keepInteracting() {
+                return
+            }
             self?.interacting?(false)
         }
         controller.presentInGlobalOverlay(contextController)
@@ -2177,26 +2138,28 @@ final class ChatItemGalleryFooterContentNode: GalleryFooterContentNode, ASScroll
                             }
                         }
                         
-                        let actionSheet = ActionSheetController(presentationData: presentationData)
-                        let items: [ActionSheetItem] = [
-                            ActionSheetButtonItem(title: singleText, color: .accent, action: { [weak actionSheet] in
-                                actionSheet?.dismissAnimated()
-                                shareAction([currentMessage])
-                            }),
-                            ActionSheetButtonItem(title: multipleText, color: .accent, action: { [weak actionSheet] in
-                                actionSheet?.dismissAnimated()
-                                shareAction(messages.map { $0._asMessage() })
-                            })
-                        ]
-                        
-                        actionSheet.setItemGroups([ActionSheetItemGroup(items: items),
-                            ActionSheetItemGroup(items: [
-                                ActionSheetButtonItem(title: presentationData.strings.Common_Cancel, color: .accent, font: .bold, action: { [weak actionSheet] in
-                                    actionSheet?.dismissAnimated()
+                        let shareSelected = Atomic<Bool>(value: false)
+                        let items: [ContextMenuItem] = [
+                            .action(ContextMenuActionItem(text: singleText, icon: { theme in
+                                return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Forward"), color: theme.contextMenu.primaryColor)
+                            }, action: { c, _ in
+                                let _ = shareSelected.swap(true)
+                                c?.dismiss(completion: {
+                                    shareAction([currentMessage])
                                 })
-                            ])
-                        ])
-                        strongSelf.controllerInteraction?.presentController(actionSheet, nil)
+                            })),
+                            .action(ContextMenuActionItem(text: multipleText, icon: { theme in
+                                return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Forward"), color: theme.contextMenu.primaryColor)
+                            }, action: { c, _ in
+                                let _ = shareSelected.swap(true)
+                                c?.dismiss(completion: {
+                                    shareAction(messages.map { $0._asMessage() })
+                                })
+                            }))
+                        ]
+                        strongSelf.presentButtonContextMenu(sourceId: "forward", items: items, presentationData: presentationData.withUpdated(theme: defaultDarkColorPresentationTheme), keepInteracting: {
+                            return shareSelected.with { $0 }
+                        })
                     }
                 }
             })

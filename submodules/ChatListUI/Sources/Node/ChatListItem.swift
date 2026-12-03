@@ -165,6 +165,8 @@ public enum ChatListItemContent {
         public var customMessageListData: CustomMessageListData?
         /// The chat side list's "All Messages" row: the parent's own chat, previewing its latest message.
         public var isSideListAllThreadsItem: Bool
+        /// The server marked the chat as spam: the SPAM badge beside the title.
+        public var isSpam: Bool
         
         public init(
             messages: [EngineMessage],
@@ -192,7 +194,8 @@ public enum ChatListItemContent {
             displayAsTopicList: Bool,
             tags: [Tag],
             customMessageListData: CustomMessageListData? = nil,
-            isSideListAllThreadsItem: Bool = false
+            isSideListAllThreadsItem: Bool = false,
+            isSpam: Bool = false
         ) {
             self.messages = messages
             self.peer = peer
@@ -220,6 +223,7 @@ public enum ChatListItemContent {
             self.tags = tags
             self.customMessageListData = customMessageListData
             self.isSideListAllThreadsItem = isSideListAllThreadsItem
+            self.isSpam = isSpam
         }
     }
     
@@ -490,10 +494,36 @@ public class ChatListItem: ListViewItem {
         case auto
     }
     
+    /// A chat picker's row drawn as the chat list's (`ChatListNodePeersFilter.displayChatListRows`, the forward picker).
+    /// A tap picks the chat, or toggles it while several are being selected; the row has no swipe actions, preview,
+    /// story, community or mini app taps.
+    public struct PeerSelection {
+        /// False dims the row's text, and a tap reports `disabledReason` instead of picking or toggling the chat.
+        public var isEnabled: Bool
+        /// What a tap on a disabled row reports; nil ignores it (a forum or community while selecting several chats).
+        public var disabledReason: ChatListDisabledPeerReason?
+        /// Whether the chat is pinned: a picker lists some chats first only to keep them at hand.
+        public var isPinned: Bool
+        
+        public init(isEnabled: Bool, disabledReason: ChatListDisabledPeerReason?, isPinned: Bool) {
+            self.isEnabled = isEnabled
+            self.disabledReason = disabledReason
+            self.isPinned = isPinned
+        }
+    }
+    
     let presentationData: ChatListPresentationData
     let context: AccountContext
-    let chatListLocation: ChatListControllerLocation
+    public let chatListLocation: ChatListControllerLocation
     let filterData: ChatListItemFilterData?
+    /// The title's, message's and date's colours animate as layer properties (`TextNodeTint`: each drawn white with its
+    /// colour as its layer's tint, its emoji in an untinted twin); the avatar draws in `baseTheme`. The host sets the
+    /// change's transition on the node (`pendingTintTransition`) before updating it. For a theme update that must not
+    /// cross-fade (Profile v2's look switch, a chat row hosted in a card). A text in several colours is left as it is.
+    /// Off: the item draws as it always has.
+    public var tintsText = false
+    /// With `tintsText`: the theme every look derives from, for the avatar (a new theme object reloads it).
+    public var baseTheme: PresentationTheme?
     
     static let sideListInlineAvatarDiameter: CGFloat = 18.0
     /// The side list's content inset from the list's edges: 12pt inside the highlighted plate (inset 8pt).
@@ -510,7 +540,7 @@ public class ChatListItem: ListViewItem {
         }
         return false
     }
-    let index: EngineChatList.Item.Index
+    public let index: EngineChatList.Item.Index
     public let content: ChatListItemContent
     let editing: Bool
     let hasActiveRevealControls: Bool
@@ -521,6 +551,7 @@ public class ChatListItem: ListViewItem {
     let useCommunityViewLayout: Bool
     let hideCommunityAvatarBadge: Bool
     let displayHiddenPeerIcon: Bool
+    let peerSelection: PeerSelection?
     
     public let selectable: Bool = true
     
@@ -533,7 +564,7 @@ public class ChatListItem: ListViewItem {
     public var neighborDescriptor: AnyEquatable {
         return AnyEquatable(ChatListItemNeighborDescriptor(
             headerId: self.header?.id,
-            isPinned: self.isPinned,
+            isPinned: self.appearsPinned,
             hasActiveRevealControls: self.hasActiveRevealControls,
             sideListHighlightKey: self.sideListHighlightKey
         ))
@@ -553,9 +584,17 @@ public class ChatListItem: ListViewItem {
         return self.content.chatLocation.flatMap(ChatListSideListHighlightKey.location)
     }
 
+    /// Pinned rows get their own background and a full-width separator after the last one, except in the side list.
+    var appearsPinned: Bool {
+        return self.isPinned && !self.interaction.isSideListMode
+    }
+
     public var isPinned: Bool {
         if case let .peer(peerData) = self.content, peerData.isSideListAllThreadsItem {
             return false
+        }
+        if let peerSelection = self.peerSelection {
+            return peerSelection.isPinned
         }
         switch self.index {
         case let .chatList(index):
@@ -569,7 +608,7 @@ public class ChatListItem: ListViewItem {
         }
     }
     
-    public init(presentationData: ChatListPresentationData, context: AccountContext, chatListLocation: ChatListControllerLocation, filterData: ChatListItemFilterData?, index: EngineChatList.Item.Index, content: ChatListItemContent, editing: Bool, hasActiveRevealControls: Bool, selected: Bool, header: ListViewItemHeader?, enabledContextActions: EnabledContextActions?, hiddenOffset: Bool, interaction: ChatListNodeInteraction, useCommunityViewLayout: Bool = false, hideCommunityAvatarBadge: Bool = false, displayHiddenPeerIcon: Bool = false) {
+    public init(presentationData: ChatListPresentationData, context: AccountContext, chatListLocation: ChatListControllerLocation, filterData: ChatListItemFilterData?, index: EngineChatList.Item.Index, content: ChatListItemContent, editing: Bool, hasActiveRevealControls: Bool, selected: Bool, header: ListViewItemHeader?, enabledContextActions: EnabledContextActions?, hiddenOffset: Bool, interaction: ChatListNodeInteraction, useCommunityViewLayout: Bool = false, hideCommunityAvatarBadge: Bool = false, displayHiddenPeerIcon: Bool = false, peerSelection: PeerSelection? = nil) {
         self.presentationData = presentationData
         self.chatListLocation = chatListLocation
         self.filterData = filterData
@@ -586,6 +625,7 @@ public class ChatListItem: ListViewItem {
         self.useCommunityViewLayout = useCommunityViewLayout
         self.hideCommunityAvatarBadge = hideCommunityAvatarBadge
         self.displayHiddenPeerIcon = displayHiddenPeerIcon
+        self.peerSelection = peerSelection
     }
     
     public func nodeConfiguredForParams(async: @escaping (@escaping () -> Void) -> Void, params: ListViewItemLayoutParams, synchronousLoads: Bool, neighbors: ListViewItemNeighbors, completion: @escaping (ListViewItemNode, @escaping () -> (Signal<Void, NoError>?, (ListViewItemApply) -> Void)) -> Void) {
@@ -656,6 +696,24 @@ public class ChatListItem: ListViewItem {
     }
     
     public func selected(listView: ListView) {
+        if let peerSelection = self.peerSelection, !peerSelection.isEnabled {
+            listView.clearHighlightAnimated(true)
+        }
+        self.activate()
+    }
+
+    /// What a tap on the row does (`selected(listView:)`, which needs no list): chat list v2 runs it for its hosted rows.
+    public func activate() {
+        if let peerSelection = self.peerSelection {
+            if case let .peer(peerData) = self.content, let chatPeer = peerData.peer.peers[peerData.peer.peerId] {
+                if peerSelection.isEnabled {
+                    self.interaction.peerSelected(chatPeer, nil, nil, nil, false)
+                } else if let disabledReason = peerSelection.disabledReason {
+                    self.interaction.disabledPeerSelected(chatPeer, nil, disabledReason)
+                }
+            }
+            return
+        }
         switch self.content {
         case .loading:
             break
@@ -758,6 +816,41 @@ enum RevealOptionKey: Int32 {
     case edit
 }
 
+/// `tintsText`: an icon drawn in one colour of alpha `sourceAlpha`, as white at full alpha (its coverage kept), for a
+/// layer tint that carries the colour's alpha itself: whitening the drawn icon kept the colour's alpha, which the tint
+/// then applied again (a translucent mute colour drew at its square; wave 3's review I1).
+func chatListOpaqueWhiteIcon(_ image: UIImage, sourceAlpha: CGFloat) -> UIImage? {
+    guard let cgImage = image.cgImage else {
+        return nil
+    }
+    let width = cgImage.width
+    let height = cgImage.height
+    let bytesPerRow = width * 4
+    let alphaScale: CGFloat = sourceAlpha > 0.01 ? 1.0 / sourceAlpha : 1.0
+    var data = [UInt8](repeating: 0, count: bytesPerRow * height)
+    let output: CGImage? = data.withUnsafeMutableBytes { bytes -> CGImage? in
+        guard let context = CGContext(data: bytes.baseAddress, width: width, height: height, bitsPerComponent: 8, bytesPerRow: bytesPerRow, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else {
+            return nil
+        }
+        context.draw(cgImage, in: CGRect(x: 0, y: 0, width: width, height: height))
+        var index = 0
+        while index < bytes.count {
+            // Premultiplied white: every component is the alpha.
+            let alpha = UInt8(min(255.0, (CGFloat(bytes[index + 3]) * alphaScale).rounded()))
+            bytes[index] = alpha
+            bytes[index + 1] = alpha
+            bytes[index + 2] = alpha
+            bytes[index + 3] = alpha
+            index += 4
+        }
+        return context.makeImage()
+    }
+    guard let output else {
+        return nil
+    }
+    return UIImage(cgImage: output, scale: image.scale, orientation: image.imageOrientation)
+}
+
 private func canArchivePeer(id: EnginePeer.Id, accountPeerId: EnginePeer.Id) -> Bool {
     if id.isTelegramNotifications {
         return false
@@ -819,6 +912,23 @@ func chatListCommunityPreviewAuthor(authorTitle: String?, authorId: EnginePeer.I
     return authorTitle
 }
 
+/// The topic a message search result names on its author line, from the thread info of the message's thread.
+func chatListSearchResultTopic(chatPeer: EngineRenderedPeer, message: EngineMessage, accountPeerId: EnginePeer.Id) -> EngineChatList.ForumTopicData? {
+    // A Saved Messages sub-chat is not a topic: its thread info has no title or icon, so it would draw as an empty
+    // topic chip. This also covers the account's own "My Notes" thread.
+    if chatPeer.peerId == accountPeerId {
+        return nil
+    }
+    guard let threadId = message.threadId, let associatedThreadInfo = message.associatedThreadInfo else {
+        return nil
+    }
+    var threadPeer: EnginePeer?
+    if case let .channel(channel) = chatPeer.peer, channel.isMonoForum {
+        threadPeer = message.peers[EnginePeer.Id(threadId)].flatMap(EnginePeer.init)
+    }
+    return EngineChatList.ForumTopicData(id: threadId, title: associatedThreadInfo.title, iconFileId: associatedThreadInfo.icon, iconColor: associatedThreadInfo.iconColor, maxOutgoingReadMessageId: message.id, isUnread: false, threadPeer: threadPeer)
+}
+
 public struct ChatListItemFilterData: Equatable {
     public var excludesArchived: Bool
     
@@ -830,13 +940,7 @@ public struct ChatListItemFilterData: Equatable {
 private func revealOptions(strings: PresentationStrings, theme: PresentationTheme, isPinned: Bool, isMuted: Bool?, location: ChatListControllerLocation, peerId: EnginePeer.Id, accountPeerId: EnginePeer.Id, canDelete: Bool, isEditing: Bool, filterData: ChatListItemFilterData?) -> [ItemListRevealOption] {
     var options: [ItemListRevealOption] = []
     if !isEditing {
-        if case .savedMessagesChats = location {
-            if isPinned {
-                options.append(ItemListRevealOption(key: RevealOptionKey.unpin.rawValue, title: strings.DialogList_Unpin, icon: unpinIcon, color: theme.list.itemDisclosureActions.constructive.fillColor, iconColor: theme.list.itemDisclosureActions.constructive.foregroundColor, textColor: theme.chatList.dateTextColor))
-            } else {
-                options.append(ItemListRevealOption(key: RevealOptionKey.pin.rawValue, title: strings.DialogList_Pin, icon: pinIcon, color: theme.list.itemDisclosureActions.constructive.fillColor, iconColor: theme.list.itemDisclosureActions.constructive.foregroundColor, textColor: theme.chatList.dateTextColor))
-            }
-        } else if case .chatList(.archive) = location {
+        if case .chatList(.archive) = location {
             if isPinned {
                 options.append(ItemListRevealOption(key: RevealOptionKey.unpin.rawValue, title: strings.DialogList_Unpin, icon: unpinIcon, color: theme.list.itemDisclosureActions.constructive.fillColor, iconColor: theme.list.itemDisclosureActions.constructive.foregroundColor, textColor: theme.chatList.dateTextColor))
             } else {
@@ -855,34 +959,49 @@ private func revealOptions(strings: PresentationStrings, theme: PresentationThem
     if canDelete && !SGSimpleSettings.shared.disableDeleteChatSwipeOption {
         options.append(ItemListRevealOption(key: RevealOptionKey.delete.rawValue, title: strings.Common_Delete, icon: deleteIcon, color: theme.list.itemDisclosureActions.destructive.fillColor, iconColor: theme.list.itemDisclosureActions.destructive.foregroundColor, textColor: theme.chatList.dateTextColor, isDestructive: true))
     }
-    if case .savedMessagesChats = location {
-    } else {
-        if !isEditing {
-            var canArchive = false
-            var canUnarchive = false
-            if let filterData = filterData {
-                if filterData.excludesArchived {
+    if !isEditing {
+        var canArchive = false
+        var canUnarchive = false
+        if let filterData = filterData {
+            if filterData.excludesArchived {
+                canArchive = true
+            }
+        } else {
+            if case let .chatList(groupId) = location {
+                if case .root = groupId {
                     canArchive = true
-                }
-            } else {
-                if case let .chatList(groupId) = location {
-                    if case .root = groupId {
-                        canArchive = true
-                    } else {
-                        canUnarchive = true
-                    }
+                } else {
+                    canUnarchive = true
                 }
             }
-            if canArchive {
-                if canArchivePeer(id: peerId, accountPeerId: accountPeerId) {
-                    options.append(ItemListRevealOption(key: RevealOptionKey.archive.rawValue, title: strings.ChatList_ArchiveAction, icon: archiveIcon, color: theme.list.itemDisclosureActions.inactive.fillColor, iconColor: theme.list.itemDisclosureActions.inactive.foregroundColor, textColor: theme.chatList.dateTextColor))
-                }
-            } else if canUnarchive {
-                options.append(ItemListRevealOption(key: RevealOptionKey.unarchive.rawValue, title: strings.ChatList_UnarchiveAction, icon: unarchiveIcon, color: theme.list.itemDisclosureActions.inactive.fillColor, iconColor: theme.list.itemDisclosureActions.inactive.foregroundColor, textColor: theme.chatList.dateTextColor))
+        }
+        if canArchive {
+            if canArchivePeer(id: peerId, accountPeerId: accountPeerId) {
+                options.append(ItemListRevealOption(key: RevealOptionKey.archive.rawValue, title: strings.ChatList_ArchiveAction, icon: archiveIcon, color: theme.list.itemDisclosureActions.inactive.fillColor, iconColor: theme.list.itemDisclosureActions.inactive.foregroundColor, textColor: theme.chatList.dateTextColor))
             }
+        } else if canUnarchive {
+            options.append(ItemListRevealOption(key: RevealOptionKey.unarchive.rawValue, title: strings.ChatList_UnarchiveAction, icon: unarchiveIcon, color: theme.list.itemDisclosureActions.inactive.fillColor, iconColor: theme.list.itemDisclosureActions.inactive.foregroundColor, textColor: theme.chatList.dateTextColor))
         }
     }
     return options
+}
+
+/// The swipe options of a sub-chat row (`chatListSubChatActions`), styled as the chat list's own.
+private func subChatRevealOptions(_ actions: [ChatListSubChatAction], strings: PresentationStrings, theme: PresentationTheme) -> [ItemListRevealOption] {
+    return actions.map { action -> ItemListRevealOption in
+        switch action {
+        case .pin:
+            return ItemListRevealOption(key: RevealOptionKey.pin.rawValue, title: strings.DialogList_Pin, icon: pinIcon, color: theme.list.itemDisclosureActions.constructive.fillColor, iconColor: theme.list.itemDisclosureActions.constructive.foregroundColor, textColor: theme.chatList.dateTextColor)
+        case .unpin:
+            return ItemListRevealOption(key: RevealOptionKey.unpin.rawValue, title: strings.DialogList_Unpin, icon: unpinIcon, color: theme.list.itemDisclosureActions.constructive.fillColor, iconColor: theme.list.itemDisclosureActions.constructive.foregroundColor, textColor: theme.chatList.dateTextColor)
+        case .markAsRead:
+            return ItemListRevealOption(key: RevealOptionKey.toggleMarkedUnread.rawValue, title: strings.DialogList_Read, icon: readIcon, color: theme.list.itemDisclosureActions.inactive.fillColor, iconColor: theme.list.itemDisclosureActions.neutral1.foregroundColor, textColor: theme.chatList.dateTextColor)
+        case .markAsUnread:
+            return ItemListRevealOption(key: RevealOptionKey.toggleMarkedUnread.rawValue, title: strings.DialogList_Unread, icon: unreadIcon, color: theme.list.itemDisclosureActions.accent.fillColor, iconColor: theme.list.itemDisclosureActions.accent.foregroundColor, textColor: theme.chatList.dateTextColor)
+        case .delete:
+            return ItemListRevealOption(key: RevealOptionKey.delete.rawValue, title: strings.Common_Delete, icon: deleteIcon, color: theme.list.itemDisclosureActions.destructive.fillColor, iconColor: theme.list.itemDisclosureActions.destructive.foregroundColor, textColor: theme.chatList.dateTextColor, isDestructive: true)
+        }
+    }
 }
 
 private func groupReferenceRevealOptions(strings: PresentationStrings, theme: PresentationTheme, isEditing: Bool, hiddenByDefault: Bool) -> [ItemListRevealOption] {
@@ -1500,6 +1619,17 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
     var dustNode: InvisibleInkDustNode?
     let inputActivitiesNode: ChatListInputActivitiesNode
     public let dateNode: TextNode
+    /// `ChatListItem.tintsText`: the title's, message's and date's tints and emoji twins.
+    private let titleTint = TextNodeTint()
+    private let textTint = TextNodeTint()
+    private let dateTint = TextNodeTint()
+    /// The direct messages' title badge's text (a new node, a new state).
+    private var titleBadgeTint = TextNodeTint()
+    /// The transition the next update applies a change of the tints with (`ChatListItem.tintsText`); used once.
+    public var pendingTintTransition: ComponentTransition?
+    /// `tintsText`: the forward arrow drawn white, for the image it came from, and whether its layer holds a tint.
+    private var forwardedIconWhite: (source: UIImage, white: UIImage)?
+    private var forwardedIconHasTint = false
     var dateStatusIconNode: ASImageNode?
     var dateDisclosureIconView: UIImageView?
     public let separatorNode: ASDisplayNode
@@ -1516,7 +1646,6 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
     var secretIconNode: ASImageNode?
     var verifiedIconView: ComponentHostView<Empty>?
     var verifiedIconComponent: EmojiStatusComponent?
-    private let ayuOwnerBadge = UIImageView(image: ayuGramOwnerBadgeImage())
     var credibilityIconView: ComponentHostView<Empty>?
     var credibilityIconComponent: EmojiStatusComponent?
     var statusIconView: ComponentHostView<Empty>?
@@ -1983,7 +2112,8 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
         // MARK: Swiftgram
         let sgCompactChatList = SGSimpleSettings.shared.compactChatList
         let sgCompactMessagePreview = SGCompactMessagePreviewLayout.isEnabled()
-        let sgAvatarScaleDivisor: CGFloat = SGCompactMessagePreviewLayout.avatarScaleDivisor(compactChatList: sgCompactChatList, compactMessagePreview: sgCompactMessagePreview)
+        // MAX draws smaller avatars (52 against 60) in a row.
+        let sgAvatarScaleDivisor: CGFloat = SGCompactMessagePreviewLayout.avatarScaleDivisor(compactChatList: sgCompactChatList, compactMessagePreview: sgCompactMessagePreview) * (AyuGramLook.isMax ? 60.0 / 52.0 : 1.0)
         var peer: EnginePeer?
         var displayAsMessage = false
         var enablePreview = true
@@ -2016,7 +2146,11 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
             self.avatarNode.setPeer(context: item.context, theme: item.presentationData.theme, peer: peer, overrideImage: .archivedChatsIcon(hiddenByDefault: groupReferenceData.hiddenByDefault), emptyColor: item.presentationData.theme.list.mediaPlaceholderColor, synchronousLoad: synchronousLoads)
         }
         
-        if item.interaction.activateChatPreview == nil {
+        if item.interaction.activateChatPreview == nil || item.peerSelection != nil {
+            enablePreview = false
+        }
+        if case let .peer(peerData) = item.content, peerData.isSideListAllThreadsItem, case .savedMessagesChats = item.chatListLocation {
+            // It stands for the parent chat, which has no menu in its sub-chat list (`chatListSubChatActions`).
             enablePreview = false
         }
         
@@ -2032,7 +2166,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
             lineWidth: 2.33,
             inactiveLineWidth: 1.33
         ), transition: .immediate)
-        self.avatarNode.isUserInteractionEnabled = !item.useCommunityViewLayout && ((storyState != nil && !peerIsCommunity) || peerLinkedCommunityId != nil)
+        self.avatarNode.isUserInteractionEnabled = item.peerSelection == nil && !item.useCommunityViewLayout && ((storyState != nil && !peerIsCommunity) || peerLinkedCommunityId != nil)
         
         if let stats = storyState?.stats, stats.hasLiveItems {
             if self.avatarLiveBadge == nil {
@@ -2187,11 +2321,11 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
             }
 
             if item.useCommunityViewLayout {
-                self.avatarNode.setPeer(context: item.context, theme: item.presentationData.theme, peer: avatarPeer, overrideImage: overrideImage, emptyColor: item.presentationData.theme.list.mediaPlaceholderColor, clipStyle: avatarClipStyle, synchronousLoad: synchronousLoads, displayDimensions: CGSize(width: avatarDiameter, height: avatarDiameter), cutoutRect: nil)
+                self.avatarNode.setPeer(context: item.context, theme: item.baseTheme ?? item.presentationData.theme, peer: avatarPeer, overrideImage: overrideImage, emptyColor: item.presentationData.theme.list.mediaPlaceholderColor, clipStyle: avatarClipStyle, synchronousLoad: synchronousLoads, displayDimensions: CGSize(width: avatarDiameter, height: avatarDiameter), cutoutRect: nil)
             } else if avatarPeer.smallProfileImage != nil && overrideImage == nil {
                 self.avatarNode.setPeerV2(context: item.context, theme: item.presentationData.theme, peer: avatarPeer, overrideImage: overrideImage, emptyColor: item.presentationData.theme.list.mediaPlaceholderColor, clipStyle: avatarClipStyle, synchronousLoad: synchronousLoads, displayDimensions: CGSize(width: avatarDiameter, height: avatarDiameter))
             } else {
-                self.avatarNode.setPeer(context: item.context, theme: item.presentationData.theme, peer: avatarPeer, overrideImage: overrideImage, emptyColor: item.presentationData.theme.list.mediaPlaceholderColor, clipStyle: avatarClipStyle, synchronousLoad: synchronousLoads, displayDimensions: CGSize(width: 60.0, height: 60.0))
+                self.avatarNode.setPeer(context: item.context, theme: item.baseTheme ?? item.presentationData.theme, peer: avatarPeer, overrideImage: overrideImage, emptyColor: item.presentationData.theme.list.mediaPlaceholderColor, clipStyle: avatarClipStyle, synchronousLoad: synchronousLoads, displayDimensions: CGSize(width: 60.0, height: 60.0))
             }
             
             if peer.isPremium && peer.id != item.context.account.peerId {
@@ -2349,7 +2483,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
         self.separatorNode.isHidden = self.separatorBaseIsHidden || self.reallyHighlighted || nextIsHighlighted
     }
     
-    func updateIsHighlighted(transition: ContainedViewLayoutTransition) {
+    public func updateIsHighlighted(transition: ContainedViewLayoutTransition) {
         defer {
             self.updateSideListSeparatorVisibility()
         }
@@ -2371,7 +2505,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
             
             if let item = self.item, case .chatList = item.index {
                 self.onlineNode.setImage(PresentationResourcesChatList.recentStatusOnlineIcon(item.presentationData.theme, state: .highlighted, voiceChat: self.onlineIsVoiceChat), color: nil, transition: transition)
-                let baseColor = item.isPinned ? item.presentationData.theme.chatList.pinnedItemBackgroundColor : item.presentationData.theme.chatList.itemBackgroundColor
+                let baseColor = item.appearsPinned ? item.presentationData.theme.chatList.pinnedItemBackgroundColor : item.presentationData.theme.chatList.itemBackgroundColor
                 let highlightColor = self.highlightedBackgroundNode.backgroundColor ?? item.presentationData.theme.chatList.itemHighlightedBackgroundColor
                 self.starView?.setOutlineColor(highlightColor.mixedWith(baseColor, alpha: 1.0 - self.highlightedBackgroundNode.alpha), transition: transition)
             }
@@ -2383,7 +2517,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
             if let item = self.item {
                 let onlineIcon: UIImage?
                 let effectiveBackgroundColor: UIColor
-                if item.isPinned {
+                if item.appearsPinned {
                     onlineIcon = PresentationResourcesChatList.recentStatusOnlineIcon(item.presentationData.theme, state: .pinned, voiceChat: self.onlineIsVoiceChat)
                     effectiveBackgroundColor = item.presentationData.theme.chatList.pinnedItemBackgroundColor
                 } else {
@@ -2398,7 +2532,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
         if let item = self.item {
             if let avatarLiveBadge = self.avatarLiveBadge {
                 let effectiveBackgroundColor: UIColor
-                if item.isPinned {
+                if item.appearsPinned {
                     effectiveBackgroundColor = item.presentationData.theme.chatList.pinnedItemBackgroundColor
                 } else {
                     effectiveBackgroundColor = item.presentationData.theme.chatList.itemBackgroundColor
@@ -2425,6 +2559,12 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
         guard let item = self.item, item.editing else {
             return
         }
+        if let peerSelection = item.peerSelection, !peerSelection.isEnabled {
+            if let disabledReason = peerSelection.disabledReason, case let .peer(peerData) = item.content, let chatPeer = peerData.peer.peers[peerData.peer.peerId] {
+                item.interaction.disabledPeerSelected(chatPeer, nil, disabledReason)
+            }
+            return
+        }
         if case let .peer(peerData) = item.content {
             if peerData.promoInfo == nil, let mainPeer = peerData.peer.peer {
                 switch item.index {
@@ -2442,6 +2582,9 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
         let textLayout = TextNodeWithEntities.asyncLayout(self.textNode)
         let makeTrailingTextBadgeLayout = TextNode.asyncLayout(self.trailingTextBadgeNode)
         let titleLayout = TextNode.asyncLayout(self.titleNode)
+        let makeDateTwinLayout = TextNode.asyncLayout(self.dateTint.twin as? TextNode)
+        let makeTextTwinLayout = TextNodeWithEntities.asyncLayout(self.textTint.twin as? TextNodeWithEntities)
+        let makeTitleTwinLayout = TextNode.asyncLayout(self.titleTint.twin as? TextNode)
         let titleBadgeLayout = TextNode.asyncLayout(self.titleBadge?.textNode)
         let authorLayout = self.authorNode.asyncLayout()
         let makeMeasureLayout = TextNode.asyncLayout(self.measureNode)
@@ -2463,14 +2606,15 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
         // MARK: Swiftgram
         let sgCompactChatList = SGSimpleSettings.shared.compactChatList
         let sgCompactMessagePreview = SGCompactMessagePreviewLayout.isEnabled()
-        let sgAvatarScaleDivisor: CGFloat = SGCompactMessagePreviewLayout.avatarScaleDivisor(compactChatList: sgCompactChatList, compactMessagePreview: sgCompactMessagePreview)
+        // MAX draws smaller avatars (52 against 60) in a row.
+        let sgAvatarScaleDivisor: CGFloat = SGCompactMessagePreviewLayout.avatarScaleDivisor(compactChatList: sgCompactChatList, compactMessagePreview: sgCompactMessagePreview) * (AyuGramLook.isMax ? 60.0 / 52.0 : 1.0)
         
         return { [weak self] item, params, first, last, firstWithHeader, nextIsPinned, nextHasActiveRevealControls in
-            let titleFont = Font.medium(floor(item.presentationData.fontSize.itemListBaseFontSize * 16.0 / 17.0))
+            let titleFont = AyuGramLook.isMax ? Font.bold(floor(item.presentationData.fontSize.itemListBaseFontSize * 17.0 / 17.0)) : Font.medium(floor(item.presentationData.fontSize.itemListBaseFontSize * 16.0 / 17.0))
             let textFont = Font.regular(floor(item.presentationData.fontSize.itemListBaseFontSize * 15.0 / 17.0))
             let italicTextFont = Font.italic(floor(item.presentationData.fontSize.itemListBaseFontSize * 15.0 / 17.0))
             let dateFont = Font.regular(floor(item.presentationData.fontSize.itemListBaseFontSize * 14.0 / 17.0))
-            let badgeFont = Font.with(size: floor(item.presentationData.fontSize.itemListBaseFontSize * 12.0 / 17.0), design: .regular, weight: .semibold, traits: [.monospacedNumbers])
+            let badgeFont = Font.with(size: floor(item.presentationData.fontSize.itemListBaseFontSize * (AyuGramLook.isMax ? 13.0 : 12.0) / 17.0), design: .regular, weight: .semibold, traits: [.monospacedNumbers])
             let avatarBadgeFont = Font.with(size: floor(item.presentationData.fontSize.itemListBaseFontSize * 16.0 / 17.0), design: .regular, weight: .regular, traits: [.monospacedNumbers])
             
             let account = item.context.account
@@ -2574,12 +2718,8 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                     forumTopicData = forumTopicDataValue
                     topForumTopicItems = topForumTopicItemsValue
                 
-                    if item.interaction.searchTextHighightState != nil, threadInfo == nil, topForumTopicItems.isEmpty, let message = messagesValue.first, let threadId = message.threadId, let associatedThreadInfo = message.associatedThreadInfo {
-                        var threadPeer: EnginePeer?
-                        if case let .channel(channel) = peerValue.peer, channel.isMonoForum {
-                            threadPeer = message.peers[EnginePeer.Id(threadId)].flatMap(EnginePeer.init)
-                        }
-                        topForumTopicItems = [EngineChatList.ForumTopicData(id: threadId, title: associatedThreadInfo.title, iconFileId: associatedThreadInfo.icon, iconColor: associatedThreadInfo.iconColor, maxOutgoingReadMessageId: message.id, isUnread: false, threadPeer: threadPeer)]
+                    if item.interaction.searchTextHighightState != nil, threadInfo == nil, topForumTopicItems.isEmpty, let message = messagesValue.first, let topic = chatListSearchResultTopic(chatPeer: peerValue, message: message, accountPeerId: item.context.account.peerId) {
+                        topForumTopicItems = [topic]
                     }
                     
                     switch peerValue.peer {
@@ -2687,6 +2827,8 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
             var currentSecretIconImage: UIImage?
             var currentMessageTypeIcon: UIImage?
             var currentMessageTypeIconOffset: CGPoint = .zero
+            /// `tintsText`: the icon from the theme of every look, drawn white and tinted.
+            var currentMessageTypeIconTintSource: UIImage?
             
             var selectableControlSizeAndApply: (CGFloat, (CGSize, Bool) -> ItemListSelectableControlNode)?
             var reorderControlSizeAndApply: (CGFloat, (CGFloat, Bool, ContainedViewLayoutTransition) -> ItemListEditableReorderControlNode)?
@@ -2724,6 +2866,11 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                     canReorder = true
                 }
                 
+                if item.peerSelection != nil {
+                    // A picker selects chats; it doesn't reorder the pinned ones.
+                    canReorder = false
+                }
+                
                 if canReorder {
                     let sizeAndApply = reorderControlLayout(item.presentationData.theme)
                     reorderControlSizeAndApply = sizeAndApply
@@ -2754,11 +2901,11 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                 } else if !useChatListLayout {
                     avatarLeftInset = 50.0
                 } else {
-                    avatarLeftInset = 24.0 + avatarDiameter
+                    avatarLeftInset = (AyuGramLook.isMax ? 28.0 : 24.0) + avatarDiameter
                 }
             }
             
-            let badgeDiameter = floor(item.presentationData.fontSize.baseDisplaySize * 20.0 / 17.0)
+            let badgeDiameter = floor(item.presentationData.fontSize.baseDisplaySize * (AyuGramLook.isMax ? 22.0 : 20.0) / 17.0)
             let avatarBadgeDiameter: CGFloat = floor(floor(item.presentationData.fontSize.itemListBaseFontSize * 22.0 / 17.0))
             let avatarTimerBadgeDiameter: CGFloat = floor(floor(item.presentationData.fontSize.itemListBaseFontSize * 24.0 / 17.0))
             
@@ -2792,6 +2939,11 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                                     switch recentPeer.value {
                                     case let .builtin(value):
                                         messageText = item.presentationData.strings.ChatList_UserReacted(value).string
+                                        // The entities, spoilers and custom emoji ranges belong to the
+                                        // message text, not to this string.
+                                        messageEntities = []
+                                        spoilers = nil
+                                        customEmojiRanges = nil
                                         richTextPreview = nil
                                     case .custom:
                                         break
@@ -2821,7 +2973,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
             var accessibilityDraftText: String?
             
             var inlineAuthorPrefix: String?
-            var useInlineAuthorPrefix = false
+            var useInlineAuthorPrefix = sgInlineAuthorPrefix
             if case .groupReference = item.content {
                 useInlineAuthorPrefix = true
             }
@@ -2844,8 +2996,6 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                     }
                 }
             }
-            // MARK: Swiftgram
-            if sgCompactChatList || sgInlineAuthorPrefix { useInlineAuthorPrefix = true };
             
             // The side list's topic rows name the author before the preview, as in the design, not on a line above.
             var sideListInlineAuthor = false
@@ -3440,52 +3590,65 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                     attributedText = textString
             }
             
-            switch messageTypeIcon {
-            case let .call(type, direction):
-                switch type {
-                case .voice:
-                    switch direction {
-                    case .incoming:
-                        currentMessageTypeIcon = PresentationResourcesChatList.callIncomingIcon(item.presentationData.theme)
-                    case .outgoing:
-                        currentMessageTypeIcon = PresentationResourcesChatList.callOutgoingIcon(item.presentationData.theme)
+            // The icon for a theme: every one is the mute colour's template, so in `tintsText` the theme of every look draws it
+            // (white, its colour the layer's tint below).
+            func messageTypeIconFor(_ theme: PresentationTheme) -> (icon: UIImage?, offset: CGPoint) {
+                var icon: UIImage?
+                var offset = CGPoint()
+                switch messageTypeIcon {
+                case let .call(type, direction):
+                    switch type {
+                    case .voice:
+                        switch direction {
+                        case .incoming:
+                            icon = PresentationResourcesChatList.callIncomingIcon(theme)
+                        case .outgoing:
+                            icon = PresentationResourcesChatList.callOutgoingIcon(theme)
+                        }
+                    case .video:
+                        switch direction {
+                        case .incoming:
+                            icon = PresentationResourcesChatList.callVideoIncomingIcon(theme)
+                        case .outgoing:
+                            icon = PresentationResourcesChatList.callVideoOutgoingIcon(theme)
+                        }
                     }
-                case .video:
-                    switch direction {
-                    case .incoming:
-                        currentMessageTypeIcon = PresentationResourcesChatList.callVideoIncomingIcon(item.presentationData.theme)
-                    case .outgoing:
-                        currentMessageTypeIcon = PresentationResourcesChatList.callVideoOutgoingIcon(item.presentationData.theme)
-                    }
+                case .forward:
+                    icon = PresentationResourcesChatList.forwardedIcon(theme)
+                    offset.y = 3.0
+                case .story:
+                    icon = PresentationResourcesChatList.storyReplyIcon(theme)
+                case .gift:
+                    icon = PresentationResourcesChatList.giftIcon(theme)
+                    offset.y = -2.0 - UIScreenPixel
+                case .location:
+                    icon = PresentationResourcesChatList.locationIcon(theme)
+                    offset.y = -1.0 - UIScreenPixel
+                case .poll:
+                    icon = PresentationResourcesChatList.pollIcon(theme)
+                    offset.y = -1.0
+                case .todo:
+                    icon = PresentationResourcesChatList.todoIcon(theme)
+                    offset.y = -1.0
+                case .game:
+                    icon = PresentationResourcesChatList.gameIcon(theme)
+                    offset.y = -1.0
+                case .voiceMessage:
+                    icon = PresentationResourcesChatList.voiceMessageIcon(theme)
+                    offset.y = -1.0
+                case .audio:
+                    icon = PresentationResourcesChatList.audioIcon(theme)
+                    offset.y = -1.0
+                default:
+                    break
                 }
-            case .forward:
-                currentMessageTypeIcon = PresentationResourcesChatList.forwardedIcon(item.presentationData.theme)
-                currentMessageTypeIconOffset.y = 3.0
-            case .story:
-                currentMessageTypeIcon = PresentationResourcesChatList.storyReplyIcon(item.presentationData.theme)
-            case .gift:
-                currentMessageTypeIcon = PresentationResourcesChatList.giftIcon(item.presentationData.theme)
-                currentMessageTypeIconOffset.y = -2.0 - UIScreenPixel
-            case .location:
-                currentMessageTypeIcon = PresentationResourcesChatList.locationIcon(item.presentationData.theme)
-                currentMessageTypeIconOffset.y = -1.0 - UIScreenPixel
-            case .poll:
-                currentMessageTypeIcon = PresentationResourcesChatList.pollIcon(item.presentationData.theme)
-                currentMessageTypeIconOffset.y = -1.0
-            case .todo:
-                currentMessageTypeIcon = PresentationResourcesChatList.todoIcon(item.presentationData.theme)
-                currentMessageTypeIconOffset.y = -1.0
-            case .game:
-                currentMessageTypeIcon = PresentationResourcesChatList.gameIcon(item.presentationData.theme)
-                currentMessageTypeIconOffset.y = -1.0
-            case .voiceMessage:
-                currentMessageTypeIcon = PresentationResourcesChatList.voiceMessageIcon(item.presentationData.theme)
-                currentMessageTypeIconOffset.y = -1.0
-            case .audio:
-                currentMessageTypeIcon = PresentationResourcesChatList.audioIcon(item.presentationData.theme)
-                currentMessageTypeIconOffset.y = -1.0
-            default:
-                break
+                return (icon, offset)
+            }
+            let messageTypeIconValue = messageTypeIconFor(item.presentationData.theme)
+            currentMessageTypeIcon = messageTypeIconValue.icon
+            currentMessageTypeIconOffset = messageTypeIconValue.offset
+            if item.tintsText, currentMessageTypeIcon != nil {
+                currentMessageTypeIconTintSource = messageTypeIconFor(item.baseTheme ?? item.presentationData.theme).icon
             }
             let messageTypeIconScale = min(1.0, item.presentationData.fontSize.itemListBaseFontSize / 17.0)
             
@@ -3618,17 +3781,19 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                     if hasFailedMessages {
                         statusState = .failed(item.presentationData.theme.chatList.failedFillColor, item.presentationData.theme.chatList.failedForegroundColor)
                     } else {
+                        // `tintsText`: the checkmark states are drawn white and tinted in the apply (`statusIsChecks`,
+                        // which must name the same states).
                         if let forumTopicData = forumTopicData {
                             if message.id.namespace == forumTopicData.maxOutgoingReadMessageId.namespace, message.id.id >= forumTopicData.maxOutgoingReadMessageId.id {
-                                statusState = .read(item.presentationData.theme.chatList.checkmarkColor)
+                                statusState = .read(item.tintsText ? .white : item.presentationData.theme.chatList.checkmarkColor)
                             } else {
-                                statusState = .delivered(item.presentationData.theme.chatList.checkmarkColor)
+                                statusState = .delivered(item.tintsText ? .white : item.presentationData.theme.chatList.checkmarkColor)
                             }
                         } else {
                             if let combinedReadState = combinedReadState, combinedReadState.isOutgoingMessageIndexRead(message.index) {
-                                statusState = .read(item.presentationData.theme.chatList.checkmarkColor)
+                                statusState = .read(item.tintsText ? .white : item.presentationData.theme.chatList.checkmarkColor)
                             } else {
-                                statusState = .delivered(item.presentationData.theme.chatList.checkmarkColor)
+                                statusState = .delivered(item.tintsText ? .white : item.presentationData.theme.chatList.checkmarkColor)
                             }
                         }
                     }
@@ -3744,16 +3909,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                 statusWidth += dateIconImage.size.width + 4.0
             }
             
-            var ayuBadge: String?
-            var ayuBadgePeerId: Int64 = 0
-            if case let .chat(itemPeer) = contentPeer, let peer = itemPeer.chatOrMonoforumMainPeer {
-                ayuBadgePeerId = peer.id.namespace == Namespaces.Peer.CloudUser ? peer.id.toInt64() : 0
-                ayuBadge = AyuGramClientBadges.shared.badge(peerId: ayuBadgePeerId, username: peer.addressName)
-            }
-            let ayuOwner = ayuBadge != nil
-            let ayuBadgeKind = ayuBadge
-            let ayuBadgeKindPeerId = ayuBadgePeerId
-            var titleIconsWidth: CGFloat = ayuOwner ? 22 : 0
+            var titleIconsWidth: CGFloat = 0.0
             if let currentHiddenIconImage = currentHiddenIconImage {
                 if titleIconsWidth.isZero {
                     titleIconsWidth += 4.0
@@ -3811,7 +3967,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                                 if let color = emojiStatus.color {
                                     currentStatusIconParticleColor = UIColor(rgb: UInt32(bitPattern: color))
                                 }
-                            } else if (peer.isPremium) && !premiumConfiguration.isPremiumDisabled {
+                            } else if peer.isPremium && !premiumConfiguration.isPremiumDisabled {
                                 currentCredibilityIconContent = .premium(color: item.presentationData.theme.list.itemAccentColor)
                             }
                             
@@ -3833,6 +3989,8 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                         currentCredibilityIconContent = nil
                     } else if case let .savedMessagesChats(peerId) = item.chatListLocation, peer.id == peerId {
                         currentCredibilityIconContent = nil
+                    } else if case let .peer(peerData) = item.content, peerData.isSpam {
+                        currentCredibilityIconContent = .text(color: item.presentationData.theme.chat.message.incoming.scamColor, string: item.presentationData.strings.Chat_SpamBadge.uppercased())
                     } else if peer.isScam {
                         currentCredibilityIconContent = .text(color: item.presentationData.theme.chat.message.incoming.scamColor, string: item.presentationData.strings.Message_ScamAccount.uppercased())
                     } else if peer.isFake {
@@ -3842,7 +4000,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                         if let color = emojiStatus.color {
                             currentStatusIconParticleColor = UIColor(rgb: UInt32(bitPattern: color))
                         }
-                    } else if (peer.isPremium) && !premiumConfiguration.isPremiumDisabled {
+                    } else if peer.isPremium && !premiumConfiguration.isPremiumDisabled {
                         currentCredibilityIconContent = .premium(color: item.presentationData.theme.list.itemAccentColor)
                     }
                     
@@ -3916,12 +4074,15 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                     titleIconsWidth += 16.0
                 }
             }
-            
             let layoutOffset: CGFloat = 0.0
             
             let rawContentWidth = params.width - leftInset - params.rightInset - 18.0 - editingOffset - (item.interaction.isSideListMode ? ChatListItem.sideListContentInset - 12.0 : 0.0)
             
-            let (dateLayout, dateApply) = dateLayout(TextNodeLayoutArguments(attributedString: dateAttributedString, backgroundColor: nil, maximumNumberOfLines: 1, truncationType: .end, constrainedSize: CGSize(width: rawContentWidth, height: CGFloat.greatestFiniteMagnitude), alignment: .natural, cutout: nil, insets: UIEdgeInsets()))
+            // `tintsText`: white, its colour the layer's tint (`TextNodeTint`).
+            let tintedDate = TextNodeTint.white(dateAttributedString, enabled: item.tintsText)
+            let dateArguments = TextNodeLayoutArguments(attributedString: tintedDate.text, backgroundColor: nil, maximumNumberOfLines: 1, truncationType: .end, constrainedSize: CGSize(width: rawContentWidth, height: CGFloat.greatestFiniteMagnitude), alignment: .natural, cutout: nil, insets: UIEdgeInsets())
+            let (dateLayout, dateApply) = dateLayout(dateArguments)
+            let dateTwinApply = item.tintsText && dateLayout.hasEmojiContent ? makeDateTwinLayout(TextNodeTint.twinArguments(dateArguments)).1 : nil
             
             let (badgeLayout, badgeApply) = badgeLayout(CGSize(width: rawContentWidth, height: CGFloat.greatestFiniteMagnitude), badgeDiameter, badgeFont, currentBadgeBackgroundImage, badgeContent)
             
@@ -3929,7 +4090,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
             
             var actionButtonTitleNodeLayoutAndApply: (TextNodeLayout, () -> TextNode)?
             // The side list switches the open chat to a row; a bot's mini app button has no place there.
-            if !item.editing, !item.interaction.isSideListMode, case .none = badgeContent, case .none = mentionBadgeContent, case let .chat(itemPeer) = contentPeer, case let .user(user) = itemPeer.chatMainPeer, let botInfo = user.botInfo, botInfo.flags.contains(.hasWebApp) {
+            if !item.editing, !item.interaction.isSideListMode, item.peerSelection == nil, case .none = badgeContent, case .none = mentionBadgeContent, case let .chat(itemPeer) = contentPeer, case let .user(user) = itemPeer.chatMainPeer, let botInfo = user.botInfo, botInfo.flags.contains(.hasWebApp) {
                 actionButtonTitleNodeLayoutAndApply = makeActionButtonTitleNodeLayout(TextNodeLayoutArguments(attributedString: NSAttributedString(string: item.presentationData.strings.ChatList_InlineButtonOpenApp, font: Font.semibold(floor(item.presentationData.fontSize.itemListBaseFontSize * 15.0 / 17.0)), textColor: theme.unreadBadgeActiveTextColor), backgroundColor: nil, maximumNumberOfLines: 1, truncationType: .end, constrainedSize: CGSize(width: rawContentWidth, height: CGFloat.greatestFiniteMagnitude), alignment: .natural, cutout: nil, insets: UIEdgeInsets()))
             }
             
@@ -4030,6 +4191,11 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                 effectiveAuthorTitle = nil
             }
             
+            if item.peerSelection != nil {
+                // A picker's row is picked as a whole: its topic is not a separate tap target.
+                isFirstForumThreadSelectable = false
+            }
+            
             if let communitySource, case .authorLine = communitySource.placement {
                 forumThreads.append((id: communitySource.peer.id.toInt64(), threadPeer: nil, title: NSAttributedString(string: communitySource.title, font: textFont, textColor: theme.titleColor), iconId: nil, iconColor: nil))
                 authorTopicArrowColor = theme.messageTextColor
@@ -4064,24 +4230,20 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
             }
             
             let textLineSpacing: CGFloat = min(0.2, item.presentationData.fontSize.itemListBaseFontSize * 0.2 / 17.0)
-            // MARK: Swiftgram
-            let sgChatListMaxLines: Int
-            if sgCompactMessagePreview {
-                sgChatListMaxLines = 1
-            } else {
-                sgChatListMaxLines = (authorAttributedString == nil && itemTags.isEmpty && forumThread == nil && topForumTopicItems.isEmpty && !sgCompactChatList) ? 2 : 1
-            }
-            let (textLayout, textApply) = textLayout(TextNodeLayoutArguments(
-                attributedString: textAttributedString,
+            let tintedText = TextNodeTint.white(textAttributedString, enabled: item.tintsText)
+            let textArguments = TextNodeLayoutArguments(
+                attributedString: tintedText.text,
                 backgroundColor: nil,
-                maximumNumberOfLines: sgChatListMaxLines,
+                maximumNumberOfLines: (!sgCompactMessagePreview && authorAttributedString == nil && itemTags.isEmpty && forumThread == nil && topForumTopicItems.isEmpty) ? 2 : 1,
                 truncationType: .end,
                 constrainedSize: CGSize(width: textMaxWidth, height: .greatestFiniteMagnitude),
                 alignment: .natural,
                 lineSpacing: textLineSpacing,
                 cutout: textCutout,
                 insets: UIEdgeInsets(top: 2.0, left: 1.0, bottom: 2.0, right: 1.0)
-            ))
+            )
+            let (textLayout, textApply) = textLayout(textArguments)
+            let textTwinApply = item.tintsText && textLayout.hasEmojiContent ? makeTextTwinLayout(TextNodeTint.twinArguments(textArguments)).1 : nil
             
             let maxTitleLines: Int
             switch item.index {
@@ -4110,13 +4272,20 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
             }
             
             var titleBadgeLayoutAndApply: (TextNodeLayout, () -> TextNode)?
+            var titleBadgeTintColor: UIColor?
             if let titleBadgeText {
-                let titleBadgeLayoutAndApplyValue = titleBadgeLayout(TextNodeLayoutArguments(attributedString: NSAttributedString(string: titleBadgeText, font: Font.semibold(11.0), textColor: theme.titleColor.withMultipliedAlpha(0.4)), backgroundColor: nil, maximumNumberOfLines: 1, truncationType: .end, constrainedSize: CGSize(width: titleRectWidth, height: CGFloat.greatestFiniteMagnitude), alignment: .natural, cutout: nil, insets: UIEdgeInsets()))
+                // `tintsText`: white, its colour the layer's tint (`TextNodeTint`), as the title's.
+                let tintedTitleBadge = TextNodeTint.white(NSAttributedString(string: titleBadgeText, font: Font.semibold(11.0), textColor: theme.titleColor.withMultipliedAlpha(0.4)), enabled: item.tintsText)
+                titleBadgeTintColor = tintedTitleBadge.tint
+                let titleBadgeLayoutAndApplyValue = titleBadgeLayout(TextNodeLayoutArguments(attributedString: tintedTitleBadge.text, backgroundColor: nil, maximumNumberOfLines: 1, truncationType: .end, constrainedSize: CGSize(width: titleRectWidth, height: CGFloat.greatestFiniteMagnitude), alignment: .natural, cutout: nil, insets: UIEdgeInsets()))
                 titleBadgeLayoutAndApply = titleBadgeLayoutAndApplyValue
                 titleRectWidth = max(10.0, titleRectWidth - titleBadgeLayoutAndApplyValue.0.size.width - 8.0)
             }
             
-            let (titleLayout, titleApply) = titleLayout(TextNodeLayoutArguments(attributedString: titleAttributedString, backgroundColor: nil, maximumNumberOfLines: maxTitleLines, truncationType: .end, constrainedSize: CGSize(width: titleRectWidth, height: CGFloat.greatestFiniteMagnitude), alignment: .natural, cutout: titleCutout, insets: UIEdgeInsets()))
+            let tintedTitle = TextNodeTint.white(titleAttributedString, enabled: item.tintsText)
+            let titleArguments = TextNodeLayoutArguments(attributedString: tintedTitle.text, backgroundColor: nil, maximumNumberOfLines: maxTitleLines, truncationType: .end, constrainedSize: CGSize(width: titleRectWidth, height: CGFloat.greatestFiniteMagnitude), alignment: .natural, cutout: titleCutout, insets: UIEdgeInsets())
+            let (titleLayout, titleApply) = titleLayout(titleArguments)
+            let titleTwinApply = item.tintsText && titleLayout.hasEmojiContent ? makeTitleTwinLayout(TextNodeTint.twinArguments(titleArguments)).1 : nil
         
             var inputActivitiesSize: CGSize?
             var inputActivitiesApply: (() -> Void)?
@@ -4142,6 +4311,8 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
             
             var isPinned = false
             if case let .peer(peerData) = item.content, peerData.isSideListAllThreadsItem {
+            } else if let peerSelection = item.peerSelection {
+                isPinned = peerSelection.isPinned
             } else if case let .chatList(index) = item.index {
                 isPinned = index.pinningIndex != nil
             } else if case let .forum(pinnedIndex, _, _, _, _) = item.index {
@@ -4232,6 +4403,10 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                                 } else {
                                     peerRevealOptions = []
                                 }
+                            } else if promoInfo == nil, let subChatActions = chatListSubChatActions(deletion: chatListRowDeletion(location: item.chatListLocation, accountPeerId: item.context.account.peerId), isAllThreadsRow: peerData.isSideListAllThreadsItem, isPinned: isPinned, isUnread: unreadCount.unread) {
+                                // A row here is the parent's sub-chat with the peer, not the peer's own chat.
+                                peerRevealOptions = subChatRevealOptions(subChatActions.trailingSwipe, strings: item.presentationData.strings, theme: item.presentationData.theme)
+                                peerLeftRevealOptions = subChatRevealOptions(subChatActions.leadingSwipe, strings: item.presentationData.strings, theme: item.presentationData.theme)
                             } else if promoInfo == nil {
                                 if case let .peer(peerData) = item.content, case .community = peerData.peer.peer {
                                     peerRevealOptions = [
@@ -4290,7 +4465,6 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                 peerRevealOptions = []
                 peerLeftRevealOptions = []
             }
-            // MARK: Swiftgram
             if sgCompactChatList {
                 peerRevealOptions = peerRevealOptions.map { option in
                     ItemListRevealOption(key: option.key, title: option.title, icon: .none, color: option.color, iconColor: option.iconColor, textColor: option.textColor)
@@ -4299,7 +4473,6 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                     ItemListRevealOption(key: option.key, title: option.title, icon: .none, color: option.color, iconColor: option.iconColor, textColor: option.textColor)
                 }
             }
-            //
             
             let (onlineLayout, onlineApply) = onlineLayout(online, onlineIsVoiceChat)
             var animateContent = false
@@ -4326,8 +4499,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                 itemHeight += titleSpacing
                 itemHeight += authorSpacing
             }
-            // MARK: Swiftgram
-            itemHeight = itemHeight / (sgCompactChatList ? 1.5 : 1.0)
+                        
             // A side-list row centers its title and preview between the paddings.
             let sideListContentOffset: CGFloat = (item.isSideListCompactPeerRow || (item.interaction.isSideListMode && item.interaction.isInlineMode)) ? 4.0 : 0.0
             let rawContentRect = CGRect(origin: CGPoint(x: 2.0, y: layoutOffset + floor(item.presentationData.fontSize.itemListBaseFontSize * 8.0 / 17.0) + sideListContentOffset), size: CGSize(width: rawContentWidth, height: itemHeight - 12.0 - 9.0))
@@ -4351,6 +4523,8 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
             
             return (layout, { [weak self] synchronousLoads, animated in
                 if let strongSelf = self {
+                    let tintTransition = strongSelf.pendingTintTransition ?? .immediate
+                    strongSelf.pendingTintTransition = nil
                     strongSelf.layoutParams = (item, first, last, firstWithHeader, nextIsPinned, nextHasActiveRevealControls, params, countersSize)
                     strongSelf.nextHasActiveRevealControls = nextHasActiveRevealControls
                     strongSelf.currentItemHeight = itemHeight
@@ -4414,10 +4588,16 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                     
                     transition.updatePosition(node: strongSelf.mainContentContainerNode, position: mainContentFrame.center)
                     
+                    if item.peerSelection?.isEnabled == false {
+                        mainContentAlpha *= 0.4
+                    }
+                    
                     transition.updateBounds(node: strongSelf.mainContentContainerNode, bounds: CGRect(origin: CGPoint(x: mainContentBoundsOffset, y: 0.0), size: mainContentFrame.size))
                     transition.updateAlpha(node: strongSelf.mainContentContainerNode, alpha: mainContentAlpha)
                     
                     var crossfadeContent = false
+                    // A picker row that can't be selected (`peerSelection`) dims its check box with its text.
+                    let selectableControlAlpha: CGFloat = item.peerSelection?.isEnabled == false ? 0.4 : 1.0
                     if let selectableControlSizeAndApply = selectableControlSizeAndApply {
                         let selectableControlSize = CGSize(width: selectableControlSizeAndApply.0, height: layout.contentSize.height)
                         let selectableControlFrame = CGRect(origin: CGPoint(x: params.leftInset + revealOffset, y: layoutOffset), size: selectableControlSize)
@@ -4429,9 +4609,10 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                             selectableControlNode.frame = selectableControlFrame
                             transition.animatePosition(node: selectableControlNode, from: CGPoint(x: -selectableControlFrame.size.width / 2.0, y: layoutOffset + selectableControlFrame.midY))
                             selectableControlNode.alpha = 0.0
-                            transition.updateAlpha(node: selectableControlNode, alpha: 1.0)
+                            transition.updateAlpha(node: selectableControlNode, alpha: selectableControlAlpha)
                         } else if let selectableControlNode = strongSelf.selectableControlNode {
                             transition.updateFrame(node: selectableControlNode, frame: selectableControlFrame)
+                            transition.updateAlpha(node: selectableControlNode, alpha: selectableControlAlpha)
                             let _ = selectableControlSizeAndApply.1(selectableControlSize, transition.isAnimated)
                         }
                     } else if let selectableControlNode = strongSelf.selectableControlNode {
@@ -4488,14 +4669,17 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                     
                     var avatarFrame = CGRect(origin: CGPoint(x: leftInset - avatarLeftInset + editingOffset + avatarLeftEdgeInset + revealOffset, y: floor((itemHeight - avatarDiameter) / 2.0)), size: CGSize(width: avatarDiameter, height: avatarDiameter))
                     if item.isSideListCompactPeerRow {
-                        // Inline before the title, where a topic's icon sits in the inline list.
-                        avatarFrame = CGRect(origin: CGPoint(x: contentRect.origin.x, y: contentRect.origin.y + 1.0), size: CGSize(width: avatarDiameter, height: avatarDiameter))
+                        // Inline before the title, where a topic's icon sits in the inline list, centred on the title's
+                        // first line (the title sits at `contentRect.origin.y + UIScreenPixel`), whatever the text size.
+                        let titleLineHeight = ceil(titleFont.lineHeight)
+                        avatarFrame = CGRect(origin: CGPoint(x: contentRect.origin.x, y: contentRect.origin.y + UIScreenPixel + floorToScreenPixels((titleLineHeight - avatarDiameter) / 2.0)), size: CGSize(width: avatarDiameter, height: avatarDiameter))
                     }
                     var avatarScaleOffset: CGFloat = 0.0
                     var avatarScale: CGFloat = 1.0
                     if let inlineNavigationLocation = item.interaction.inlineNavigationLocation {
-                        // MARK: Swiftgram
-                        let targetAvatarScale: CGFloat = floor(item.presentationData.fontSize.itemListBaseFontSize * 54.0 / 17.0) / sgAvatarScaleDivisor / avatarFrame.width
+                        // The inline forum's avatars column is 72 pt; the avatar keeps its left edge, 16 pt in since 2026-05
+                        // (10 before), so 48 pt (54 before) keeps the original 8 pt between it and the forum.
+                        let targetAvatarScale: CGFloat = floor(item.presentationData.fontSize.itemListBaseFontSize * 48.0 / 17.0) / avatarFrame.width
                         avatarScale = targetAvatarScale * inlineNavigationLocation.progress + 1.0 * (1.0 - inlineNavigationLocation.progress)
                         
                         let targetAvatarScaleOffset: CGFloat = -(avatarFrame.width - avatarFrame.width * avatarScale) * 0.5
@@ -4691,7 +4875,9 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                         
                         let avatarIconFrame: CGRect
                         if item.interaction.isInlineMode {
-                            avatarIconFrame = CGRect(origin: CGPoint(x: contentRect.origin.x, y: contentRect.origin.y + 1.0), size: iconSize)
+                            // Centred on the title's first line, as the compact side-list avatar, whatever the text size.
+                            let titleLineHeight = ceil(titleFont.lineHeight)
+                            avatarIconFrame = CGRect(origin: CGPoint(x: contentRect.origin.x, y: contentRect.origin.y + UIScreenPixel + floorToScreenPixels((titleLineHeight - iconSize.height) / 2.0)), size: iconSize)
                         } else {
                             avatarIconFrame = CGRect(origin: CGPoint(x: editingOffset + params.leftInset + floor((leftInset - params.leftInset - iconSize.width) / 2.0) + revealOffset, y: contentRect.origin.y + 2.0), size: iconSize)
                         }
@@ -4722,7 +4908,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                         transition.updateFrame(view: avatarLiveBadge.outline, frame: liveBadgeFrame.insetBy(dx: -outlineInset, dy: -outlineInset))
                         
                         let effectiveBackgroundColor: UIColor
-                        if item.isPinned {
+                        if item.appearsPinned {
                             effectiveBackgroundColor = item.presentationData.theme.chatList.pinnedItemBackgroundColor
                         } else {
                             effectiveBackgroundColor = item.presentationData.theme.chatList.itemBackgroundColor
@@ -4742,7 +4928,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                     if strongSelf.reallyHighlighted {
                         onlineIcon = PresentationResourcesChatList.recentStatusOnlineIcon(item.presentationData.theme, state: .highlighted, voiceChat: onlineIsVoiceChat)
                         effectiveBackgroundColor = item.presentationData.theme.chatList.itemHighlightedBackgroundColor
-                    } else if case let .chatList(index) = item.index, index.pinningIndex != nil {
+                    } else if case .chatList = item.index, item.appearsPinned {
                         onlineIcon = PresentationResourcesChatList.recentStatusOnlineIcon(item.presentationData.theme, state: .pinned, voiceChat: onlineIsVoiceChat)
                         effectiveBackgroundColor = item.presentationData.theme.chatList.pinnedItemBackgroundColor
                     } else {
@@ -4807,6 +4993,8 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                                   
                     let _ = measureApply()
                     let _ = dateApply()
+                    let dateTwin = dateTwinApply?()
+                    strongSelf.dateTint.apply(node: strongSelf.dateNode, twin: dateTwin, twinTextNode: dateTwin, enabled: item.tintsText, tint: tintedDate.tint, size: dateLayout.size, transition: tintTransition)
                     
                     var currentTextSnapshotView: UIView?
                     if transition.isAnimated, let currentItem, currentItem.editing != item.editing, strongSelf.textNode.textNode.cachedLayout?.linesRects() != textLayout.linesRects() {
@@ -4826,15 +5014,22 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                         cache: item.interaction.animationCache,
                         renderer: item.interaction.animationRenderer,
                         placeholderColor: item.presentationData.theme.list.mediaPlaceholderColor,
-                        attemptSynchronous: synchronousLoads
+                        attemptSynchronous: synchronousLoads,
+                        // `tintsText`: a template custom emoji's colour (the text's, `TextNode.embeddedItemColorKey`) through
+                        // the tint transition, as the text's own tint.
+                        colorTransition: item.tintsText ? tintTransition : .immediate
                     ))
-                    
+                    let textTwin = textTwinApply?(nil)
+                    strongSelf.textTint.apply(node: strongSelf.textNode.textNode, twin: textTwin, twinTextNode: textTwin?.textNode, enabled: item.tintsText, tint: tintedText.tint, size: textLayout.size, transition: tintTransition)
+
                     var topForumTopicRect = authorApply()
                     if !isFirstForumThreadSelectable {
                         topForumTopicRect = nil
                     }
                     
                     let _ = titleApply()
+                    let titleTwin = titleTwinApply?()
+                    strongSelf.titleTint.apply(node: strongSelf.titleNode, twin: titleTwin, twinTextNode: titleTwin, enabled: item.tintsText, tint: tintedTitle.tint, size: titleLayout.size, transition: tintTransition)
                     let _ = badgeApply(animateBadges, !isMuted)
                     let _ = mentionBadgeApply(animateBadges, true)
                     let _ = onlineApply(animateContent && animateOnline)
@@ -4902,6 +5097,16 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                     strongSelf.statusNode.frame = CGRect(origin: CGPoint(x: statusX, y: contentRect.origin.y + 2.0 - UIScreenPixel + floor((dateLayout.size.height - statusSize.height) / 2.0)), size: statusSize)
                     strongSelf.statusNode.fontSize = item.presentationData.fontSize.itemListBaseFontSize
                     let _ = strongSelf.statusNode.transitionToState(statusState, animated: animateContent)
+                    // `tintsText`: the checkmarks drawn white, their colour the node's tint (only theirs: a failed or pending
+                    // status draws its own colours). The states drawn white in the layout must be the ones named here.
+                    var statusIsChecks = false
+                    switch statusState {
+                    case .read, .delivered:
+                        statusIsChecks = true
+                    default:
+                        break
+                    }
+                    strongSelf.statusNode.applyTint(item.tintsText && statusIsChecks ? item.presentationData.theme.chatList.checkmarkColor : nil, transition: tintTransition)
                     
                     // MARK: Swiftgram
                     let sizeFactor = item.presentationData.fontSize.itemListBaseFontSize / 17.0
@@ -4910,7 +5115,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                     let rightAccessoryVerticalOffset: CGFloat = floorToScreenPixels(-4.0 * min(1.0, item.presentationData.fontSize.itemListBaseFontSize / 17.0))
                     var nextBadgeX: CGFloat = contentRect.maxX
                     if let _ = currentBadgeBackgroundImage {
-                        let badgeFrame = CGRect(x: nextBadgeX - badgeLayout.width, y: contentRect.maxY - badgeLayout.height + rightAccessoryVerticalOffset + (sgCompactChatList ? 13.0 / sizeFactor : 0.0) - sgCompactMessagePreviewBadgeOffset, width: badgeLayout.width, height: badgeLayout.height)
+                        let badgeFrame = CGRect(x: nextBadgeX - badgeLayout.width, y: contentRect.maxY - badgeLayout.height + rightAccessoryVerticalOffset - sgCompactMessagePreviewBadgeOffset, width: badgeLayout.width, height: badgeLayout.height)
                         
                         transition.updateFrame(node: strongSelf.badgeNode, frame: badgeFrame)
                         nextBadgeX -= badgeLayout.width + 6.0
@@ -4920,8 +5125,9 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                             strongSelf.badgeNode.layer.shouldRasterize = true
                         }
                     }
+                    
                     if currentMentionBadgeImage != nil || currentBadgeBackgroundImage != nil {
-                        let badgeFrame = CGRect(x: nextBadgeX - mentionBadgeLayout.width, y: contentRect.maxY - mentionBadgeLayout.height + rightAccessoryVerticalOffset + (sgCompactChatList ? 13.0 / sizeFactor : 0.0) - sgCompactMessagePreviewBadgeOffset, width: mentionBadgeLayout.width, height: mentionBadgeLayout.height)
+                        let badgeFrame = CGRect(x: nextBadgeX - mentionBadgeLayout.width, y: contentRect.maxY - mentionBadgeLayout.height + rightAccessoryVerticalOffset - sgCompactMessagePreviewBadgeOffset, width: mentionBadgeLayout.width, height: mentionBadgeLayout.height)
                         
                         transition.updateFrame(node: strongSelf.mentionBadgeNode, frame: badgeFrame)
                         nextBadgeX -= mentionBadgeLayout.width + 6.0
@@ -4937,7 +5143,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                         strongSelf.pinnedIconNode.isHidden = false
                         
                         let pinnedIconSize = currentPinnedIconImage.size
-                        let pinnedIconFrame = CGRect(x: nextBadgeX - pinnedIconSize.width, y: contentRect.maxY - pinnedIconSize.height + rightAccessoryVerticalOffset + (sgCompactChatList ? 13.0 / sizeFactor : 0.0) - sgCompactMessagePreviewBadgeOffset, width: pinnedIconSize.width, height: pinnedIconSize.height)
+                        let pinnedIconFrame = CGRect(x: nextBadgeX - pinnedIconSize.width, y: contentRect.maxY - pinnedIconSize.height + rightAccessoryVerticalOffset - sgCompactMessagePreviewBadgeOffset, width: pinnedIconSize.width, height: pinnedIconSize.height)
                         
                         strongSelf.pinnedIconNode.frame = pinnedIconFrame
                         nextBadgeX -= pinnedIconSize.width + 6.0
@@ -5003,8 +5209,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                         actionButtonNode.isUserInteractionEnabled = true
                         actionButtonNode.frame = actionButtonFrame
                         actionButtonBackgroundView.frame = CGRect(origin: CGPoint(), size: actionButtonFrame.size)
-                        let sgActionButtonTitleYOffset: CGFloat = sgCompactChatList ? floorToScreenPixels(1.0 * sizeFactor) : 0.0
-                        actionButtonTitleNode.frame = CGRect(origin: CGPoint(x: floorToScreenPixels(max(0.0, (actionButtonFrame.width - actionButtonTitleNodeLayout.size.width) * 0.5)), y: floorToScreenPixels((actionButtonFrame.height - actionButtonTitleNodeLayout.size.height) * 0.5 + sgActionButtonTitleYOffset)), size: actionButtonTitleNodeLayout.size)
+                        actionButtonTitleNode.frame = CGRect(origin: CGPoint(x: floorToScreenPixels((actionButtonFrame.width - actionButtonTitleNodeLayout.size.width) * 0.5), y: actionButtonTopInset), size: actionButtonTitleNodeLayout.size)
                         if animateActionButtonIn {
                             actionButtonNode.alpha = 0.0
                         }
@@ -5056,20 +5261,22 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                             strongSelf.secretIconNode = iconNode
                         }
                         iconNode.image = currentSecretIconImage
-                        transition.updateFrame(node: iconNode, frame: CGRect(origin: CGPoint(x: contentRect.origin.x + titleLeftOffset, y: contentRect.origin.y + floor((titleLayout.size.height - currentSecretIconImage.size.height) / 2.0) + sgCompactMessagePreviewVerticalOffset), size: currentSecretIconImage.size))
+                        transition.updateFrame(node: iconNode, frame: CGRect(origin: CGPoint(x: contentRect.origin.x + titleLeftOffset, y: contentRect.origin.y + floor((titleLayout.size.height - currentSecretIconImage.size.height) / 2.0)), size: currentSecretIconImage.size))
                         titleOffset += currentSecretIconImage.size.width + 3.0
                     } else if let secretIconNode = strongSelf.secretIconNode {
                         strongSelf.secretIconNode = nil
                         secretIconNode.removeFromSupernode()
                     }
                     
-                    let contentDelta = CGPoint(x: contentRect.origin.x - (strongSelf.titleNode.frame.minX - titleOffset), y: contentRect.origin.y - (strongSelf.titleNode.frame.minY - UIScreenPixel))
-                    let titleFrame = CGRect(origin: CGPoint(x: contentRect.origin.x + titleOffset, y: contentRect.origin.y + UIScreenPixel + sgCompactMessagePreviewVerticalOffset), size: titleLayout.size)
+                    let titleTop = contentRect.origin.y + UIScreenPixel + sgCompactMessagePreviewVerticalOffset
+                    let textTop = contentRect.minY + sgCompactMessagePreviewVerticalOffset + sgCompactMessagePreviewTitleTextSpacing
+                    let contentDelta = CGPoint(x: contentRect.origin.x - (strongSelf.titleNode.frame.minX - titleOffset), y: titleTop - strongSelf.titleNode.frame.minY)
+                    let titleFrame = CGRect(origin: CGPoint(x: contentRect.origin.x + titleOffset, y: titleTop), size: titleLayout.size)
                     strongSelf.titleNode.frame = titleFrame
                     
-                    let authorNodeFrame = CGRect(origin: CGPoint(x: contentRect.origin.x - 1.0, y: contentRect.minY + titleLayout.size.height - 2.0 + sgCompactMessagePreviewVerticalOffset), size: authorLayout)
+                    let authorNodeFrame = CGRect(origin: CGPoint(x: contentRect.origin.x - 1.0, y: textTop + titleLayout.size.height - 2.0), size: authorLayout)
                     strongSelf.authorNode.frame = authorNodeFrame
-                    let textNodeFrame = CGRect(origin: CGPoint(x: contentRect.origin.x - 1.0, y: contentRect.minY + titleLayout.size.height - 2.0 + (authorLayout.height.isZero ? 0.0 : (authorLayout.height - 3.0)) + sgCompactMessagePreviewVerticalOffset + sgCompactMessagePreviewTitleTextSpacing), size: textLayout.size)
+                    let textNodeFrame = CGRect(origin: CGPoint(x: contentRect.origin.x - 1.0, y: textTop + titleLayout.size.height - 2.0 + (authorLayout.height.isZero ? 0.0 : (authorLayout.height - 3.0))), size: textLayout.size)
                     
                     if let topForumTopicRect, !isSearching {
                         let compoundHighlightingNode: LinkHighlightingNode
@@ -5120,6 +5327,12 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                         textRect.size.height -= 1.0
                         textRect.size.width += 16.0
                         
+                        var compoundHighlightingSnapshotView: UIView?
+                        if transition.isAnimated, let currentItem, currentItem.editing != item.editing, !compoundHighlightingNode.rects.isEmpty, !compoundHighlightingNode.alpha.isZero, let snapshotView = compoundHighlightingNode.view.snapshotContentTree() {
+                            compoundHighlightingSnapshotView = snapshotView
+                            compoundHighlightingNode.view.superview?.insertSubview(snapshotView, aboveSubview: compoundHighlightingNode.view)
+                        }
+                        
                         compoundHighlightingNode.frame = CGRect(origin: CGPoint(x: authorNodeFrame.minX, y: authorNodeFrame.minY), size: CGSize(width: textNodeFrame.maxX - authorNodeFrame.minX, height: textNodeFrame.maxY - authorNodeFrame.minY))
                         
                         let midY = floor((topForumTopicRect.minY + textRect.maxY) / 2.0) + 1.0
@@ -5134,10 +5347,25 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                         compoundHighlightingNode.outerRadius = floor(finalBottomRect.height * 0.5)
                         compoundHighlightingNode.innerRadius = 4.0
                         
+                        let previousCompoundHighlightingRects = compoundHighlightingNode.rects
                         compoundHighlightingNode.updateRects([
                             finalTopRect,
                             finalBottomRect
                         ], color: theme.pinnedItemBackgroundColor.mixedWith(theme.unreadBadgeInactiveBackgroundColor, alpha: 0.1))
+                        
+                        if let compoundHighlightingSnapshotView {
+                            if previousCompoundHighlightingRects != compoundHighlightingNode.rects {
+                                // Crossfade the pill from its old shape, as the preview text does.
+                                compoundHighlightingSnapshotView.layer.animateAlpha(from: compoundHighlightingSnapshotView.alpha, to: 0.0, duration: 0.2, removeOnCompletion: false, completion: { [weak compoundHighlightingSnapshotView] _ in
+                                    compoundHighlightingSnapshotView?.removeFromSuperview()
+                                })
+                                compoundHighlightingNode.layer.animateAlpha(from: 0.0, to: compoundHighlightingNode.alpha, duration: 0.18)
+                                let snapshotSize = compoundHighlightingSnapshotView.bounds.size
+                                transition.updatePosition(layer: compoundHighlightingSnapshotView.layer, position: CGPoint(x: compoundHighlightingNode.frame.minX + snapshotSize.width * 0.5, y: compoundHighlightingNode.frame.minY + snapshotSize.height * 0.5))
+                            } else {
+                                compoundHighlightingSnapshotView.removeFromSuperview()
+                            }
+                        }
                         
                         transition.updateFrame(node: compoundTextButtonNode, frame: compoundHighlightingNode.frame)
                         
@@ -5195,8 +5423,9 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                         strongSelf.authorNode.assignParentNode(parentNode: nil)
                     }
                     
-                    if let currentTextSnapshotView {
-                        transition.updatePosition(layer: currentTextSnapshotView.layer, position: textNodeFrame.origin)
+                    if let currentTextSnapshotView, let snapshotSuperview = currentTextSnapshotView.superview, let textSuperview = strongSelf.textNode.textNode.view.superview {
+                        // In the snapshot's superview: compoundTextButtonNode for a forum's topic preview.
+                        transition.updatePosition(layer: currentTextSnapshotView.layer, position: textSuperview.convert(strongSelf.textNode.textNode.frame.origin, to: snapshotSuperview))
                     }
                     
                     if let trailingTextBadgeLayoutAndApply {
@@ -5304,7 +5533,9 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                             
                             strongSelf.textNode.textNode.supernode?.insertSubnode(dustNode, aboveSubnode: strongSelf.textNode.textNode)
                         }
-                        dustNode.update(size: textNodeFrame.size, color: theme.messageTextColor, textColor: theme.messageTextColor, rects: textLayout.spoilers.map { $0.1.offsetBy(dx: 3.0, dy: 3.0).insetBy(dx: 0.0, dy: 1.0) }, wordRects: textLayout.spoilerWords.map { $0.1.offsetBy(dx: 3.0, dy: 3.0).insetBy(dx: 0.0, dy: 1.0) })
+                        // `tintsText`: the dust's colour animates with the text's (`InvisibleInkDustNode.tintsColor`).
+                        dustNode.tintsColor = item.tintsText
+                        dustNode.update(size: textNodeFrame.size, color: theme.messageTextColor, textColor: theme.messageTextColor, rects: textLayout.spoilers.map { $0.1.offsetBy(dx: 3.0, dy: 3.0).insetBy(dx: 0.0, dy: 1.0) }, wordRects: textLayout.spoilerWords.map { $0.1.offsetBy(dx: 3.0, dy: 3.0).insetBy(dx: 0.0, dy: 1.0) }, colorTransition: item.tintsText ? tintTransition : .immediate)
                         dustNode.frame = textNodeFrame.insetBy(dx: -3.0, dy: -3.0).offsetBy(dx: 0.0, dy: 3.0)
                      
                     } else if let dustNode = strongSelf.dustNode {
@@ -5386,7 +5617,24 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                     let messageTypeIconOffset = CGPoint(x: mediaPreviewOffset.x + currentMessageTypeIconOffset.x, y: mediaPreviewOffset.y + currentMessageTypeIconOffset.y)
                     
                     if let messageTypeIconImage {
-                        strongSelf.forwardedIconNode.image = messageTypeIconImage
+                        if item.tintsText, let source = currentMessageTypeIconTintSource {
+                            // `tintsText`: the icon (a forward arrow, a call, a story reply, a gift…) white, from the theme
+                            // of every look so it is not drawn again; its colour, the mute colour of each, the layer's tint.
+                            if strongSelf.forwardedIconWhite?.source !== source {
+                                let sourceAlpha = (item.baseTheme ?? item.presentationData.theme).chatList.muteIconColor.cgColor.alpha
+                                strongSelf.forwardedIconWhite = (source, chatListOpaqueWhiteIcon(source, sourceAlpha: sourceAlpha) ?? source)
+                            }
+                            strongSelf.forwardedIconNode.image = strongSelf.forwardedIconWhite?.white ?? messageTypeIconImage
+                            (strongSelf.forwardedIconHasTint ? tintTransition : .immediate).setTintColor(layer: strongSelf.forwardedIconNode.layer, color: item.presentationData.theme.chatList.muteIconColor)
+                            strongSelf.forwardedIconHasTint = true
+                        } else {
+                            strongSelf.forwardedIconNode.image = messageTypeIconImage
+                            if strongSelf.forwardedIconHasTint {
+                                strongSelf.forwardedIconHasTint = false
+                                strongSelf.forwardedIconNode.layer.removeAnimation(forKey: "contentsMultiplyColor")
+                                strongSelf.forwardedIconNode.layer.layerTintColor = nil
+                            }
+                        }
                         if strongSelf.forwardedIconNode.supernode == nil {
                             strongSelf.mainContentContainerNode.addSubnode(strongSelf.forwardedIconNode)
                         }
@@ -5395,6 +5643,11 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                         mediaPreviewOffset.x += messageTypeIconImage.size.width * messageTypeIconScale + forwardedIconSpacing
                     } else if strongSelf.forwardedIconNode.supernode != nil {
                         strongSelf.forwardedIconNode.removeFromSupernode()
+                        if strongSelf.forwardedIconHasTint {
+                            strongSelf.forwardedIconHasTint = false
+                            strongSelf.forwardedIconNode.layer.removeAnimation(forKey: "contentsMultiplyColor")
+                            strongSelf.forwardedIconNode.layer.layerTintColor = nil
+                        }
                     }
                     
                     var validMediaIds: [EngineMedia.Id] = []
@@ -5506,6 +5759,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                                         
                     if let currentStatusIconContent {
                         let statusIconView: ComponentHostView<Empty>
+                        let statusIconIsNew = strongSelf.statusIconView == nil
                         if let current = strongSelf.statusIconView {
                             statusIconView = current
                         } else {
@@ -5521,14 +5775,16 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                             content: currentStatusIconContent,
                             particleColor: currentStatusIconParticleColor,
                             isVisibleForAnimations: strongSelf.visibilityStatus && item.context.sharedContext.energyUsageSettings.loopEmoji,
-                            action: nil
+                            action: nil,
+                            tintsColors: item.tintsText
                         )
                         strongSelf.statusIconComponent = statusIconComponent
                         
                         let iconOrigin: CGFloat = nextTitleIconOrigin
                         let containerSize = CGSize(width: 20.0, height: 20.0)
                         let iconSize = statusIconView.update(
-                            transition: .immediate,
+                            // `tintsText`: its colours through the tint transition (a mark made now at once).
+                            transition: item.tintsText && !statusIconIsNew ? tintTransition : .immediate,
                             component: AnyComponent(statusIconComponent),
                             environment: {},
                             containerSize: containerSize
@@ -5542,6 +5798,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                     
                     if let currentCredibilityIconContent {
                         let credibilityIconView: ComponentHostView<Empty>
+                        let credibilityIconIsNew = strongSelf.credibilityIconView == nil
                         if let current = strongSelf.credibilityIconView {
                             credibilityIconView = current
                         } else {
@@ -5556,7 +5813,8 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                             animationRenderer: item.interaction.animationRenderer,
                             content: currentCredibilityIconContent,
                             isVisibleForAnimations: strongSelf.visibilityStatus && item.context.sharedContext.energyUsageSettings.loopEmoji,
-                            action: nil
+                            action: nil,
+                            tintsColors: item.tintsText
                         )
                         strongSelf.credibilityIconComponent = credibilityIconComponent
                         
@@ -5568,7 +5826,8 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                             containerSize = CGSize(width: 20.0, height: 20.0)
                         }
                         let iconSize = credibilityIconView.update(
-                            transition: .immediate,
+                            // `tintsText`: its colours through the tint transition (a mark made now at once).
+                            transition: item.tintsText && !credibilityIconIsNew ? tintTransition : .immediate,
                             component: AnyComponent(credibilityIconComponent),
                             environment: {},
                             containerSize: containerSize
@@ -5582,6 +5841,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                     
                     if let currentVerifiedIconContent {
                         let verifiedIconView: ComponentHostView<Empty>
+                        let verifiedIconIsNew = strongSelf.verifiedIconView == nil
                         if let current = strongSelf.verifiedIconView {
                             verifiedIconView = current
                         } else {
@@ -5596,7 +5856,8 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                             animationRenderer: item.interaction.animationRenderer,
                             content: currentVerifiedIconContent,
                             isVisibleForAnimations: strongSelf.visibilityStatus && item.context.sharedContext.energyUsageSettings.loopEmoji,
-                            action: nil
+                            action: nil,
+                            tintsColors: item.tintsText
                         )
                         strongSelf.verifiedIconComponent = verifiedIconComponent
                         
@@ -5610,7 +5871,8 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                         let containerSize = CGSize(width: 16.0, height: 16.0)
                         
                         let iconSize = verifiedIconView.update(
-                            transition: .immediate,
+                            // `tintsText`: its colours through the tint transition (a mark made now at once).
+                            transition: item.tintsText && !verifiedIconIsNew ? tintTransition : .immediate,
                             component: AnyComponent(verifiedIconComponent),
                             environment: {},
                             containerSize: containerSize
@@ -5621,13 +5883,6 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                         verifiedIconView.removeFromSuperview()
                     }
                     
-                    strongSelf.ayuOwnerBadge.image = ayuGramBadgeImage(kind: ayuBadgeKind, peerId: ayuBadgeKindPeerId)
-                    strongSelf.ayuOwnerBadge.isHidden = !ayuOwner
-                    if ayuOwner {
-                        strongSelf.mainContentContainerNode.view.addSubview(strongSelf.ayuOwnerBadge)
-                        transition.updateFrame(view: strongSelf.ayuOwnerBadge, frame: CGRect(x: nextTitleIconOrigin, y: titleFrame.maxY - lastLineRect.height * 0.5 - 9, width: 18, height: 18))
-                        nextTitleIconOrigin += 22
-                    }
                     if let currentHiddenIconImage = currentHiddenIconImage {
                         strongSelf.hiddenPeerIconNode.image = currentHiddenIconImage
                         strongSelf.hiddenPeerIconNode.isHidden = false
@@ -5658,10 +5913,12 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                         } else {
                             backgroundView = UIImageView(image: generateStretchableFilledCircleImage(radius: 4.0, color: .white)?.withRenderingMode(.alwaysTemplate))
                             strongSelf.titleBadge = (backgroundView, titleBadgeNode)
-                            
+                            strongSelf.titleBadgeTint = TextNodeTint()
+
                             strongSelf.mainContentContainerNode.view.addSubview(backgroundView)
                             strongSelf.mainContentContainerNode.addSubnode(titleBadgeNode)
                         }
+                        strongSelf.titleBadgeTint.apply(node: titleBadgeNode, twin: nil, twinTextNode: nil, enabled: item.tintsText, tint: titleBadgeTintColor, size: titleBadgeLayout.size, transition: tintTransition)
                         if currentHiddenIconImage != nil || currentMutedIconImage != nil {
                             nextTitleIconOrigin -= 7.0
                         }
@@ -5673,15 +5930,29 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                         var titleBadgeBackgroundFrame = titleBadgeFrame.insetBy(dx: -4.0, dy: -2.0)
                         titleBadgeBackgroundFrame.size.height -= 1.0
                         transition.updateFrame(view: backgroundView, frame: titleBadgeBackgroundFrame)
-                        if item.presentationData.theme.overallDarkAppearance {
-                            backgroundView.tintColor = theme.titleColor.withMultipliedAlpha(0.1)
+                        let titleBadgeBackgroundColor = item.presentationData.theme.overallDarkAppearance ? theme.titleColor.withMultipliedAlpha(0.1) : theme.titleColor.withMultipliedAlpha(0.05)
+                        if item.tintsText {
+                            // `tintsText`: the fill as the layer's own colour, animating (a template image's tint is
+                            // redrawn at once, and a multiply colour loses its alpha on nine-sliced contents).
+                            if backgroundView.image != nil {
+                                backgroundView.image = nil
+                                backgroundView.layer.cornerRadius = 4.0
+                            }
+                            (backgroundView.layer.backgroundColor == nil ? .immediate : tintTransition).setBackgroundColor(layer: backgroundView.layer, color: titleBadgeBackgroundColor)
                         } else {
-                            backgroundView.tintColor = theme.titleColor.withMultipliedAlpha(0.05)
+                            if backgroundView.image == nil {
+                                backgroundView.layer.removeAnimation(forKey: "backgroundColor")
+                                backgroundView.layer.backgroundColor = nil
+                                backgroundView.layer.cornerRadius = 0.0
+                                backgroundView.image = generateStretchableFilledCircleImage(radius: 4.0, color: .white)?.withRenderingMode(.alwaysTemplate)
+                            }
+                            backgroundView.tintColor = titleBadgeBackgroundColor
                         }
                     } else if let titleBadge = strongSelf.titleBadge {
                         strongSelf.titleBadge = nil
                         titleBadge.backgroundView.removeFromSuperview()
                         titleBadge.textNode.removeFromSupernode()
+                        strongSelf.titleBadgeTint = TextNodeTint()
                     }
                     
                     let leftSeparatorInset: CGFloat
@@ -5698,7 +5969,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                     } else if item.useCommunityViewLayout {
                         leftSeparatorInset = editingOffset + leftInset + rawContentRect.origin.x
                         rightSeparatorInset = contentRightSeparatorInset
-                    } else if (!nextIsPinned && isPinned) || last {
+                    } else if (!nextIsPinned && isPinned && item.appearsPinned) || last {
                         leftSeparatorInset = params.leftInset
                         rightSeparatorInset = fullWidthRightSeparatorInset
                     } else {
@@ -5732,7 +6003,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                     if item.selected {
                         backgroundColor = theme.itemSelectedBackgroundColor
                         highlightedBackgroundColor = theme.itemHighlightedBackgroundColor
-                    } else if isPinned {
+                    } else if isPinned && item.appearsPinned {
                         if case let .groupReference(groupReferenceData) = item.content, groupReferenceData.hiddenByDefault {
                             backgroundColor = groupReferenceData.appearsPinned ? theme.pinnedItemBackgroundColor : theme.itemBackgroundColor
                             highlightedBackgroundColor = groupReferenceData.appearsPinned ? theme.pinnedItemHighlightedBackgroundColor : theme.itemHighlightedBackgroundColor
@@ -5805,7 +6076,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                     case .premium:
                         strongSelf.accessibilityCredibilityText = item.presentationData.strings.Premium_Premium
                     case let .text(_, string):
-                        strongSelf.accessibilityCredibilityText = string == item.presentationData.strings.Message_FakeAccount.uppercased() ? item.presentationData.strings.Message_FakeAccount : item.presentationData.strings.Message_ScamAccount
+                        strongSelf.accessibilityCredibilityText = string == item.presentationData.strings.Chat_SpamBadge.uppercased() ? item.presentationData.strings.Chat_SpamBadge : string == item.presentationData.strings.Message_FakeAccount.uppercased() ? item.presentationData.strings.Message_FakeAccount : item.presentationData.strings.Message_ScamAccount
                     default:
                         strongSelf.accessibilityCredibilityText = nil
                     }
@@ -5815,6 +6086,9 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                         strongSelf.view.accessibilityTraits = item.selected ? [.button, .selected] : [.button]
                     } else {
                         strongSelf.view.accessibilityTraits = [.button]
+                    }
+                    if item.peerSelection?.isEnabled == false {
+                        strongSelf.view.accessibilityTraits.insert(.notEnabled)
                     }
                     
                     let hasOpenAppAction = actionButtonTitleNodeLayoutAndApply != nil
@@ -5943,6 +6217,8 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
         self.clipsToBounds = true
         if self.skipFadeout {
             self.skipFadeout = false
+        } else if self.animateRevealOptionsOutForRemoval() {
+            // An open row leaves sideways, as an archived one does: a full swipe on Read in a folder of unread chats.
         } else {
             self.layer.animateAlpha(from: 1.0, to: 0.0, duration: 0.2, removeOnCompletion: false)
         }
@@ -6185,7 +6461,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
         return false
     }
     
-    func flashHighlight() {
+    public func flashHighlight() {
         if self.highlightedBackgroundNode.supernode == nil {
             self.insertSubnode(self.highlightedBackgroundNode, aboveSubnode: self.separatorNode)
             self.highlightedBackgroundNode.alpha = 0.0
@@ -6196,7 +6472,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
         })
     }
     
-    func playArchiveAnimation() {
+    public func playArchiveAnimation() {
         guard let item = self.item, case .groupReference = item.content else {
             return
         }
@@ -6258,6 +6534,9 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
             var shouldHitTestAvatar = !isCommunity && self.avatarNode.storyStats != nil
             if case let .peer(peerData) = item.content, let peer = peerData.peer.peer, peer.containerPeerId != nil {
                 shouldHitTestAvatar = true
+            }
+            if item.peerSelection != nil {
+                shouldHitTestAvatar = false
             }
             if shouldHitTestAvatar {
                 if let result = self.avatarNode.view.hitTest(self.view.convert(point, to: self.avatarNode.view), with: event) {

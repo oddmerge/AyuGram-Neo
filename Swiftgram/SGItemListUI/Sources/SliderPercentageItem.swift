@@ -15,15 +15,18 @@ public class SliderPercentageItem: ListViewItem, ItemListItem {
     let strings: PresentationStrings
     let value: Int32
     let systemStyle: ItemListSystemStyle
+    /// A disabled slider stays where it is, dimmed and still, instead of leaving the list.
+    let enabled: Bool
     public let sectionId: ItemListSectionId
     let updated: (Int32) -> Void
     
-    public init(theme: PresentationTheme, strings: PresentationStrings, value: Int32, sectionId: ItemListSectionId, systemStyle: ItemListSystemStyle = .glass, updated: @escaping (Int32) -> Void) {
+    public init(theme: PresentationTheme, strings: PresentationStrings, value: Int32, sectionId: ItemListSectionId, systemStyle: ItemListSystemStyle = .glass, enabled: Bool = true, updated: @escaping (Int32) -> Void) {
         self.theme = theme
         self.strings = strings
         self.value = value
         self.sectionId = sectionId
         self.systemStyle = systemStyle.resolved
+        self.enabled = enabled
         self.updated = updated
     }
     
@@ -157,7 +160,9 @@ class SliderPercentageItemNode: ListViewItemNode {
             sliderView.backColor = item.theme.list.itemSwitchColors.frameColor
             sliderView.trackColor = item.theme.list.itemAccentColor
             sliderView.knobImage = PresentationResourcesItemList.knobImage(item.theme)
-            
+            sliderView.alpha = item.enabled ? 1.0 : 0.4
+            sliderView.isUserInteractionEnabled = item.enabled
+
             sliderView.frame = CGRect(origin: CGPoint(x: params.leftInset + 18.0, y: 36.0), size: CGSize(width: params.width - params.leftInset - params.rightInset - 18.0 * 2.0, height: 44.0))
         }
         self.view.addSubview(sliderView)
@@ -240,7 +245,15 @@ class SliderPercentageItemNode: ListViewItemNode {
                     strongSelf.leftTextNode.attributedText = NSAttributedString(string: "0%", font: Font.regular(13.0), textColor: item.theme.list.itemSecondaryTextColor)
                     strongSelf.rightTextNode.attributedText = NSAttributedString(string: "100%", font: Font.regular(13.0), textColor: item.theme.list.itemSecondaryTextColor)
                     
-                    let centralText: String = "\(item.value)%"
+                    // Once the knob exists, the number follows it. The row's stored value is whatever the page
+                    // had when it was built, so reading that during a drag leaves the label stuck.
+                    let shownValue: Int32
+                    if let sliderView = strongSelf.sliderView {
+                        shownValue = Int32((rescaleSliderValueToPercentageValue(sliderView.value) * 100.0).rounded())
+                    } else {
+                        shownValue = item.value
+                    }
+                    let centralText: String = "\(shownValue)%"
                     let centralMeasureText: String = centralText
                     strongSelf.batteryBackgroundNode.isHidden = true
                     strongSelf.batteryForegroundNode.isHidden = strongSelf.batteryBackgroundNode.isHidden
@@ -328,9 +341,16 @@ class SliderPercentageItemNode: ListViewItemNode {
                         sliderView.frame = CGRect(origin: CGPoint(x: params.leftInset + 18.0, y: 36.0), size: CGSize(width: params.width - params.leftInset - params.rightInset - 18.0 * 2.0, height: 44.0))
                     }
                     
+                    let contentAlpha: CGFloat = item.enabled ? 1.0 : 0.4
+                    for node in [strongSelf.leftTextNode, strongSelf.rightTextNode, strongSelf.centerTextNode] {
+                        node.alpha = contentAlpha
+                    }
+                    strongSelf.sliderView?.alpha = contentAlpha
+                    strongSelf.sliderView?.isUserInteractionEnabled = item.enabled
+                    
                     strongSelf.activateArea.accessibilityLabel = "Slider"
                     strongSelf.activateArea.accessibilityValue = centralMeasureText
-                    strongSelf.activateArea.accessibilityTraits = .adjustable
+                    strongSelf.activateArea.accessibilityTraits = item.enabled ? .adjustable : [.adjustable, .notEnabled]
                     strongSelf.activateArea.frame = CGRect(origin: CGPoint(x: params.leftInset, y: 0.0), size: CGSize(width: params.width - params.leftInset - params.rightInset, height: layout.contentSize.height))
                 }
             })
@@ -349,7 +369,21 @@ class SliderPercentageItemNode: ListViewItemNode {
         guard let sliderView = self.sliderView else {
             return
         }
-        self.item?.updated(Int32(rescaleSliderValueToPercentageValue(sliderView.value) * 100.0))
+        let value = Int32((rescaleSliderValueToPercentageValue(sliderView.value) * 100.0).rounded())
+        self.showPercent(value)
+        self.item?.updated(value)
+    }
+
+    /// Moves the centre percentage with the knob. Layout also calls this, but a drag does not rebuild the row.
+    private func showPercent(_ value: Int32) {
+        guard let item = self.item, let params = self.layoutParams else {
+            return
+        }
+        let text = "\(value)%"
+        self.centerTextNode.attributedText = NSAttributedString(string: text, font: Font.regular(16.0), textColor: item.theme.list.itemPrimaryTextColor)
+        let size = self.centerTextNode.updateLayout(CGSize(width: 200.0, height: 100.0))
+        self.centerTextNode.frame = CGRect(origin: CGPoint(x: floor((params.width - size.width) / 2.0), y: 11.0), size: size)
+        self.activateArea.accessibilityValue = text
     }
 }
 

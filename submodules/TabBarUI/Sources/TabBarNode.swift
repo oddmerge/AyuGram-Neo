@@ -1,4 +1,3 @@
-import SGSimpleSettings
 import Foundation
 import UIKit
 import AsyncDisplayKit
@@ -8,6 +7,7 @@ import UIKitRuntimeUtils
 import AnimatedStickerNode
 import TelegramAnimatedStickerNode
 import TelegramPresentationData
+import SGSimpleSettings
 
 private extension CGRect {
     var center: CGPoint {
@@ -91,7 +91,6 @@ private let badgeFont = Font.regular(13.0)
 
 private final class TabBarItemNode: ASDisplayNode {
     let extractedContainerNode: ContextExtractedContentContainingNode
-    let contextSourceView: ContextExtractedContentContainingView
     let containerNode: ContextControllerSourceNode
     let imageNode: ASImageNode
     let animationContainerNode: ASDisplayNode
@@ -120,8 +119,6 @@ private final class TabBarItemNode: ASDisplayNode {
 
     override init() {
         self.extractedContainerNode = ContextExtractedContentContainingNode()
-        self.contextSourceView = ContextExtractedContentContainingView()
-        self.contextSourceView.isUserInteractionEnabled = false
         self.containerNode = ContextControllerSourceNode()
         
         self.ringImageNode = ASImageNode()
@@ -191,8 +188,6 @@ private final class TabBarItemNode: ASDisplayNode {
     override func didLoad() {
         super.didLoad()
         
-        self.view.addSubview(self.contextSourceView)
-        
         self.pointerInteraction = PointerInteraction(node: self, style: .rectangle(CGSize(width: 90.0, height: 50.0)))
     }
     
@@ -234,7 +229,7 @@ private final class TabBarNodeContainer {
     var selectedImageValue: UIImage?
     var appliedSelectedImageValue: UIImage?
     
-    init(item: TabBarNodeItem, imageNode: TabBarItemNode, updateBadge: @escaping (String) -> Void, updateTitle: @escaping (String, Bool) -> Void, updateImage: @escaping (UIImage?) -> Void, updateSelectedImage: @escaping (UIImage?) -> Void, contextAction: @escaping (ContextExtractedContentContainingView, ContextGesture) -> Void, swipeAction: @escaping (TabBarItemSwipeDirection) -> Void) {
+    init(item: TabBarNodeItem, imageNode: TabBarItemNode, updateBadge: @escaping (String) -> Void, updateTitle: @escaping (String, Bool) -> Void, updateImage: @escaping (UIImage?) -> Void, updateSelectedImage: @escaping (UIImage?) -> Void, contextAction: @escaping (ContextExtractedContentContainingNode, ContextGesture) -> Void, swipeAction: @escaping (TabBarItemSwipeDirection) -> Void) {
         self.item = item.item
         
         self.imageNode = imageNode
@@ -284,7 +279,7 @@ private final class TabBarNodeContainer {
             guard let strongSelf = self else {
                 return
             }
-            contextAction(strongSelf.imageNode.contextSourceView, gesture)
+            contextAction(strongSelf.imageNode.extractedContainerNode, gesture)
         }
         imageNode.swiped = { [weak imageNode] direction in
             guard let imageNode = imageNode, imageNode.isSelected else {
@@ -348,7 +343,7 @@ class TabBarNode: ASDisplayNode, ASGestureRecognizerDelegate {
     }
     
     private let itemSelected: (Int, Bool, [ASDisplayNode]) -> Void
-    private let contextAction: (Int, ContextExtractedContentContainingView, ContextGesture) -> Void
+    private let contextAction: (Int, ContextExtractedContentContainingNode, ContextGesture) -> Void
     private let swipeAction: (Int, TabBarItemSwipeDirection) -> Void
     
     private var theme: PresentationTheme
@@ -365,14 +360,13 @@ class TabBarNode: ASDisplayNode, ASGestureRecognizerDelegate {
     private var tapRecognizer: TapLongTapOrDoubleTapGestureRecognizer?
     
 
-    init(theme: PresentationTheme, itemSelected: @escaping (Int, Bool, [ASDisplayNode]) -> Void, contextAction: @escaping (Int, ContextExtractedContentContainingView, ContextGesture) -> Void, swipeAction: @escaping (Int, TabBarItemSwipeDirection) -> Void) {
+    init(theme: PresentationTheme, itemSelected: @escaping (Int, Bool, [ASDisplayNode]) -> Void, contextAction: @escaping (Int, ContextExtractedContentContainingNode, ContextGesture) -> Void, swipeAction: @escaping (Int, TabBarItemSwipeDirection) -> Void) {
         self.itemSelected = itemSelected
         self.contextAction = contextAction
         self.swipeAction = swipeAction
         self.theme = theme
 
         self.backgroundNode = NavigationBackgroundNode(color: theme.rootController.tabBar.backgroundColor)
-        
         self.separatorNode = ASDisplayNode()
         self.separatorNode.backgroundColor = theme.rootController.tabBar.separatorColor
         self.separatorNode.isOpaque = true
@@ -392,6 +386,9 @@ class TabBarNode: ASDisplayNode, ASGestureRecognizerDelegate {
 
         self.addSubnode(self.backgroundNode)
         self.addSubnode(self.separatorNode)
+        
+        // MAX draws no line above its bar.
+        self.separatorNode.isHidden = AyuGramLook.isMax
     }
     
     override func didLoad() {
@@ -457,19 +454,13 @@ class TabBarNode: ASDisplayNode, ASGestureRecognizerDelegate {
         transition.updateAlpha(node: self.backgroundNode, alpha: alpha, delay: 0.1)
         transition.updateAlpha(node: self.separatorNode, alpha: alpha, delay: 0.1)
     }
-    
+
     func frameForControllerTab(at index: Int) -> CGRect? {
-        guard index >= 0 && index < self.tabBarNodeContainers.count else {
-            return nil
-        }
         let container = self.tabBarNodeContainers[index]
         return container.imageNode.frame
     }
     
     func viewForControllerTab(at index: Int) -> UIView? {
-        guard index >= 0 && index < self.tabBarNodeContainers.count else {
-            return nil
-        }
         let container = self.tabBarNodeContainers[index]
         return container.imageNode.view
     }
@@ -509,7 +500,7 @@ class TabBarNode: ASDisplayNode, ASGestureRecognizerDelegate {
                 let (textImage, contentWidth) = tabBarItemImage(item.item.selectedImage, title: item.item.title ?? "", backgroundColor: .clear, tintColor: self.theme.rootController.tabBar.selectedTextColor, horizontal: self.horizontal, imageMode: false, centered: self.centered)
                 let (image, imageContentWidth): (UIImage, CGFloat)
                 
-                if let _ = item.item.animationName {
+                if let _ = item.item.animationName, !AyuGramLook.isMax {
                     (image, imageContentWidth) = (UIImage(), 0.0)
                     
                     node.animationNode.isHidden = false
@@ -584,7 +575,7 @@ class TabBarNode: ASDisplayNode, ASGestureRecognizerDelegate {
             if let selectedIndex = self.selectedIndex, selectedIndex == index {
                 let (textImage, contentWidth) = tabBarItemImage(item.item.selectedImage, title: item.item.title ?? "", backgroundColor: .clear, tintColor: self.theme.rootController.tabBar.selectedTextColor, horizontal: self.horizontal, imageMode: false, centered: self.centered)
                 let (image, imageContentWidth): (UIImage, CGFloat)
-                if let _ = item.item.animationName {
+                if let _ = item.item.animationName, !AyuGramLook.isMax {
                     (image, imageContentWidth) = (UIImage(), 0.0)
                     
                     node.animationNode.isHidden = false
@@ -689,6 +680,15 @@ class TabBarNode: ASDisplayNode, ASGestureRecognizerDelegate {
         self.backgroundNode.update(size: size, transition: transition)
         transition.updateFrame(node: self.separatorNode, frame: CGRect(origin: CGPoint(), size: CGSize(width: size.width, height: separatorHeight)))
         
+        if AyuGramLook.isMax {
+            // MAX's bar has rounded corners at the top.
+            let layer = self.backgroundNode.layer
+            layer.cornerRadius = 16.0
+            layer.cornerCurve = .continuous
+            layer.maskedCorners = [.layerMinXMinYCorner, .layerMaxXMinYCorner]
+            layer.masksToBounds = true
+        }
+        
         let horizontal = !leftInset.isZero
         if self.horizontal != horizontal {
             self.horizontal = horizontal
@@ -739,9 +739,6 @@ class TabBarNode: ASDisplayNode, ASGestureRecognizerDelegate {
                 node.extractedContainerNode.contentNode.frame = node.extractedContainerNode.bounds
                 node.extractedContainerNode.contentRect = node.extractedContainerNode.bounds
                 node.containerNode.frame = CGRect(origin: CGPoint(), size: nodeFrame.size)
-                node.contextSourceView.frame = CGRect(origin: CGPoint(), size: nodeFrame.size)
-                node.contextSourceView.contentView.frame = CGRect(origin: CGPoint(), size: nodeFrame.size)
-                node.contextSourceView.contentRect = CGRect(origin: CGPoint(), size: nodeFrame.size)
                 node.hitTestSlop = UIEdgeInsets(top: -3.0, left: -horizontalHitTestInset, bottom: -3.0, right: -horizontalHitTestInset)
                 node.containerNode.hitTestSlop = UIEdgeInsets(top: -3.0, left: -horizontalHitTestInset, bottom: -3.0, right: -horizontalHitTestInset)
                 node.accessibilityFrame = nodeFrame.insetBy(dx: -horizontalHitTestInset, dy: 0.0).offsetBy(dx: 0.0, dy: size.height - nodeSize.height - bottomInset)
@@ -842,7 +839,7 @@ class TabBarNode: ASDisplayNode, ASGestureRecognizerDelegate {
                 let previousSelectedIndex = self.selectedIndex
                 self.itemSelected(closestNode.0, longTap, [container.imageNode.imageNode, container.imageNode.textImageNode, container.badgeContainerNode])
                 if previousSelectedIndex != closestNode.0 {
-                    if let selectedIndex = self.selectedIndex, let _ = self.tabBarItems[selectedIndex].item.animationName {
+                    if let selectedIndex = self.selectedIndex, let _ = self.tabBarItems[selectedIndex].item.animationName, !AyuGramLook.isMax {
                         container.imageNode.animationNode.play(firstFrame: false, fromIndex: nil)
                     }
                 }

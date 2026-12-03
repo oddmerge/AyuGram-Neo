@@ -80,9 +80,6 @@
 "Ayu.HistoryNoChats" = "इतिहास के लिए चैट चुनें। कम से कम एक जोड़ने तक कुछ भी सहेजा नहीं जाता।";
 "Ayu.HistoryEmptyInfo" = "हटाए और संपादित किए गए संदेश यहाँ दिखेंगे।";
 "Ayu.AddAccountHelp" = "आप अलग-अलग फ़ोन नंबरों वाले 500 तक खाते जोड़ सकते हैं।";
-"Ayu.HeroGhostOn" = "घोस्ट मोड चालू है";
-"Ayu.HeroGhostOff" = "घोस्ट मोड बंद है";
-"Ayu.HeroHidden" = "छिपे हुए: %@ में से %@";
 "Ayu.GhostSubtitle" = "ऑनलाइन, पढ़ना, टाइपिंग, रिकॉर्डिंग, अपलोड और स्टोरी";
 "Ayu.GhostFooter" = "घोस्ट मोड नीचे के सभी स्विच चालू करता है और उनके अपने मान रखता है।";
 "Ayu.HideSection" = "क्या छिपाना है";
@@ -92,7 +89,6 @@
 "Ayu.ReadOnSend" = "जवाब देते समय चैट पढ़ें";
 "Ayu.ReadOnSendInfo" = "भेजा गया संदेश चैट को पढ़ा हुआ चिह्नित करता है";
 "Ayu.QuickToggle" = "चैट टैब में स्विच";
-"Ayu.QuickToggleInfo" = "घोस्ट मोड जल्दी चालू या बंद करने के लिए चैट टैब को दबाकर रखें।";
 "Ayu.ContentSection" = "सामग्री";
 "Ayu.IgnoreProtection" = "सामग्री सुरक्षा को अनदेखा करें";
 "Ayu.IgnoreProtectionInfo" = "सुरक्षित चैट से सहेजें, कॉपी करें और फ़ॉरवर्ड करें";
@@ -129,7 +125,6 @@
 /* Example: Hide "All Chats" */
 "Settings.Folders.AllChatsHidden" = "\"%@\" छिपाएं";
 "Settings.Folders.RememberLast" = "आखिरी फोल्डर खोलें";
-"Settings.Folders.RememberLast.Notice" = "Swiftgram पुनः आरंभ या खाता स्विच करने के बाद अंतिम प्रयुक्त फोल्डर को खोलेगा";
 
 "Settings.Folders.CompactNames" = "कम अंतराल";
 "Settings.Folders.AllChatsTitle" = "\"सभी चैट\" शीर्षक";
@@ -236,7 +231,7 @@
 /* Date when chat was created. "created: 24 May 2016" */
 "Chat.Created" = "बनाया गया: %@";
 
-/* Date when user joined the chat. "Joined Swiftgram Chat" */
+/* Date when user joined the chat. "Joined AyuGram Chat" */
 "Chat.JoinedDateTitle" = "%@ में शामिल हो गया";
 /* Date when user registered in Telegram. Will be shown like "Registered\n24 May 2016" */
 "Chat.RegDate" = "पंजीकृत";
@@ -252,7 +247,6 @@
 "Settings.hideChannelBottomButton" = "चैनल बॉटम पैनल छिपाएँ";
 
 "Settings.CallConfirmation" = "कॉल पुष्टि";
-"Settings.CallConfirmation.Notice" = "Swiftgram कॉल करने से पहले आपकी पुष्टि मांगेगा।";
 
 /* Confirmation before making a Call */
 "CallConfirmation.Audio.Title" = "कॉल करें?";
@@ -280,7 +274,6 @@
 "Ayu.SaveMedia" = "कैश किए गए मीडिया सहेजें";
 "Ayu.BeforeEdit" = "संपादन से पहले";
 "Ayu.Deleted" = "हटाया गया";
-"Ayu.ServerPresence" = "सर्वर पर: %@";
 "Ayu.ServerUnavailable" = "सर्वर की स्थिति उपलब्ध नहीं है";
 "Ayu.SendReadReceipt" = "पढ़ने की पुष्टि भेजें";
 "Ayu.ViewWithoutReceipt" = "पुष्टि भेजे बिना देखें";
@@ -302,7 +295,6 @@
 "Ayu.SilentAlways" = "हमेशा";
 "Ayu.ScheduleInGhost" = "शेड्यूल्ड के रूप में भेजें";
 "Ayu.ScheduleInGhostInfo" = "घोस्ट मोड में संदेश 12 सेकंड बाद शेड्यूल होकर जाते हैं, जिससे आप कभी ऑनलाइन नहीं दिखते";
-"Ayu.ChatsSection" = "चैट";
 "Ayu.DisableAds" = "प्रायोजित संदेश छिपाएँ";
 "Ayu.DisableLinkWarning" = "छिपे लिंक पर कोई चेतावनी नहीं";
 "Ayu.DisableGreeting" = "कोई स्वागत स्टिकर नहीं";

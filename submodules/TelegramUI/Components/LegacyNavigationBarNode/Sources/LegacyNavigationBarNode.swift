@@ -27,6 +27,9 @@ public final class LegacyNavigationBarNode: ASDisplayNode, NavigationBar {
 
     public var backPressed: () -> Void = { }
 
+    public func readaptGlassToBackdrop() {
+    }
+
     public var userInfo: Any?
 
     public let stripeNode: ASDisplayNode
@@ -354,11 +357,12 @@ public final class LegacyNavigationBarNode: ASDisplayNode, NavigationBar {
     }
 
     private func updateBadgeText(text: String?) {
-        let actualText = text ?? ""
+        // MAX's back arrow stands alone, without the count of unread chats.
+        let actualText = AyuGramLook.isMax ? "" : (text ?? "")
         if self.badgeNode.text != actualText {
             self.badgeNode.text = actualText
             self.badgeNode.isHidden = actualText.isEmpty
-            self.backButtonNode.manualAlpha = self.badgeNode.isHidden ? 1.0 : 0.0
+            self.backButtonNode.manualAlpha = (self.badgeNode.isHidden && !AyuGramLook.isMax) ? 1.0 : 0.0
 
             self.invalidateCalculatedLayout()
             self.requestLayout()
@@ -567,6 +571,10 @@ public final class LegacyNavigationBarNode: ASDisplayNode, NavigationBar {
         self.titleNode.accessibilityTraits = .header
 
         self.backButtonNode = LegacyNavigationButtonNode(strings: presentationData.strings)
+        if AyuGramLook.isMax {
+            // MAX's back button is the arrow alone.
+            self.backButtonNode.manualAlpha = 0.0
+        }
         self.backButtonNode.hitTestSlop = UIEdgeInsets(top: 0.0, left: -20.0, bottom: 0.0, right: 0.0)
 
         self.badgeNode = LegacyNavigationBarBadgeNode(fillColor: LegacyNavigationBarNode.badgeFillColor(theme: presentationData.theme), strokeColor: LegacyNavigationBarNode.badgeFillColor(theme: presentationData.theme), textColor: presentationData.theme.badgeTextColor)
@@ -595,7 +603,7 @@ public final class LegacyNavigationBarNode: ASDisplayNode, NavigationBar {
         self.rightButtonNode.color = presentationData.theme.buttonColor
         self.rightButtonNode.disabledColor = presentationData.theme.disabledButtonColor
         self.rightButtonNode.rippleColor = presentationData.theme.primaryTextColor.withAlphaComponent(0.05)
-        self.backButtonArrow.image = navigationBarBackArrowImage(color: presentationData.theme.buttonColor)
+        self.backButtonArrow.image = navigationBarBackArrowImage(color: AyuGramLook.isMax ? presentationData.theme.primaryTextColor : presentationData.theme.buttonColor)
         self.stripeNode.backgroundColor = presentationData.theme.separatorColor
 
         self.backgroundNode = NavigationBackgroundNode(color: presentationData.theme.backgroundColor, enableBlur: presentationData.theme.enableBackgroundBlur)
@@ -721,7 +729,7 @@ public final class LegacyNavigationBarNode: ASDisplayNode, NavigationBar {
             self.rightButtonNode.color = presentationData.theme.buttonColor
             self.rightButtonNode.disabledColor = presentationData.theme.disabledButtonColor
             self.rightButtonNode.rippleColor = presentationData.theme.primaryTextColor.withAlphaComponent(0.05)
-            self.backButtonArrow.image = navigationBarBackArrowImage(color: presentationData.theme.buttonColor)
+            self.backButtonArrow.image = navigationBarBackArrowImage(color: AyuGramLook.isMax ? presentationData.theme.primaryTextColor : presentationData.theme.buttonColor)
             if let title = self.title {
                 self.titleNode.attributedText = NSAttributedString(string: title, font: LegacyNavigationBarNode.titleFont, textColor: presentationData.theme.primaryTextColor)
                 self.titleNode.accessibilityLabel = title
@@ -881,7 +889,20 @@ public final class LegacyNavigationBarNode: ASDisplayNode, NavigationBar {
         }
 
         if let titleView = self.titleView {
-            let availableWidth = max(1.0, size.width - max(leftTitleInset, rightTitleInset) * 2.0)
+            var availableWidth = max(1.0, size.width - max(leftTitleInset, rightTitleInset) * 2.0)
+            let leading = (titleView as? NavigationBarTitleView)?.placesAtLeading ?? false
+            var leadingInset = leftTitleInset
+            if leading {
+                // MAX sets the title at the left, right after the back arrow (and the number of unread chats beside it), and
+                // lets it run up to the right buttons.
+                if AyuGramLook.isMax, self.backButtonNode.supernode != nil {
+                    // The back button's caption is hidden, so the title starts right after the arrow.
+                    leadingInset = backButtonArrowFrame.maxX + 10.0
+                } else if self.badgeNode.supernode != nil, self.badgeNode.alpha > 0.0, badgeSize.width > 1.0 {
+                    leadingInset = max(leadingInset, backButtonArrowFrame.minX + 16.0 + badgeSize.width + 6.0)
+                }
+                availableWidth = max(1.0, size.width - leadingInset - rightTitleInset)
+            }
             var titleViewTransition = transition
             if titleView.frame.isEmpty {
                 titleViewTransition = .immediate
@@ -889,7 +910,8 @@ public final class LegacyNavigationBarNode: ASDisplayNode, NavigationBar {
             let titleFrame: CGRect
             if let titleView = titleView as? NavigationBarTitleView {
                 let titleSize = titleView.updateLayout(availableSize: CGSize(width: availableWidth, height: nominalHeight), transition: titleViewTransition)
-                titleFrame = CGRect(origin: CGPoint(x: floor((size.width - titleSize.width) / 2.0), y: contentVerticalOrigin + floorToScreenPixels((nominalHeight - titleSize.height) / 2.0)), size: titleSize)
+                let titleX = leading ? leadingInset : floor((size.width - titleSize.width) / 2.0)
+                titleFrame = CGRect(origin: CGPoint(x: titleX, y: contentVerticalOrigin + floorToScreenPixels((nominalHeight - titleSize.height) / 2.0)), size: titleSize)
             } else {
                 titleFrame = CGRect(origin: CGPoint(x: floor((size.width - availableWidth) / 2.0), y: contentVerticalOrigin), size: CGSize(width: availableWidth, height: nominalHeight))
             }

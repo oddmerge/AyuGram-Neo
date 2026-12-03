@@ -80,9 +80,6 @@
 "Ayu.HistoryNoChats" = "Tarix uchun chatlarni tanlang. Kamida bittasi qo‘shilmaguncha hech narsa saqlanmaydi.";
 "Ayu.HistoryEmptyInfo" = "O‘chirilgan va tahrirlangan xabarlar shu yerda ko‘rinadi.";
 "Ayu.AddAccountHelp" = "Turli telefon raqamlari bilan 500 tagacha akkaunt qo‘shishingiz mumkin.";
-"Ayu.HeroGhostOn" = "Arvoh rejimi yoqilgan";
-"Ayu.HeroGhostOff" = "Arvoh rejimi o‘chirilgan";
-"Ayu.HeroHidden" = "Yashirilgan: %@ / %@";
 "Ayu.GhostSubtitle" = "Onlayn, o‘qish, yozish, yozib olish, yuklash va hikoyalar";
 "Ayu.GhostFooter" = "Arvoh rejimi quyidagi barcha kalitlarni yoqadi va ularning qiymatlarini saqlaydi.";
 "Ayu.HideSection" = "Nimani yashirish";
@@ -92,7 +89,6 @@
 "Ayu.ReadOnSend" = "Javob berganda chatni o‘qish";
 "Ayu.ReadOnSendInfo" = "Yuborilgan xabar chatni o‘qilgan deb belgilaydi";
 "Ayu.QuickToggle" = "Chatlar bo‘limidagi kalit";
-"Ayu.QuickToggleInfo" = "Arvoh rejimini tez yoqish yoki o‘chirish uchun Chatlar bo‘limini bosib turing.";
 "Ayu.ContentSection" = "Kontent";
 "Ayu.IgnoreProtection" = "Kontent himoyasini e’tiborsiz qoldirish";
 "Ayu.IgnoreProtectionInfo" = "Himoyalangan chatlardan saqlash, nusxalash va uzatish";
@@ -129,7 +125,6 @@
 /* Example: Hide "All Chats" */
 "Settings.Folders.AllChatsHidden" = "\"%@\"ni yashirish";
 "Settings.Folders.RememberLast" = "Oxirgi Jildni ochish";
-"Settings.Folders.RememberLast.Notice" = "Ilovani qayta ishga tushirganingizda yoki hisoblarni almashtirganingizda Swiftgram oxirgi foydalanilgan jildni ochadi.";
 
 "Settings.Folders.CompactNames" = "Kichik bo'sh joy";
 "Settings.Folders.AllChatsTitle" = "\"Barcha Chatlar\" nomi";
@@ -139,10 +134,10 @@
 "Settings.Folders.AllChatsTitle.none" = "Standart";
 
 
-"Settings.ChatList.Header" = "CHAT RO'YXI";
+"Settings.ChatList.Header" = "Chat ro'yxi";
 "Settings.CompactChatList" = "Qisqa Chat Ro'yxi";
 
-"Settings.Profiles.Header" = "PROFILLAR";
+"Settings.Profiles.Header" = "Profillar";
 
 "Settings.Stories.Hide" = "Hikoyalarni yashirish";
 "Settings.Stories.WarnBeforeView" = "Ko'rishdan avval tasdiqlash";
@@ -197,7 +192,7 @@
 "Common.RestartRequired" = "Qayta ishga tushirish lozim";
 "Common.RestartNow" = "Hozir qayta ishlash";
 "Common.OpenTelegram" = "Telegramni ochish";
-"Common.UseTelegramForPremium" = "Iltimos, Telegram Premiumni olish uchun rasmiy Telegram ilovasidan foydalaning. Telegram Premiumni olinganidan so'ng, barcha xususiyatlar Swiftgram da mavjud bo'ladi.";
+"Common.UseTelegramForPremium" = "Iltimos, Telegram Premiumni olish uchun rasmiy Telegram ilovasidan foydalaning. Telegram Premiumni olinganidan so'ng, barcha xususiyatlar AyuGram da mavjud bo'ladi.";
 
 "Message.HoldToShowOrReport" = "Ko'rsatish yoki hisobga olish uchun tuting.";
 
@@ -210,8 +205,8 @@
 "ContextMenu.SaveToCloud" = "Bulutga saqlash";
 "ContextMenu.SelectFromUser" = "Avtordan tanlash";
 
-"Settings.ContextMenu" = "KONTEKS MENYU";
-"Settings.ContextMenu.Notice" = "O'chirilgan kirishlar \"Swiftgram\" pastki menudasiga o'tkaziladi.";
+"Settings.ContextMenu" = "Konteks menyu";
+"Settings.ContextMenu.Notice" = "O'chirilgan kirishlar \"AyuGram\" pastki menudasiga o'tkaziladi.";
 
 
 "Settings.ChatSwipeOptions" = "Chat Ro'yxati Sürüş variantlari";
@@ -225,7 +220,7 @@
 "Settings.SendAsButton" = "\"%@\" Tugma";
 "Settings.SnapDeletionEffect" = "Xabar O'chirish O'zgartirishlari";
 
-"Settings.Stickers.Size" = "OLCHAM";
+"Settings.Stickers.Size" = "Olcham";
 "Settings.Stickers.Timestamp" = "Vaqtni Ko'rsatish";
 
 "Settings.RecordingButton" = "Ovozni Yozish Tugmasi";
@@ -236,7 +231,7 @@
 /* Date when chat was created. "created: 24 May 2016" */
 "Chat.Created" = "yaratildi: %@";
 
-/* Date when user joined the chat. "Joined Swiftgram Chat" */
+/* Date when user joined the chat. "Joined AyuGram Chat" */
 "Chat.JoinedDateTitle" = "%@\" ga qo'shildi";
 /* Date when user registered in Telegram. Will be shown like "Registered\n24 May 2016" */
 "Chat.RegDate" = "Ro'yhatga olingan";
@@ -252,7 +247,6 @@
 "Settings.hideChannelBottomButton" = "Kanal Pastki Panellini yashirish";
 
 "Settings.CallConfirmation" = "Qo'ng'iroq tasdiqlanishi";
-"Settings.CallConfirmation.Notice" = "Swiftgram sizdan qo'ng'iroq qilishdan oldin tasdiqlashni so'raydi.";
 
 /* Confirmation before making a Call */
 "CallConfirmation.Audio.Title" = "Qo'ng'iroq qilish?";
@@ -280,7 +274,6 @@
 "Ayu.SaveMedia" = "Keshdagi mediani saqlash";
 "Ayu.BeforeEdit" = "Tahrirdan oldin";
 "Ayu.Deleted" = "O‘chirilgan";
-"Ayu.ServerPresence" = "Serverda: %@";
 "Ayu.ServerUnavailable" = "Server holati mavjud emas";
 "Ayu.SendReadReceipt" = "O‘qilganligi haqida tasdiq yuborish";
 "Ayu.ViewWithoutReceipt" = "Tasdiqsiz ko‘rish";
@@ -302,7 +295,6 @@
 "Ayu.SilentAlways" = "Doim";
 "Ayu.ScheduleInGhost" = "Rejalashtirilgan sifatida yuborish";
 "Ayu.ScheduleInGhostInfo" = "Arvoh rejimida xabarlar 12 soniyadan keyin rejalashtirilgan holda ketadi, shuning uchun hech qachon onlayn ko'rinmaysiz";
-"Ayu.ChatsSection" = "Chatlar";
 "Ayu.DisableAds" = "Homiylik xabarlarini yashirish";
 "Ayu.DisableLinkWarning" = "Yashirin havolalar uchun ogohlantirishsiz";
 "Ayu.DisableGreeting" = "Salomlash stikerisiz";

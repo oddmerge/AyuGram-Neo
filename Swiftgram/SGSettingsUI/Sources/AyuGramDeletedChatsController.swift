@@ -59,14 +59,14 @@ private enum DeletedChatsEntry: ItemListNodeEntry {
         let args = arguments as! DeletedChatsArguments
         switch self {
         case let .search(_, text, placeholder):
-            return ItemListSingleLineInputItem(presentationData: presentationData, title: NSAttributedString(), text: text, placeholder: placeholder, type: .regular(capitalization: false, autocorrection: false), returnKeyType: .search, clearType: .always, sectionId: self.section, textUpdated: { value in
+            return ItemListSingleLineInputItem(presentationData: presentationData, systemStyle: .glass, title: NSAttributedString(), text: text, placeholder: placeholder, type: .regular(capitalization: false, autocorrection: false), returnKeyType: .search, clearType: .always, sectionId: self.section, textUpdated: { value in
                 args.search(value)
             }, action: {}, dismissKeyboardOnEnter: true)
         case let .header(_, _, text):
             return ItemListSectionHeaderItem(presentationData: presentationData, text: text, sectionId: self.section)
         case let .chat(_, _, chat, peer, count, detail):
             let title = peer?.debugDisplayTitle ?? chat.title
-            return ItemListDisclosureItem(presentationData: presentationData, context: args.context, iconPeer: peer, title: title.isEmpty ? "\(chat.peerId)" : title, label: "\(count)", additionalDetailLabel: detail, sectionId: self.section, style: .blocks, action: { args.open(chat, peer) })
+            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, context: args.context, iconPeer: peer, title: title.isEmpty ? "\(chat.peerId)" : title, label: "\(count)", additionalDetailLabel: detail, sectionId: self.section, style: .blocks, action: { args.open(chat, peer) })
         case let .info(_, _, text):
             return ItemListTextItem(presentationData: presentationData, text: .plain(text), sectionId: self.section)
         }
@@ -172,14 +172,16 @@ func ayuGramDeletedChatsController(context: AccountContext, onlyPeers: Set<Int64
                 entries.append(.chat(base + 1 + index, kind.rawValue, element.0.chat, element.0.peer, element.0.count, element.1))
             }
         }
+        // Under the last card. A section of its own leaves the caption a section break below the rows.
+        let infoSection = grouped.keys.map(\.rawValue).max() ?? 4
         if keptMessages {
             if !needle.isEmpty && grouped.isEmpty {
-                entries.append(.info(900000, 4, i18n("Ayu.DeletedSearchEmpty", locale)))
+                entries.append(.info(900000, infoSection, i18n("Ayu.DeletedSearchEmpty", locale)))
             } else {
-                entries.append(.info(900000, 4, i18n(chats.isEmpty ? "Ayu.ViewDeletedEmpty" : "Ayu.ViewDeletedInfo", locale)))
+                entries.append(.info(900000, infoSection, i18n(chats.isEmpty ? "Ayu.ViewDeletedEmpty" : "Ayu.ViewDeletedInfo", locale)))
             }
         } else {
-            entries.append(.info(900000, 4, i18n("Ayu.DeletedChatsInfo", locale)))
+            entries.append(.info(900000, infoSection, i18n("Ayu.DeletedChatsInfo", locale)))
         }
         let state = ItemListControllerState(presentationData: ItemListPresentationData(presentationData), title: .text(i18n(keptMessages ? "Ayu.ViewDeleted" : "Ayu.DeletedChats", locale)), leftNavigationButton: nil, rightNavigationButton: nil, backNavigationButton: ItemListBackButton(title: presentationData.strings.Common_Back))
         return (state, (ItemListNodeState(presentationData: ItemListPresentationData(presentationData), entries: entries, style: .blocks), arguments))
@@ -193,16 +195,13 @@ func ayuGramDeletedChatsController(context: AccountContext, onlyPeers: Set<Int64
         let controller = viewer
         let data = context.sharedContext.currentPresentationData.with { $0 }
         let locale = data.strings.baseLanguageCode
-        let sheet = ActionSheetController(presentationData: data)
-        var items: [ActionSheetItem] = []
+        var actions: [AyuMenuAction] = []
         if peer != nil {
-            items.append(ActionSheetButtonItem(title: i18n("Ayu.HistoryOpenChat", locale), color: .accent, action: { [weak sheet] in
-                sheet?.dismissAnimated()
+            actions.append(AyuMenuAction(i18n("Ayu.HistoryOpenChat", locale), symbol: "bubble.left", apply: {
                 context.sharedContext.navigateToChat(accountId: context.account.id, peerId: peerId, messageId: nil)
             }))
         }
-        items.append(ActionSheetButtonItem(title: i18n("Ayu.DeletedChatSave", locale), color: .accent, action: { [weak sheet, weak controller] in
-            sheet?.dismissAnimated()
+        actions.append(AyuMenuAction(i18n("Ayu.DeletedChatSave", locale), symbol: "square.and.arrow.up", apply: { [weak controller] in
             let _ = (context.engine.ayuGramDeletedChatMessages(peerId: peerId) |> deliverOnMainQueue).startStandalone(next: { messages in
                 guard let controller else { return }
                 let title = peer?.debugDisplayTitle ?? chat.title
@@ -212,24 +211,18 @@ func ayuGramDeletedChatsController(context: AccountContext, onlyPeers: Set<Int64
             })
         }))
         if !keptMessages {
-            items.append(ActionSheetButtonItem(title: i18n("Ayu.DeletedChatRemove", locale), color: .accent, action: { [weak sheet, weak controller] in
-                sheet?.dismissAnimated()
+            actions.append(AyuMenuAction(i18n("Ayu.DeletedChatRemove", locale), symbol: "minus.circle", apply: { [weak controller] in
                 let _ = context.engine.ayuGramForgetDeletedChat(peerId: peerId, deleteMessages: false).startStandalone()
                 let _ = (controller?.navigationController as? NavigationController)?.popViewController(animated: true)
             }))
         }
-        items.append(ActionSheetButtonItem(title: i18n("Ayu.DeletedChatDelete", locale), color: .destructive, action: { [weak sheet, weak controller] in
-            sheet?.dismissAnimated()
+        actions.append(AyuMenuAction(i18n("Ayu.DeletedChatDelete", locale), symbol: "trash", destructive: true, apply: { [weak controller] in
             let _ = (context.engine.ayuGramForgetDeletedChat(peerId: peerId, deleteMessages: true) |> deliverOnMainQueue).startStandalone(completed: {
                 reload.set(0)
                 let _ = (controller?.navigationController as? NavigationController)?.popViewController(animated: true)
             })
         }))
-        sheet.setItemGroups([
-            ActionSheetItemGroup(items: items),
-            ActionSheetItemGroup(items: [ActionSheetButtonItem(title: data.strings.Common_Cancel, color: .accent, action: { [weak sheet] in sheet?.dismissAnimated() })])
-        ])
-        controller.present(sheet, in: .window(.root))
+        ayuPresentActions(presentationData: data, present: { controller.present($0, in: .window(.root)) }, actions: actions)
         })
         (controller.navigationController as? NavigationController)?.pushViewController(viewer)
     }
@@ -240,27 +233,21 @@ public func ayuGramChatDeletedViewer(context: AccountContext, peerId: EnginePeer
     return ayuGramDeletedChatViewer(context: context, peerId: peerId, title: title.isEmpty ? "\(peerId.id._internalGetInt64Value())" : title, more: { controller in
         let data = context.sharedContext.currentPresentationData.with { $0 }
         let locale = data.strings.baseLanguageCode
-        let sheet = ActionSheetController(presentationData: data)
-        var items: [ActionSheetItem] = []
-        items.append(ActionSheetButtonItem(title: i18n("Ayu.DeletedChatSave", locale), color: .accent, action: { [weak sheet, weak controller] in
-            sheet?.dismissAnimated()
-            let _ = (context.engine.ayuGramDeletedChatMessages(peerId: peerId) |> deliverOnMainQueue).startStandalone(next: { messages in
-                guard let controller else { return }
-                ayuGramExportChatArchive(context: context, peerId: peerId, title: title, messages: messages, present: { [weak controller] next in
-                    controller?.present(next, in: .window(.root))
+        let actions: [AyuMenuAction] = [
+            AyuMenuAction(i18n("Ayu.DeletedChatSave", locale), symbol: "square.and.arrow.up", apply: { [weak controller] in
+                let _ = (context.engine.ayuGramDeletedChatMessages(peerId: peerId) |> deliverOnMainQueue).startStandalone(next: { messages in
+                    guard let controller else { return }
+                    ayuGramExportChatArchive(context: context, peerId: peerId, title: title, messages: messages, present: { [weak controller] next in
+                        controller?.present(next, in: .window(.root))
+                    })
+                })
+            }),
+            AyuMenuAction(i18n("Ayu.DeletedChatDelete", locale), symbol: "trash", destructive: true, apply: { [weak controller] in
+                let _ = (context.engine.ayuGramForgetDeletedChat(peerId: peerId, deleteMessages: true) |> deliverOnMainQueue).startStandalone(completed: {
+                    let _ = (controller?.navigationController as? NavigationController)?.popViewController(animated: true)
                 })
             })
-        }))
-        items.append(ActionSheetButtonItem(title: i18n("Ayu.DeletedChatDelete", locale), color: .destructive, action: { [weak sheet, weak controller] in
-            sheet?.dismissAnimated()
-            let _ = (context.engine.ayuGramForgetDeletedChat(peerId: peerId, deleteMessages: true) |> deliverOnMainQueue).startStandalone(completed: {
-                let _ = (controller?.navigationController as? NavigationController)?.popViewController(animated: true)
-            })
-        }))
-        sheet.setItemGroups([
-            ActionSheetItemGroup(items: items),
-            ActionSheetItemGroup(items: [ActionSheetButtonItem(title: data.strings.Common_Cancel, color: .accent, action: { [weak sheet] in sheet?.dismissAnimated() })])
-        ])
-        controller.present(sheet, in: .window(.root))
+        ]
+        ayuPresentActions(presentationData: data, present: { controller.present($0, in: .window(.root)) }, actions: actions)
     })
 }

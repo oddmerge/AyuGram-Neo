@@ -1,4 +1,3 @@
-import SGDebugUI
 import SGSettingsUI
 import UndoUI
 //
@@ -20,7 +19,8 @@ import OverlayStatusController
 import PresentationDataUtils
 import UrlWhitelist
 import OpenUserGeneratedUrl
-import DebugCompanionScreen
+import DebugSettingsUI
+import MessageWidget
 
 public struct ParsedSecureIdUrl {
     public let peerId: EnginePeer.Id
@@ -170,9 +170,12 @@ private func makeResolvedUrlHandler(
                 openPeer: { peer, navigation in
                     switch navigation {
                     case .info:
-                        if let infoController = context.sharedContext.makePeerInfoController(context: context, updatedPresentationData: nil, peer: peer, mode: .generic, avatarInitiallyExpanded: false, fromChat: false, requestsContext: nil) {
-                            context.sharedContext.applicationBindings.dismissNativeController()
-                            navigationController?.pushViewController(infoController)
+                        // A strong capture, as the enclosing closure's: the task lives only until the local read finishes.
+                        Task { @MainActor in
+                            context.sharedContext.pushPeerInfoController(context: context, peer: peer, push: { infoController in
+                                context.sharedContext.applicationBindings.dismissNativeController()
+                                navigationController?.pushViewController(infoController)
+                            })
                         }
                     case let .chat(textInputState, subject, peekData):
                         context.sharedContext.applicationBindings.dismissNativeController()
@@ -299,26 +302,20 @@ private func handleInternetUrl(
                     let controller = BrowserScreen(context: context, subject: .webPage(url: parsedUrl.absoluteString))
                     navigationController?.pushViewController(controller)
                 } else {
-                    // MARK: Swiftgram
-                    if localSettings.defaultWebBrowser == "inApp" {
-                        sgOpenUrlWithSafariController(parsedUrl: parsedUrl, originalUrl: originalUrl, context: context, presentationData: presentationData, navigationController: navigationController)
-                    } else {
-                        let openInOptions = availableOpenInOptions(context: context, item: .url(url: originalUrl))
-                        var defaultWebBrowser = localSettings.defaultWebBrowser
-                        if defaultWebBrowser == nil || defaultWebBrowser == "inAppSafari" {
-                            defaultWebBrowser = "safari"
-                        }
-                        if let option = openInOptions.first(where: { $0.identifier == defaultWebBrowser }) {
-                            if case let .openUrl(openInUrl) = option.action() {
-                                context.sharedContext.applicationBindings.openUrl(openInUrl)
-                            } else {
-                                context.sharedContext.applicationBindings.openUrl(originalUrl)
-                            }
+                    let openInOptions = availableOpenInOptions(context: context, item: .url(url: originalUrl))
+                    var defaultWebBrowser = localSettings.defaultWebBrowser
+                    if defaultWebBrowser == nil || defaultWebBrowser == "inApp" || defaultWebBrowser == "inAppSafari" {
+                        defaultWebBrowser = "safari"
+                    }
+                    if let option = openInOptions.first(where: { $0.identifier == defaultWebBrowser }) {
+                        if case let .openUrl(openInUrl) = option.action() {
+                            context.sharedContext.applicationBindings.openUrl(openInUrl)
                         } else {
                             context.sharedContext.applicationBindings.openUrl(originalUrl)
                         }
+                    } else {
+                        context.sharedContext.applicationBindings.openUrl(originalUrl)
                     }
-                    //
                 }
             })
         }
@@ -368,23 +365,16 @@ private func makeTelegramUrl(_ path: String, queryItems: [URLQueryItem] = []) ->
 }
 
 func openExternalUrlImpl(context: AccountContext, urlContext: OpenURLContext, url: String, forceExternal: Bool, presentationData: PresentationData, navigationController: NavigationController?, dismissInput: @escaping () -> Void) {
-    if let deepLink = ayuGramDeepLinkFromBridge(url), let parsed = URL(string: deepLink) {
+    // ayugram:// links open the app's own screens; they never go through a website.
+    if url.lowercased().hasPrefix("ayugram://"), let parsed = URL(string: url) {
         dismissInput()
         if parsed.host?.lowercased() != "chat", let navigation = navigationController ?? (context.sharedContext.mainWindow?.viewController as? NavigationController), ayuGramHandleDeepLink(context: context, url: parsed, navigationController: navigation) {
             return
         }
-        context.sharedContext.applicationBindings.openUrl(deepLink)
+        context.sharedContext.applicationBindings.openUrl(url)
         return
     }
-    if let number = ayuGramAnonymousNumber(fromUrl: url) {
-        ayuGramOpenAnonymousNumber(context: context, number: number, presentationData: presentationData, navigationController: navigationController, fallback: {
-            ayuGramOpenExternalUrlDirect(context: context, urlContext: urlContext, url: url, forceExternal: forceExternal, presentationData: presentationData, navigationController: navigationController, dismissInput: dismissInput)
-        })
-        return
-    }
-    ayuGramGuardExternalLink(context: context, url: url, presentationData: presentationData, proceed: {
-        ayuGramOpenExternalUrlDirect(context: context, urlContext: urlContext, url: url, forceExternal: forceExternal, presentationData: presentationData, navigationController: navigationController, dismissInput: dismissInput)
-    })
+    ayuGramOpenExternalUrlDirect(context: context, urlContext: urlContext, url: url, forceExternal: forceExternal, presentationData: presentationData, navigationController: navigationController, dismissInput: dismissInput)
 }
 
 private func ayuGramOpenExternalUrlDirect(context: AccountContext, urlContext: OpenURLContext, url: String, forceExternal: Bool, presentationData: PresentationData, navigationController: NavigationController?, dismissInput: @escaping () -> Void) {
@@ -423,17 +413,6 @@ private func openCheckedExternalUrl(context: AccountContext, urlContext: OpenURL
         return
     }
     
-    if canonicalUrl.scheme?.lowercased() == "tg", canonicalUrl.host?.lowercased() == "companion" {
-        dismissInput()
-        let controller = DebugCompanionScreen(context: context, standalone: navigationController == nil)
-        if let navigationController {
-            navigationController.pushViewController(controller)
-        } else {
-            context.sharedContext.presentGlobalController(controller, nil)
-        }
-        return
-    }
-
     if canonicalUrl.scheme == "mailto" {
         context.sharedContext.applicationBindings.openUrl(url)
         return
@@ -488,6 +467,18 @@ private func openCheckedExternalUrl(context: AccountContext, urlContext: OpenURL
                 handleResolvedUrl(.settings(.path("debug/crash_reports")))
                 return
             }
+            #if DEBUG
+            if host == "debug", parsedUrl.path == "/widget_profile" {
+                // The bot-profile widget design's debug path (§6.8) for driving a simulator, as Debug Settings ▸ "Open
+                // widget profile page" does: the profile case whose file name starts with `case` (`auto/46`–`48`) shows
+                // on the next bot profile opened.
+                let prefix = URLComponents(url: parsedUrl, resolvingAgainstBaseURL: false)?.queryItems?.first(where: { $0.name == "case" })?.value ?? ""
+                if let item = widgetProfilePageDebugCases().first(where: { $0.name.hasPrefix(prefix) }) {
+                    MessageWidgetProfilePageDebug.setNextOpen(html: item.html)
+                }
+                return
+            }
+            #endif
             if host == "sendgrams" {
                 guard parsedUrl.path.isEmpty || parsedUrl.path == "/",
                       let components = URLComponents(url: parsedUrl, resolvingAgainstBaseURL: false) else {
@@ -603,16 +594,13 @@ private func openCheckedExternalUrl(context: AccountContext, urlContext: OpenURL
                     if let idValue = params["id"].flatMap(Int64.init), idValue > 0 {
                         let _ = (context.engine.data.get(TelegramEngine.EngineData.Item.Peer.Peer(id: EnginePeer.Id(namespace: Namespaces.Peer.CloudUser, id: EnginePeer.Id.Id._internalFromInt64Value(idValue))))
                         |> deliverOnMainQueue).startStandalone(next: { peer in
-                            if let peer = peer, let controller = context.sharedContext.makePeerInfoController(
-                                context: context,
-                                updatedPresentationData: nil,
-                                peer: peer,
-                                mode: .generic,
-                                avatarInitiallyExpanded: false,
-                                fromChat: false,
-                                requestsContext: nil
-                            ) {
-                                navigationController?.pushViewController(controller)
+                            if let peer = peer {
+                                // A strong capture, as the enclosing closure's: the task lives only until the local read finishes.
+                                Task { @MainActor in
+                                    context.sharedContext.pushPeerInfoController(context: context, peer: peer, push: { controller in
+                                        navigationController?.pushViewController(controller)
+                                    })
+                                }
                             }
                         })
                         return
@@ -739,7 +727,11 @@ private func openCheckedExternalUrl(context: AccountContext, urlContext: OpenURL
                 case "send_gift":
                     if let recipient = params["to"] {
                         if let id = Int64(recipient) {
-                            handleResolvedUrl(.sendGift(peerId: EnginePeer.Id(namespace: Namespaces.Peer.CloudUser, id: EnginePeer.Id.Id._internalFromInt64Value(id))))
+                            // A user id is positive, as for tg://user: a negative one that does not fit Int32 has no
+                            // Int64 form, which reading the peer traps on.
+                            if id > 0 {
+                                handleResolvedUrl(.sendGift(peerId: EnginePeer.Id(namespace: Namespaces.Peer.CloudUser, id: EnginePeer.Id.Id._internalFromInt64Value(id))))
+                            }
                         } else {
                             let _ = (context.engine.peers.resolvePeerByName(name: recipient, referrer: nil)
                             |> deliverOnMainQueue).start(next: { result in
@@ -761,6 +753,10 @@ private func openCheckedExternalUrl(context: AccountContext, urlContext: OpenURL
                             }
                             handleResolvedUrl(.createBot(parentBot: peer.id, username: params["username"], title: params["name"]))
                         })
+                    }
+                case "botinvite":
+                    if let username = params["username"] {
+                        convertedUrl = makeTelegramUrl("/botinvite/\(username)")
                     }
                 case "textStyle":
                     if let slug = params["slug"] {
@@ -950,71 +946,6 @@ private func openCheckedExternalUrl(context: AccountContext, urlContext: OpenURL
                 switch host {
                 case "stars":
                     handleResolvedUrl(.stars)
-                case "sg":
-                    if let path = parsedUrl.pathComponents.last {
-                        switch path {
-                            case "debug":
-                                if let debugController = context.sharedContext.makeDebugSettingsController(context: context) {
-                                    navigationController?.pushViewController(debugController)
-                                    return
-                                }
-                            case "sgdebug", "sg_debug":
-                                navigationController?.pushViewController(sgDebugController(context: context))
-                                return
-                            case "settings":
-                                navigationController?.pushViewController(sgSettingsController(context: context))
-                                return
-                            case "ios_settings":
-                                context.sharedContext.applicationBindings.openSettings()
-                                return
-                            case "contacts":
-                                if let lastViewController = navigationController?.viewControllers.last as? ViewController {
-                                    lastViewController.present(ContactsController(context: context), in: .window(.root), with: ViewControllerPresentationArguments(presentationAnimation: .modalSheet))
-                                }
-                                return
-                            case "pro", "premium", "buy":
-                                if context.sharedContext.immediateSGStatus.status > 1 {
-                                    navigationController?.pushViewController(context.sharedContext.makeSGProController(context: context))
-                                } else {
-                                    if let lastViewController = navigationController?.viewControllers.last as? ViewController {
-                                        if let payWallController = context.sharedContext.makeSGPayWallController(context: context) {
-                                            lastViewController.present(payWallController, in: .window(.root), with: ViewControllerPresentationArguments(presentationAnimation: .modalSheet))
-                                        } else {
-                                            lastViewController.present(context.sharedContext.makeSGUpdateIOSController(), animated: true)
-                                        }
-                                    }
-                                }
-                            case "restart":
-                                let presentationData = context.sharedContext.currentPresentationData.with { $0 }
-                                let lang = presentationData.strings.baseLanguageCode
-                                context.sharedContext.presentGlobalController(
-                                    UndoOverlayController(
-                                        presentationData: presentationData,
-                                        content: .info(title: nil,
-                                            text: "Common.RestartRequired".i18n(lang),
-                                            timeout: nil,
-                                            customUndoText: "Common.RestartNow".i18n(lang)
-                                        ),
-                                        elevatedLayout: false,
-                                        action: { action in if action == .undo { exit(0) }; return true }
-                                    ),
-                                    nil
-                                )
-                            case "restore_purchases", "pro_restore", "validate", "restore":
-                                let presentationData = context.sharedContext.currentPresentationData.with { $0 }
-                                let lang = presentationData.strings.baseLanguageCode
-                                context.sharedContext.presentGlobalController(UndoOverlayController(
-                                        presentationData: presentationData,
-                                        content: .info(title: nil, text: "PayWall.Button.Restoring".i18n(lang), timeout: nil, customUndoText: nil),
-                                        elevatedLayout: false,
-                                        action: { _ in return false }
-                                    ),
-                                nil)
-                                context.sharedContext.SGIAP?.restorePurchases {}
-                            default:
-                                break
-                        }
-                    }
                 case "ton":
                     handleResolvedUrl(.ton)
                 case "importstickers":

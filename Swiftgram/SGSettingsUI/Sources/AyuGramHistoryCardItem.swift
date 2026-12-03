@@ -126,7 +126,7 @@ private final class AyuGramHistoryHeroNode: AyuGramHistoryBaseNode {
     override init() {
         super.init()
         view.addSubview(card)
-        card.layer.cornerRadius = 22
+        card.layer.cornerRadius = 26
         card.layer.cornerCurve = .continuous
         card.layer.addSublayer(iconBackground)
         iconBackground.startPoint = CGPoint(x: 0, y: 0)
@@ -387,7 +387,7 @@ private final class AyuGramHistoryCardNode: AyuGramHistoryBaseNode {
     override init() {
         super.init()
         view.addSubview(card)
-        card.layer.cornerRadius = 18
+        card.layer.cornerRadius = 26
         card.layer.cornerCurve = .continuous
         card.layer.addSublayer(avatar)
         card.addSubview(avatarNode.view)

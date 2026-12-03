@@ -1,5 +1,6 @@
 import Foundation
 import AVFoundation
+import Display
 
 private func loadToneData(name: String, addSilenceDuration: Double = 0.0) -> Data? {
     let outputSettings: [String: Any] = [
@@ -108,15 +109,15 @@ enum PresentationCallTone: Equatable {
 func presentationCallToneData(_ tone: PresentationCallTone) -> Data? {
     switch tone {
         case .ringing:
-            return loadToneData(name: "voip_ringback.mp3")
+            return loadToneData(name: AyuGramLook.isMax ? "AorusMaxDialTone.m4a" : "voip_ringback.mp3")
         case .connecting:
-            return loadToneData(name: "voip_connecting.mp3")
+            return loadToneData(name: AyuGramLook.isMax ? "AorusMaxReconnect.m4a" : "voip_connecting.mp3")
         case .busy:
-            return loadToneData(name: "voip_busy.mp3")
+            return loadToneData(name: AyuGramLook.isMax ? "AorusMaxBusy.m4a" : "voip_busy.mp3")
         case .failed:
-            return loadToneData(name: "voip_fail.mp3")
+            return loadToneData(name: AyuGramLook.isMax ? "AorusMaxBusy.m4a" : "voip_fail.mp3")
         case .ended:
-            return loadToneData(name: "voip_end.mp3")
+            return loadToneData(name: AyuGramLook.isMax ? "AorusMaxCallEnd.m4a" : "voip_end.mp3")
         case .groupJoined:
             return loadToneData(name: "voip_group_joined.mp3")
         case .groupLeft:

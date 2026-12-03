@@ -140,7 +140,9 @@ public final class CallListController: TelegramBaseController {
             self.navigationItem.rightBarButtonItem = self.tabCallBarButtonItem()
             
             let icon: UIImage?
-            if useSpecialTabBarIcons() {
+            if let maxIcon = ayuGramMaxTabIcon("calls") {
+                icon = maxIcon
+            } else if useSpecialTabBarIcons() {
                 icon = UIImage(bundleImageName: "Chat List/Tabs/Holiday/IconCalls")
             } else {
                 icon = UIImage(bundleImageName: "Chat List/Tabs/IconCalls")
@@ -373,8 +375,10 @@ public final class CallListController: TelegramBaseController {
                     TelegramEngine.EngineData.Item.Peer.Peer(id: peerId)
                 )
                 |> deliverOnMainQueue).startStandalone(next: { peer in
-                    if let strongSelf = self, let peer = peer, let controller = strongSelf.context.sharedContext.makePeerInfoController(context: strongSelf.context, updatedPresentationData: nil, peer: peer, mode: .calls(messages: messages), avatarInitiallyExpanded: false, fromChat: false, requestsContext: nil) {
-                        (strongSelf.navigationController as? NavigationController)?.pushViewController(controller)
+                    if let strongSelf = self, let peer = peer {
+                        strongSelf.context.sharedContext.pushPeerInfoController(context: strongSelf.context, peer: peer, mode: .calls(messages: messages), source: strongSelf, push: { [weak strongSelf] controller in
+                            (strongSelf?.navigationController as? NavigationController)?.pushViewController(controller)
+                        })
                     }
                 })
             }

@@ -171,6 +171,8 @@ final class AttachmentTextInputActionButtonsNode: ASDisplayNode, ChatSendMessage
         transition.updateFrame(node: self.textNode, frame: CGRect(origin: CGPoint(x: floorToScreenPixels((width - textSize.width) / 2.0) + titleOffset, y: floorToScreenPixels((buttonSize.height - textSize.height) / 2.0)), size: textSize))
         transition.updateAlpha(node: self.textNode, alpha: minimized ? 0.0 : 1.0)
         transition.updateAlpha(node: self.sendButton.imageNode, alpha: minimized ? 1.0 : 0.0)
+        // The flat bar shows the word "Send" in place of the glyph; the glyph used to stay over the word.
+        transition.updateAlpha(node: self.iconNode, alpha: minimized ? 1.0 : 0.0)
         
         transition.updateFrame(layer: self.sendButton.layer, frame: CGRect(origin: CGPoint(), size: buttonSize))
         transition.updateFrame(node: self.sendContainerNode, frame: CGRect(origin: CGPoint(), size: buttonSize))

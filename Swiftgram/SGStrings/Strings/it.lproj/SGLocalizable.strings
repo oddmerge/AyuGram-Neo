@@ -80,9 +80,6 @@
 "Ayu.HistoryNoChats" = "Scegli le chat per la cronologia. Non viene salvato nulla finché non ne aggiungi almeno una.";
 "Ayu.HistoryEmptyInfo" = "Qui appariranno i messaggi eliminati e modificati.";
 "Ayu.AddAccountHelp" = "Puoi aggiungere fino a 500 account con numeri di telefono diversi.";
-"Ayu.HeroGhostOn" = "Modalità fantasma attiva";
-"Ayu.HeroGhostOff" = "Modalità fantasma disattivata";
-"Ayu.HeroHidden" = "Nascosti: %@ di %@";
 "Ayu.GhostSubtitle" = "Online, lettura, digitazione, registrazione, caricamento e storie";
 "Ayu.GhostFooter" = "La modalità fantasma attiva tutti gli interruttori sotto e conserva i loro valori.";
 "Ayu.HideSection" = "Cosa nascondere";
@@ -92,7 +89,6 @@
 "Ayu.ReadOnSend" = "Leggi la chat quando rispondi";
 "Ayu.ReadOnSendInfo" = "Un messaggio inviato segna la chat come letta";
 "Ayu.QuickToggle" = "Interruttore nella scheda Chat";
-"Ayu.QuickToggleInfo" = "Tieni premuta la scheda Chat per attivare o disattivare rapidamente la modalità fantasma.";
 "Ayu.ContentSection" = "Contenuti";
 "Ayu.IgnoreProtection" = "Ignora la protezione dei contenuti";
 "Ayu.IgnoreProtectionInfo" = "Salva, copia e inoltra dalle chat protette";
@@ -114,7 +110,7 @@
 
 "Settings.ContentSettings" = "Impostazioni Contenuto";
 
-"Settings.Tabs.Header" = "TAB";
+"Settings.Tabs.Header" = "Tab";
 "Settings.Tabs.HideTabBar" = "Nascondi barra della tab";
 "Settings.Tabs.ShowContacts" = "Mostra tab contatti";
 "Settings.Tabs.ShowNames" = "Mostra nomi tab";
@@ -125,11 +121,10 @@
 /* Do not translate */
 "Settings.Folders.BottomTabStyle.ios" = "iOS";
 /* Do not translate */
-"Settings.Folders.BottomTabStyle.telegram" = "Swiftgram";
+"Settings.Folders.BottomTabStyle.telegram" = "AyuGram";
 /* Example: Hide "All Chats" */
 "Settings.Folders.AllChatsHidden" = "Nascondi \"%@\"";
 "Settings.Folders.RememberLast" = "Apri l'ultima cartella";
-"Settings.Folders.RememberLast.Notice" = "Swiftgram aprirà l'ultima cartella utilizzata dopo il riavvio o il cambio account";
 
 "Settings.Folders.CompactNames" = "Spaziatura minore";
 "Settings.Folders.AllChatsTitle" = "Titolo \"Tutte le chat\"";
@@ -139,10 +134,10 @@
 "Settings.Folders.AllChatsTitle.none" = "Predefinito";
 
 
-"Settings.ChatList.Header" = "ELENCO CHAT";
+"Settings.ChatList.Header" = "Elenco chat";
 "Settings.CompactChatList" = "Lista chat compatta";
 
-"Settings.Profiles.Header" = "PROFILI";
+"Settings.Profiles.Header" = "Profili";
 
 "Settings.Stories.Hide" = "Nascondi Storie";
 "Settings.Stories.WarnBeforeView" = "Chiedi prima di visualizzare";
@@ -163,7 +158,7 @@
 "Settings.VideoNotes.Header" = "Videomessaggi";
 "Settings.VideoNotes.StartWithRearCam" = "Inizia con la camera posteriore";
 
-"Settings.CustomColors.Header" = "COLORI ACCOUNT";
+"Settings.CustomColors.Header" = "Colori account";
 "Settings.CustomColors.Saturation" = "SATURAZIONE";
 /* Make sure to escape Percentage sign % */
 "Settings.CustomColors.Saturation.Notice" = "Imposta la saturazione a 0%% per disabilitare i colori dell'account";
@@ -197,7 +192,7 @@
 "Common.RestartRequired" = "Riavvio richiesto";
 "Common.RestartNow" = "Riavvia Adesso";
 "Common.OpenTelegram" = "Apri Telegram";
-"Common.UseTelegramForPremium" = "Si prega di notare che per ottenere Telegram Premium, è necessario utilizzare l'app ufficiale Telegram. Una volta ottenuto Telegram Premium, tutte le sue funzionalità saranno disponibili su Swiftgram.";
+"Common.UseTelegramForPremium" = "Si prega di notare che per ottenere Telegram Premium, è necessario utilizzare l'app ufficiale Telegram. Una volta ottenuto Telegram Premium, tutte le sue funzionalità saranno disponibili su AyuGram.";
 
 "Message.HoldToShowOrReport" = "Tieni premuto per mostrare o segnalare.";
 
@@ -210,8 +205,8 @@
 "ContextMenu.SaveToCloud" = "Salva sul cloud";
 "ContextMenu.SelectFromUser" = "Seleziona dall'autore";
 
-"Settings.ContextMenu" = "MENU CONTESTUALE";
-"Settings.ContextMenu.Notice" = "Le voci disabilitate saranno disponibili nel sottomenu \"Swiftgram\".";
+"Settings.ContextMenu" = "Menu contestuale";
+"Settings.ContextMenu.Notice" = "Le voci disabilitate saranno disponibili nel sottomenu \"AyuGram\".";
 
 
 "Settings.ChatSwipeOptions" = "Opzioni scorrimento nella lista delle chat";
@@ -225,7 +220,7 @@
 "Settings.SendAsButton" = "Pulsante \"%@\"";
 "Settings.SnapDeletionEffect" = "Effetti eliminazione messaggi";
 
-"Settings.Stickers.Size" = "DIMENSIONE";
+"Settings.Stickers.Size" = "Dimensione";
 "Settings.Stickers.Timestamp" = "Mostra timestamp";
 
 "Settings.RecordingButton" = "Pulsante per la registrazione vocale";
@@ -236,7 +231,7 @@
 /* Date when chat was created. "created: 24 May 2016" */
 "Chat.Created" = "creato il: %@";
 
-/* Date when user joined the chat. "Joined Swiftgram Chat" */
+/* Date when user joined the chat. "Joined AyuGram Chat" */
 "Chat.JoinedDateTitle" = "Sì è unito a %@";
 /* Date when user registered in Telegram. Will be shown like "Registered\n24 May 2016" */
 "Chat.RegDate" = "Registrato";
@@ -252,7 +247,6 @@
 "Settings.hideChannelBottomButton" = "Nascondi Pannello Inferiore del Canale";
 
 "Settings.CallConfirmation" = "Conferma di chiamata";
-"Settings.CallConfirmation.Notice" = "Swiftgram chiederà la tua conferma prima di effettuare una chiamata.";
 
 /* Confirmation before making a Call */
 "CallConfirmation.Audio.Title" = "Effettuare una chiamata?";
@@ -280,7 +274,6 @@
 "Ayu.SaveMedia" = "Salva i media nella cache";
 "Ayu.BeforeEdit" = "Prima della modifica";
 "Ayu.Deleted" = "Eliminato";
-"Ayu.ServerPresence" = "Sul server: %@";
 "Ayu.ServerUnavailable" = "Stato del server non disponibile";
 "Ayu.SendReadReceipt" = "Invia conferma di lettura";
 "Ayu.ViewWithoutReceipt" = "Visualizza senza conferma";
@@ -302,7 +295,6 @@
 "Ayu.SilentAlways" = "Sempre";
 "Ayu.ScheduleInGhost" = "Invia come programmato";
 "Ayu.ScheduleInGhostInfo" = "In modalità fantasma i messaggi partono programmati tra 12 secondi, così non appari mai online";
-"Ayu.ChatsSection" = "Chat";
 "Ayu.DisableAds" = "Nascondi messaggi sponsorizzati";
 "Ayu.DisableLinkWarning" = "Nessun avviso per i link nascosti";
 "Ayu.DisableGreeting" = "Nessuno sticker di benvenuto";

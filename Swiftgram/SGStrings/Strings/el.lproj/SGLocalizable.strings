@@ -80,9 +80,6 @@
 "Ayu.HistoryNoChats" = "Επιλέξτε συνομιλίες για το ιστορικό. Δεν αποθηκεύεται τίποτα μέχρι να προσθέσετε τουλάχιστον μία.";
 "Ayu.HistoryEmptyInfo" = "Τα διαγραμμένα και επεξεργασμένα μηνύματα θα εμφανίζονται εδώ.";
 "Ayu.AddAccountHelp" = "Μπορείτε να προσθέσετε έως 500 λογαριασμούς με διαφορετικούς αριθμούς τηλεφώνου.";
-"Ayu.HeroGhostOn" = "Η λειτουργία φάντασμα είναι ενεργή";
-"Ayu.HeroGhostOff" = "Η λειτουργία φάντασμα είναι ανενεργή";
-"Ayu.HeroHidden" = "Κρυφά: %@ από %@";
 "Ayu.GhostSubtitle" = "Σε σύνδεση, ανάγνωση, πληκτρολόγηση, εγγραφή, αποστολή και ιστορίες";
 "Ayu.GhostFooter" = "Η λειτουργία φάντασμα ενεργοποιεί όλους τους διακόπτες παρακάτω και διατηρεί τις δικές τους τιμές.";
 "Ayu.HideSection" = "Τι να κρύβεται";
@@ -92,7 +89,6 @@
 "Ayu.ReadOnSend" = "Ανάγνωση συνομιλίας κατά την απάντηση";
 "Ayu.ReadOnSendInfo" = "Ένα σταλμένο μήνυμα σημειώνει τη συνομιλία ως αναγνωσμένη";
 "Ayu.QuickToggle" = "Διακόπτης στην καρτέλα Συνομιλίες";
-"Ayu.QuickToggleInfo" = "Πατήστε παρατεταμένα την καρτέλα Συνομιλίες για γρήγορη ενεργοποίηση ή απενεργοποίηση.";
 "Ayu.ContentSection" = "Περιεχόμενο";
 "Ayu.IgnoreProtection" = "Παράβλεψη προστασίας περιεχομένου";
 "Ayu.IgnoreProtectionInfo" = "Αποθήκευση, αντιγραφή και προώθηση από προστατευμένες συνομιλίες";
@@ -114,7 +110,7 @@
 
 "Settings.ContentSettings" = "Ρυθμίσεις Περιεχομένου";
 
-"Settings.Tabs.Header" = "TABS";
+"Settings.Tabs.Header" = "Tabs";
 "Settings.Tabs.HideTabBar" = "Απόκρυψη γραμμής καρτελών";
 "Settings.Tabs.ShowContacts" = "Εμφάνιση Καρτέλας Επαφών";
 "Settings.Tabs.ShowNames" = "Show Tab Names";
@@ -129,7 +125,6 @@
 /* Example: Hide "All Chats" */
 "Settings.Folders.AllChatsHidden" = "Απόκρυψη \"%@\"";
 "Settings.Folders.RememberLast" = "Άνοιγμα Τελευταίου Φακέλου";
-"Settings.Folders.RememberLast.Notice" = "Το Swiftgram θα ανοίξει τον τελευταίο φάκελο όταν επανεκκινήσετε την εφαρμογή ή αλλάξετε λογαριασμούς.";
 
 "Settings.Folders.CompactNames" = "Μικρότερη απόσταση";
 "Settings.Folders.AllChatsTitle" = "\"Όλες οι συνομιλίες\" τίτλος";
@@ -139,10 +134,10 @@
 "Settings.Folders.AllChatsTitle.none" = "Προεπιλογή";
 
 
-"Settings.ChatList.Header" = "ΚΑΤΑΛΟΓΟΣ ΤΥΠΟΥ";
+"Settings.ChatList.Header" = "Καταλογος τυπου";
 "Settings.CompactChatList" = "Συμπαγής Λίστα Συνομιλίας";
 
-"Settings.Profiles.Header" = "PROFILES";
+"Settings.Profiles.Header" = "Profiles";
 
 "Settings.Stories.Hide" = "Απόκρυψη Ιστοριών";
 "Settings.Stories.WarnBeforeView" = "Ερώτηση Πριν Την Προβολή";
@@ -160,10 +155,10 @@
 "Settings.Photo.SendLarge" = "Αποστολή Μεγάλων Φωτογραφιών";
 "Settings.Photo.SendLarge.Notice" = "Αυξήστε το πλευρικό όριο στις συμπιεσμένες εικόνες στα 2560px.";
 
-"Settings.VideoNotes.Header" = "ΤΡΟΠΟΣ ΒΙΝΤΕΟ";
+"Settings.VideoNotes.Header" = "Τροπος βιντεο";
 "Settings.VideoNotes.StartWithRearCam" = "Έναρξη με πίσω κάμερα";
 
-"Settings.CustomColors.Header" = "ΧΡΩΜΑΤΑ ΛΟΓΑΡΙΑΣΜΟΥ";
+"Settings.CustomColors.Header" = "Χρωματα λογαριασμου";
 "Settings.CustomColors.Saturation" = "ΑΣΦΑΛΙΣΗ";
 /* Make sure to escape Percentage sign % */
 "Settings.CustomColors.Saturation.Notice" = "Ορίστε σε 0%% για να απενεργοποιήσετε τα χρώματα του λογαριασμού.";
@@ -197,7 +192,7 @@
 "Common.RestartRequired" = "Απαιτείται επανεκκίνηση";
 "Common.RestartNow" = "Επανεκκίνηση Τώρα";
 "Common.OpenTelegram" = "Άνοιγμα Telegram";
-"Common.UseTelegramForPremium" = "Παρακαλώ σημειώστε ότι για να πάρετε Telegram Premium, θα πρέπει να χρησιμοποιήσετε την επίσημη εφαρμογή Telegram. Μόλις λάβετε Telegram Premium, όλα τα χαρακτηριστικά του θα είναι διαθέσιμα στο Swiftgram.";
+"Common.UseTelegramForPremium" = "Παρακαλώ σημειώστε ότι για να πάρετε Telegram Premium, θα πρέπει να χρησιμοποιήσετε την επίσημη εφαρμογή Telegram. Μόλις λάβετε Telegram Premium, όλα τα χαρακτηριστικά του θα είναι διαθέσιμα στο AyuGram.";
 
 "Message.HoldToShowOrReport" = "Κρατήστε για προβολή ή αναφορά.";
 
@@ -210,8 +205,8 @@
 "ContextMenu.SaveToCloud" = "Αποθήκευση στο σύννεφο";
 "ContextMenu.SelectFromUser" = "Επιλέξτε από τον Συγγραφέα";
 
-"Settings.ContextMenu" = "KONTEXTMENÜ";
-"Settings.ContextMenu.Notice" = "Deaktivierte Einträge sind im 'Swiftgram'-Untermenü verfügbar.";
+"Settings.ContextMenu" = "Kontextmenü";
+"Settings.ContextMenu.Notice" = "Deaktivierte Einträge sind im 'AyuGram'-Untermenü verfügbar.";
 
 
 "Settings.ChatSwipeOptions" = "Επιλογές Συρσίματος Λίστας Συνομιλίας";
@@ -225,7 +220,7 @@
 "Settings.SendAsButton" = "\" Κουμπί%@\"";
 "Settings.SnapDeletionEffect" = "Εφέ Διαγραφής Μηνύματος";
 
-"Settings.Stickers.Size" = "ΜΕΓΕΘΟΣ";
+"Settings.Stickers.Size" = "Μεγεθος";
 "Settings.Stickers.Timestamp" = "Εμφάνιση Χρονοσήμανσης";
 
 "Settings.RecordingButton" = "Πλήκτρο Ηχογράφησης Φωνής";
@@ -236,7 +231,7 @@
 /* Date when chat was created. "created: 24 May 2016" */
 "Chat.Created" = "δημιουργήθηκε: %@";
 
-/* Date when user joined the chat. "Joined Swiftgram Chat" */
+/* Date when user joined the chat. "Joined AyuGram Chat" */
 "Chat.JoinedDateTitle" = "Εντάχθηκε στο %@";
 /* Date when user registered in Telegram. Will be shown like "Registered\n24 May 2016" */
 "Chat.RegDate" = "Εγγεγραμμένος";
@@ -252,7 +247,6 @@
 "Settings.hideChannelBottomButton" = "Απόκρυψη Καναλιού Κάτω Πάνελ";
 
 "Settings.CallConfirmation" = "Επιβεβαίωση Κλήσης";
-"Settings.CallConfirmation.Notice" = "Η Swiftgram θα ζητήσει την επιβεβαίωσή σας πριν πραγματοποιήσει μια κλήση.";
 
 /* Confirmation before making a Call */
 "CallConfirmation.Audio.Title" = "Να κάνω μια Κλήση;";
@@ -280,7 +274,6 @@
 "Ayu.SaveMedia" = "Αποθήκευση μέσων από την κρυφή μνήμη";
 "Ayu.BeforeEdit" = "Πριν την επεξεργασία";
 "Ayu.Deleted" = "Διαγράφηκε";
-"Ayu.ServerPresence" = "Στον διακομιστή: %@";
 "Ayu.ServerUnavailable" = "Η κατάσταση του διακομιστή δεν είναι διαθέσιμη";
 "Ayu.SendReadReceipt" = "Αποστολή επιβεβαίωσης ανάγνωσης";
 "Ayu.ViewWithoutReceipt" = "Προβολή χωρίς επιβεβαίωση";
@@ -302,7 +295,6 @@
 "Ayu.SilentAlways" = "Πάντα";
 "Ayu.ScheduleInGhost" = "Αποστολή ως προγραμματισμένο";
 "Ayu.ScheduleInGhostInfo" = "Σε λειτουργία φάντασμα τα μηνύματα φεύγουν προγραμματισμένα σε 12 δευτερόλεπτα, οπότε δεν εμφανίζεσαι ποτέ online";
-"Ayu.ChatsSection" = "Συνομιλίες";
 "Ayu.DisableAds" = "Απόκρυψη χορηγούμενων μηνυμάτων";
 "Ayu.DisableLinkWarning" = "Χωρίς προειδοποίηση για κρυφούς συνδέσμους";
 "Ayu.DisableGreeting" = "Χωρίς αυτοκόλλητο χαιρετισμού";

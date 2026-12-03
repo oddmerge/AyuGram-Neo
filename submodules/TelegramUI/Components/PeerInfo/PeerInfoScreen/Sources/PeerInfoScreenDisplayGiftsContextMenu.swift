@@ -119,16 +119,6 @@ extension PeerInfoScreenNode {
                 }
             }
             
-            if isOwnProfile, let pane, case .all = pane.currentCollection, pane.ayuOpenFakeGiftsEditor != nil {
-                items.append(.action(ContextMenuActionItem(text: i18n("Ayu.ProfileExtras.FakeGifts", locale), icon: { theme in
-                    return generateTintedImage(image: UIImage(bundleImageName: "Peer Info/Gifts/AddGift"), color: theme.contextMenu.primaryColor)
-                }, action: { [weak pane] _, f in
-                    f(.default)
-                    
-                    pane?.ayuOpenFakeGiftsEditor?()
-                })))
-            }
-            
             if !items.isEmpty {
                 items.append(.separator)
             }
@@ -152,6 +142,12 @@ extension PeerInfoScreenNode {
                 } else {
                     updatedFilter.insert(value)
                 }
+                // Only unique gifts can be on sale: On Sale needs Unique, and dropping Unique drops On Sale.
+                if value == .onTonSale && updatedFilter.contains(.onTonSale) {
+                    updatedFilter.insert(.unique)
+                } else if value == .unique && !updatedFilter.contains(.unique) {
+                    updatedFilter.remove(.onTonSale)
+                }
                 if !updatedFilter.contains(.unlimited) && !updatedFilter.contains(.limitedUpgradable) && !updatedFilter.contains(.limitedNonUpgradable) && !updatedFilter.contains(.unique) {
                     updatedFilter.insert(.unlimited)
                 }
@@ -171,6 +167,10 @@ extension PeerInfoScreenNode {
                 updatedFilter.remove(.limitedUpgradable)
                 updatedFilter.remove(.limitedNonUpgradable)
                 updatedFilter.remove(.unique)
+                updatedFilter.remove(.onTonSale)
+                if value == .onTonSale {
+                    updatedFilter.insert(.unique)
+                }
                 updatedFilter.insert(value)
                 giftsContext?.updateFilter(updatedFilter)
             }
@@ -210,6 +210,13 @@ extension PeerInfoScreenNode {
                 toggleFilter(.unique)
             }, longPressAction: { _, f in
                 switchToFilter(.unique)
+            })))
+            items.append(.action(ContextMenuActionItem(text: strings.PeerInfo_Gifts_OnSale, icon: { theme in
+                return filter.contains(.onTonSale) ? generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Check"), color: theme.contextMenu.primaryColor) : UIImage()
+            }, action: { _, f in
+                toggleFilter(.onTonSale)
+            }, longPressAction: { _, f in
+                switchToFilter(.onTonSale)
             })))
             
             if hasVisibility {

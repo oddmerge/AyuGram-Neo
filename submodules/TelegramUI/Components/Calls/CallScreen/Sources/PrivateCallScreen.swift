@@ -9,7 +9,7 @@ import SwiftSignalKit
 import UIKitRuntimeUtils
 import TelegramPresentationData
 
-public final class PrivateCallScreen: OverlayMaskContainerView, AVPictureInPictureControllerDelegate {
+public final class PrivateCallScreen: OverlayMaskContainerView, AVPictureInPictureControllerDelegate, UIGestureRecognizerDelegate {
     public struct State: Equatable {
         public struct SignalInfo: Equatable {
             public var quality: Double
@@ -79,6 +79,9 @@ public final class PrivateCallScreen: OverlayMaskContainerView, AVPictureInPictu
         public var isRemoteAudioMuted: Bool
         public var localVideo: VideoSource?
         public var remoteVideo: VideoSource?
+        /// The other party's video is on but paused on their side: its last frame stays, blurred, with "Video is
+        /// paused" over it.
+        public var isRemoteVideoPaused: Bool
         public var isRemoteBatteryLow: Bool
         public var isEnergySavingEnabled: Bool
         public var isConferencePossible: Bool
@@ -96,6 +99,7 @@ public final class PrivateCallScreen: OverlayMaskContainerView, AVPictureInPictu
             isRemoteAudioMuted: Bool,
             localVideo: VideoSource?,
             remoteVideo: VideoSource?,
+            isRemoteVideoPaused: Bool,
             isRemoteBatteryLow: Bool,
             isEnergySavingEnabled: Bool,
             isConferencePossible: Bool,
@@ -112,6 +116,7 @@ public final class PrivateCallScreen: OverlayMaskContainerView, AVPictureInPictu
             self.isRemoteAudioMuted = isRemoteAudioMuted
             self.localVideo = localVideo
             self.remoteVideo = remoteVideo
+            self.isRemoteVideoPaused = isRemoteVideoPaused
             self.isRemoteBatteryLow = isRemoteBatteryLow
             self.isEnergySavingEnabled = isEnergySavingEnabled
             self.isConferencePossible = isConferencePossible
@@ -150,6 +155,9 @@ public final class PrivateCallScreen: OverlayMaskContainerView, AVPictureInPictu
                 return false
             }
             if lhs.remoteVideo !== rhs.remoteVideo {
+                return false
+            }
+            if lhs.isRemoteVideoPaused != rhs.isRemoteVideoPaused {
                 return false
             }
             if lhs.isRemoteBatteryLow != rhs.isRemoteBatteryLow {
@@ -201,7 +209,6 @@ public final class PrivateCallScreen: OverlayMaskContainerView, AVPictureInPictu
     private let titleView: TextView
     private let backButtonView: BackButtonView
     private var conferenceButtonView: ConferenceButtonView?
-    private var ayuRecordButton: UIButton?
     
     /// Where the back button goes in a side strip (iPhone Duo), in this view's coordinates; nil keeps it in the
     /// top-left corner. Set by the controller from its layout before `update`.
@@ -236,6 +243,8 @@ public final class PrivateCallScreen: OverlayMaskContainerView, AVPictureInPictu
     private var areControlsHidden: Bool = false
     private var cameraOffNoticeState = PrivateCallCameraOffNoticeState()
     private var swapLocalAndRemoteVideo: Bool = false
+    private var pinchRecognizer: UIPinchGestureRecognizer?
+    private weak var zoomingVideoContainerView: VideoContainerView?
     public private(set) var isPictureInPictureRequested: Bool = false
     private var isPictureInPictureActive: Bool = false
     
@@ -260,22 +269,10 @@ public final class PrivateCallScreen: OverlayMaskContainerView, AVPictureInPictu
     public var videoAction: (() -> Void)?
     public var microhoneMuteAction: (() -> Void)?
     public var endCallAction: (() -> Void)?
-    public var recordAction: (() -> Void)?
-    public var isRecording: Bool = false {
-        didSet {
-            if self.isRecording != oldValue {
-                self.update(transition: .easeInOut(duration: 0.2))
-            }
-        }
-    }
     public var backAction: (() -> Void)?
     public var closeAction: (() -> Void)?
     public var restoreUIForPictureInPicture: ((@escaping (Bool) -> Void) -> Void)?
     public var conferenceAddParticipant: (() -> Void)?
-    
-    @objc private func ayuRecordPressed() {
-        self.recordAction?()
-    }
     
     private let pipView: PrivateCallPictureInPictureView
     private var pipContentSource: AnyObject?
@@ -358,6 +355,11 @@ public final class PrivateCallScreen: OverlayMaskContainerView, AVPictureInPictu
         }
         
         self.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(self.tapGesture(_:))))
+        
+        let pinchRecognizer = UIPinchGestureRecognizer(target: self, action: #selector(self.pinchGesture(_:)))
+        pinchRecognizer.delegate = self
+        self.pinchRecognizer = pinchRecognizer
+        self.addGestureRecognizer(pinchRecognizer)
         
         self.backButtonView.pressAction = { [weak self] in
             guard let self else {
@@ -522,6 +524,74 @@ public final class PrivateCallScreen: OverlayMaskContainerView, AVPictureInPictu
         }
     }
     
+    /// Whether a pinch at `point` (in this view) zooms the full-screen video: only on that video, on the half-folded
+    /// screen the half above the fold. `CallControllerNodeV2` then leaves a two-finger pan there to the pinch rather
+    /// than minimizing the call.
+    public func isVideoZoomable(at point: CGPoint) -> Bool {
+        guard !self.isEmojiKeyExpanded, let videoContainerView = self.videoContainerViews.first(where: { $0.isZoomable }) else {
+            return false
+        }
+        return videoContainerView.bounds.contains(self.convert(point, to: videoContainerView))
+    }
+    
+    override public func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+        if gestureRecognizer === self.pinchRecognizer {
+            return self.isVideoZoomable(at: gestureRecognizer.location(in: self))
+        }
+        return super.gestureRecognizerShouldBegin(gestureRecognizer)
+    }
+    
+    /// Pinch-to-zoom on the full-screen video, as on a group call's expanded video. Touches on a control (a button, the
+    /// minimized video) are not the pinch's, so it never starts there.
+    public func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        if gestureRecognizer === self.pinchRecognizer {
+            var view = touch.view
+            while let current = view, current !== self {
+                if current is UIControl {
+                    return false
+                }
+                view = current.superview
+            }
+        }
+        return true
+    }
+    
+    @objc private func pinchGesture(_ recognizer: UIPinchGestureRecognizer) {
+        let cancel: () -> Void = {
+            recognizer.isEnabled = false
+            recognizer.isEnabled = true
+        }
+        switch recognizer.state {
+        case .began:
+            guard !self.isEmojiKeyExpanded, let videoContainerView = self.videoContainerViews.first(where: { $0.isZoomable }), videoContainerView.beginZoom(location: recognizer.location(in: videoContainerView), numberOfTouches: recognizer.numberOfTouches) else {
+                cancel()
+                return
+            }
+            self.zoomingVideoContainerView = videoContainerView
+            fallthrough
+        case .changed:
+            guard let videoContainerView = self.zoomingVideoContainerView else {
+                return
+            }
+            // A video that went away while it fades out.
+            if !self.videoContainerViews.contains(where: { $0 === videoContainerView }) {
+                videoContainerView.resetZoom()
+                self.zoomingVideoContainerView = nil
+                cancel()
+                return
+            }
+            if !videoContainerView.updateZoom(scale: recognizer.scale, location: recognizer.location(in: videoContainerView), numberOfTouches: recognizer.numberOfTouches) {
+                self.zoomingVideoContainerView = nil
+                cancel()
+            }
+        case .ended, .cancelled, .failed:
+            self.zoomingVideoContainerView?.endZoom()
+            self.zoomingVideoContainerView = nil
+        default:
+            break
+        }
+    }
+    
     public func beginPictureInPictureIfPossible() {
         if let pipController = self.pipController, (self.activeLocalVideoSource != nil || self.activeRemoteVideoSource != nil) {
             pipController.startPictureInPicture()
@@ -562,6 +632,8 @@ public final class PrivateCallScreen: OverlayMaskContainerView, AVPictureInPictu
         }
         
         if let videoSource = activeVideoSources.first, let videoContainerView = self.videoContainerViews.first(where: { $0.key == videoSource.0 }) {
+            // The group call takes the layer as it is: not zoomed.
+            videoContainerView.resetZoom()
             videoContainerView.videoContainerLayerTaken = true
             return ((videoContainerView.videoContainerLayer, videoContainerView.currentVideoOutput), videoSource.1)
         }
@@ -702,6 +774,17 @@ public final class PrivateCallScreen: OverlayMaskContainerView, AVPictureInPictu
         }
     }
     
+    #if targetEnvironment(macCatalyst)
+    public override func didMoveToWindow() {
+        super.didMoveToWindow()
+        if self.window != nil {
+            DispatchQueue.main.async { [weak self] in
+                self?.update(transition: .immediate)
+            }
+        }
+    }
+    #endif
+
     private func update(transition: ComponentTransition) {
         guard let params = self.params else {
             return
@@ -995,11 +1078,24 @@ public final class PrivateCallScreen: OverlayMaskContainerView, AVPictureInPictu
             }
         }
         
+        var isConferencePossible = false
+        if case .active = params.state.lifecycleState, params.state.isConferencePossible {
+            isConferencePossible = true
+        }
+        let conferenceButtonDiameter: CGFloat = 40.0
+        let windowControlsInset = catalystWindowControlsInset(in: self, rowTop: params.insets.top + 3.0)
         let backButtonFrame: CGRect
         if let sideColumnBackButtonFrame = self.sideColumnBackButtonFrame {
             // iPhone Duo: the back button is a circle in the side strip, as every screen's is.
             let backButtonSize = self.backButtonView.updateCircle(text: params.state.strings.Common_Back, diameter: sideColumnBackButtonFrame.width)
             backButtonFrame = CGRect(origin: sideColumnBackButtonFrame.origin, size: backButtonSize)
+        } else if windowControlsInset > 0.0 {
+            let size = self.backButtonView.updateCircle(text: params.state.strings.Common_Back, diameter: conferenceButtonDiameter)
+            let rightEdge = params.size.width - params.insets.right - 10.0 - (isConferencePossible ? conferenceButtonDiameter + 8.0 : 0.0)
+            let fitsInTopRow = rightEdge - size.width >= windowControlsInset
+            let x = fitsInTopRow ? rightEdge - size.width : params.size.width - params.insets.right - 10.0 - size.width
+            let y = params.insets.top + (fitsInTopRow ? 3.0 : 47.0)
+            backButtonFrame = CGRect(x: x, y: currentAreControlsHidden ? -size.height - 3.0 : y, width: size.width, height: size.height)
         } else {
             let backButtonSize = self.backButtonView.update(text: params.state.strings.Common_Back)
             
@@ -1014,10 +1110,6 @@ public final class PrivateCallScreen: OverlayMaskContainerView, AVPictureInPictu
         transition.setFrame(view: self.backButtonView, frame: backButtonFrame)
         genericAlphaTransition.setAlpha(view: self.backButtonView, alpha: (currentAreControlsHidden || self.isAnimatedOutToGroupCall) ? 0.0 : 1.0)
         
-        var isConferencePossible = false
-        if case .active = params.state.lifecycleState, params.state.isConferencePossible {
-            isConferencePossible = true
-        }
         
         if isConferencePossible {
             let conferenceButtonView: ConferenceButtonView
@@ -1039,7 +1131,7 @@ public final class PrivateCallScreen: OverlayMaskContainerView, AVPictureInPictu
                 }
             }
             
-            let conferenceButtonSize = CGSize(width: 40.0, height: 40.0)
+            let conferenceButtonSize = CGSize(width: conferenceButtonDiameter, height: conferenceButtonDiameter)
             conferenceButtonView.update(size: conferenceButtonSize, transition: conferenceButtonTransition)
             
             let conferenceButtonY: CGFloat
@@ -1057,46 +1149,6 @@ public final class PrivateCallScreen: OverlayMaskContainerView, AVPictureInPictu
                 self.conferenceButtonView = nil
                 conferenceButtonView.removeFromSuperview()
             }
-        }
-        
-        var ayuRecordAvailable = self.isRecording
-        if case .active = params.state.lifecycleState {
-            ayuRecordAvailable = true
-        }
-        if ayuRecordAvailable && self.recordAction != nil {
-            let recordButton: UIButton
-            var recordTransition = transition
-            if let current = self.ayuRecordButton {
-                recordButton = current
-            } else {
-                recordTransition = recordTransition.withAnimation(.none)
-                recordButton = UIButton(type: .custom)
-                recordButton.alpha = 0.0
-                recordButton.layer.cornerRadius = 20.0
-                recordButton.clipsToBounds = true
-                recordButton.addTarget(self, action: #selector(self.ayuRecordPressed), for: .touchUpInside)
-                self.ayuRecordButton = recordButton
-                self.addSubview(recordButton)
-            }
-            let recordSize = CGSize(width: 40.0, height: 40.0)
-            let recordY: CGFloat
-            if currentAreControlsHidden {
-                recordY = -recordSize.height - 3.0
-            } else if self.conferenceButtonView != nil {
-                recordY = params.insets.top + 3.0 + 40.0 + 10.0
-            } else {
-                recordY = params.insets.top + 3.0
-            }
-            let recordFrame = CGRect(origin: CGPoint(x: params.size.width - params.insets.right - 10.0 - recordSize.width, y: recordY), size: recordSize)
-            recordButton.setImage(UIImage(systemName: self.isRecording ? "stop.fill" : "record.circle", withConfiguration: UIImage.SymbolConfiguration(pointSize: self.isRecording ? 15.0 : 19.0, weight: .semibold)), for: .normal)
-            recordButton.tintColor = .white
-            recordButton.backgroundColor = self.isRecording ? UIColor(rgb: 0xff3b30) : UIColor(white: 1.0, alpha: 0.25)
-            recordButton.accessibilityLabel = self.isRecording ? "Stop recording" : "Record"
-            recordTransition.setFrame(view: recordButton, frame: recordFrame)
-            genericAlphaTransition.setAlpha(view: recordButton, alpha: (currentAreControlsHidden || self.isAnimatedOutToGroupCall) ? 0.0 : 1.0)
-        } else if let recordButton = self.ayuRecordButton {
-            self.ayuRecordButton = nil
-            recordButton.removeFromSuperview()
         }
         
         let collapsedAvatarSize: CGFloat = 136.0
@@ -1170,6 +1222,7 @@ public final class PrivateCallScreen: OverlayMaskContainerView, AVPictureInPictu
             if videoContainerView.video !== videoSource {
                 videoContainerView.video = videoSource
             }
+            let isVideoPaused = videoSource === self.activeRemoteVideoSource && params.state.isRemoteVideoPaused
             
             let videoContainerFrame = i == 0 ? expandedVideoFrame : screenVideoFrame
             let videoContainerTransition = transition
@@ -1181,7 +1234,7 @@ public final class PrivateCallScreen: OverlayMaskContainerView, AVPictureInPictu
                     videoContainerView.blurredContainerLayer.position = self.avatarTransformLayer.position
                     videoContainerView.blurredContainerLayer.bounds = self.avatarTransformLayer.bounds
                     videoContainerView.blurredContainerLayer.opacity = 0.0
-                    videoContainerView.update(size: self.avatarTransformLayer.bounds.size, insets: minimizedVideoInsets, interfaceOrientation: params.interfaceOrientation, deviceOrientation: params.deviceOrientation, cornerRadius: self.avatarLayer.params?.cornerRadius ?? 0.0, controlsHidden: currentAreControlsHidden, isMinimized: false, isAnimatedOut: true, isMinimizedCentered: isMinimizedVideoCentered, transition: .immediate)
+                    videoContainerView.update(size: self.avatarTransformLayer.bounds.size, insets: minimizedVideoInsets, interfaceOrientation: params.interfaceOrientation, deviceOrientation: params.deviceOrientation, cornerRadius: self.avatarLayer.params?.cornerRadius ?? 0.0, controlsHidden: currentAreControlsHidden, isMinimized: false, isAnimatedOut: true, isMinimizedCentered: isMinimizedVideoCentered, isPaused: isVideoPaused, pausedTitle: params.state.strings.VoiceChat_VideoPaused, transition: .immediate)
                     ComponentTransition.immediate.setScale(view: videoContainerView, scale: self.currentAvatarAudioScale)
                     ComponentTransition.immediate.setScale(view: self.videoContainerBackgroundView, scale: self.currentAvatarAudioScale)
                 } else {
@@ -1191,7 +1244,7 @@ public final class PrivateCallScreen: OverlayMaskContainerView, AVPictureInPictu
                     videoContainerView.blurredContainerLayer.position = videoContainerFrame.center
                     videoContainerView.blurredContainerLayer.bounds = CGRect(origin: CGPoint(), size: videoContainerFrame.size)
                     videoContainerView.blurredContainerLayer.opacity = 0.0
-                    videoContainerView.update(size: self.avatarTransformLayer.bounds.size, insets: minimizedVideoInsets, interfaceOrientation: params.interfaceOrientation, deviceOrientation: params.deviceOrientation, cornerRadius: params.screenCornerRadius, controlsHidden: currentAreControlsHidden, isMinimized: i != 0, isAnimatedOut: i != 0, isMinimizedCentered: isMinimizedVideoCentered, transition: .immediate)
+                    videoContainerView.update(size: self.avatarTransformLayer.bounds.size, insets: minimizedVideoInsets, interfaceOrientation: params.interfaceOrientation, deviceOrientation: params.deviceOrientation, cornerRadius: params.screenCornerRadius, controlsHidden: currentAreControlsHidden, isMinimized: i != 0, isAnimatedOut: i != 0, isMinimizedCentered: isMinimizedVideoCentered, isPaused: isVideoPaused, pausedTitle: params.state.strings.VoiceChat_VideoPaused, transition: .immediate)
                 }
             }
             
@@ -1201,7 +1254,7 @@ public final class PrivateCallScreen: OverlayMaskContainerView, AVPictureInPictu
             videoContainerTransition.setPosition(layer: videoContainerView.blurredContainerLayer, position: videoContainerFrame.center)
             videoContainerTransition.setBounds(layer: videoContainerView.blurredContainerLayer, bounds: CGRect(origin: CGPoint(), size: videoContainerFrame.size))
             videoContainerTransition.setScale(layer: videoContainerView.blurredContainerLayer, scale: 1.0)
-            videoContainerView.update(size: videoContainerFrame.size, insets: minimizedVideoInsets, interfaceOrientation: params.interfaceOrientation, deviceOrientation: params.deviceOrientation, cornerRadius: params.screenCornerRadius, controlsHidden: currentAreControlsHidden, isMinimized: i != 0, isAnimatedOut: false, isMinimizedCentered: isMinimizedVideoCentered, transition: videoContainerTransition)
+            videoContainerView.update(size: videoContainerFrame.size, insets: minimizedVideoInsets, interfaceOrientation: params.interfaceOrientation, deviceOrientation: params.deviceOrientation, cornerRadius: params.screenCornerRadius, controlsHidden: currentAreControlsHidden, isMinimized: i != 0, isAnimatedOut: false, isMinimizedCentered: isMinimizedVideoCentered, isPaused: isVideoPaused, pausedTitle: params.state.strings.VoiceChat_VideoPaused, transition: videoContainerTransition)
             
             let alphaTransition: ComponentTransition
             switch transition.animation {
@@ -1237,7 +1290,7 @@ public final class PrivateCallScreen: OverlayMaskContainerView, AVPictureInPictu
                 if self.videoContainerViews.count == 1 || (i == 0 && !havePrimaryVideo) {
                     let alphaTransition: ComponentTransition = genericAlphaTransition
                     
-                    videoContainerView.update(size: avatarFrame.size, insets: minimizedVideoInsets, interfaceOrientation: params.interfaceOrientation, deviceOrientation: params.deviceOrientation, cornerRadius: avatarCornerRadius, controlsHidden: currentAreControlsHidden, isMinimized: false, isAnimatedOut: true, isMinimizedCentered: isMinimizedVideoCentered, transition: transition)
+                    videoContainerView.update(size: avatarFrame.size, insets: minimizedVideoInsets, interfaceOrientation: params.interfaceOrientation, deviceOrientation: params.deviceOrientation, cornerRadius: avatarCornerRadius, controlsHidden: currentAreControlsHidden, isMinimized: false, isAnimatedOut: true, isMinimizedCentered: isMinimizedVideoCentered, isPaused: videoContainerView.isPaused, pausedTitle: params.state.strings.VoiceChat_VideoPaused, transition: transition)
                     transition.setPosition(layer: videoContainerView.blurredContainerLayer, position: avatarFrame.center)
                     transition.setBounds(layer: videoContainerView.blurredContainerLayer, bounds: CGRect(origin: CGPoint(), size: avatarFrame.size))
                     transition.setAlpha(layer: videoContainerView.blurredContainerLayer, alpha: 0.0)
@@ -1276,7 +1329,7 @@ public final class PrivateCallScreen: OverlayMaskContainerView, AVPictureInPictu
                     })
                     alphaTransition.setAlpha(layer: videoContainerView.blurredContainerLayer, alpha: 0.0)
                     
-                    videoContainerView.update(size: params.size, insets: minimizedVideoInsets, interfaceOrientation: params.interfaceOrientation, deviceOrientation: params.deviceOrientation, cornerRadius: params.screenCornerRadius, controlsHidden: currentAreControlsHidden, isMinimized: true, isAnimatedOut: true, isMinimizedCentered: isMinimizedVideoCentered, transition: transition)
+                    videoContainerView.update(size: params.size, insets: minimizedVideoInsets, interfaceOrientation: params.interfaceOrientation, deviceOrientation: params.deviceOrientation, cornerRadius: params.screenCornerRadius, controlsHidden: currentAreControlsHidden, isMinimized: true, isAnimatedOut: true, isMinimizedCentered: isMinimizedVideoCentered, isPaused: videoContainerView.isPaused, pausedTitle: params.state.strings.VoiceChat_VideoPaused, transition: transition)
                 }
             }
         }
@@ -1459,14 +1512,13 @@ public final class PrivateCallScreen: OverlayMaskContainerView, AVPictureInPictu
         } else {
             titleY = collapsedAvatarFrame.maxY + 39.0
         }
-        let titleFrame = CGRect(
+        var titleFrame = CGRect(
             origin: CGPoint(
                 x: contentCenterX - titleSize.width * 0.5,
                 y: titleY
             ),
             size: titleSize
         )
-        transition.setFrame(view: self.titleView, frame: titleFrame)
         genericAlphaTransition.setAlpha(view: self.titleView, alpha: (currentAreControlsHidden || self.isAnimatedOutToGroupCall || (havePrimaryVideo && self.isEmojiKeyExpanded)) ? 0.0 : 1.0)
         
         var emojiViewSizeValue: CGSize?
@@ -1546,6 +1598,13 @@ public final class PrivateCallScreen: OverlayMaskContainerView, AVPictureInPictu
             }
         }
         
+        let keyNeedsSeparateRow = windowControlsInset > 0.0 && !self.isEmojiKeyExpanded && (emojiViewSizeValue?.width ?? 0.0) > backButtonFrame.minX - 8.0 - windowControlsInset
+        let compactKeyY = max(params.insets.top + 47.0, backButtonFrame.maxY + 4.0)
+        if havePrimaryVideo && !currentAreControlsHidden && windowControlsInset > 0.0 {
+            let rowBottom = keyNeedsSeparateRow ? compactKeyY + (emojiViewSizeValue?.height ?? 0.0) : backButtonFrame.maxY
+            titleFrame.origin.y = max(titleFrame.minY, rowBottom + 6.0)
+        }
+        transition.setFrame(view: self.titleView, frame: titleFrame)
         let statusFrame = CGRect(
             origin: CGPoint(
                 x: contentCenterX - statusSize.width * 0.5,
@@ -1575,7 +1634,12 @@ public final class PrivateCallScreen: OverlayMaskContainerView, AVPictureInPictu
                     emojiViewY = params.insets.top + 14.0
                 }
                 
-                let emojiViewFrame = CGRect(origin: CGPoint(x: floor(contentCenterX - emojiViewSize.width * 0.5), y: emojiViewY), size: emojiViewSize)
+                var emojiX = floor(contentCenterX - emojiViewSize.width * 0.5)
+                if windowControlsInset > 0.0 && !keyNeedsSeparateRow {
+                    emojiX = max(windowControlsInset, min(emojiX, backButtonFrame.minX - 8.0 - emojiViewSize.width))
+                }
+                let y = keyNeedsSeparateRow && !currentAreControlsHidden ? compactKeyY : emojiViewY
+                let emojiViewFrame = CGRect(origin: CGPoint(x: emojiX, y: y), size: emojiViewSize)
                 
                 if case let .curve(duration, curve) = transition.animation, emojiViewWasExpanded {
                     let distance = CGPoint(x: emojiViewFrame.midX - emojiView.center.x, y: emojiViewFrame.midY - emojiView.center.y)

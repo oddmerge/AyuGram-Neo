@@ -22,7 +22,6 @@ package_group(
         "//submodules/PassportUI",
         "//submodules/PhotoResources",
         "//submodules/PremiumUI",
-        "//submodules/ShareController",
         "//submodules/ShareItems",
         "//submodules/StatisticsUI",
         "//submodules/StickerResources",
@@ -35,7 +34,6 @@ package_group(
         "//submodules/TelegramUI/Components/Chat/ChatMessageBubbleItemNode",
         "//submodules/TelegramUI/Components/Chat/ChatRecentActionsController",
         "//submodules/TelegramUI/Components/ChatEntityKeyboardInputNode",
-        "//submodules/TelegramUI/Components/DebugCompanionScreen",
         "//submodules/TelegramUI/Components/EmojiStatusComponent",
         "//submodules/TelegramUI/Components/EmojiTextAttachmentView",
         "//submodules/TelegramUI/Components/EntityKeyboard",
@@ -54,7 +52,6 @@ package_group(
 package_group(
     name = "test_clients",
     packages = [
-        "//Tests/ComposerHarness",
         "//submodules/TelegramStringFormatting",
         "//submodules/TelegramUI/Components/Chat/ChatMessageItemCommon",
         "//submodules/TelegramUI/Components/Chat/ChatRichTextEditorComposer",

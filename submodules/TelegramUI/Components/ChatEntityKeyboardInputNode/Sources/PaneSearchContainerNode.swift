@@ -387,8 +387,7 @@ public final class PaneSearchContainerNode: ASDisplayNode, EntitySearchContainer
                     background: .panel
                 ),
                 centerAlignmentIfPossible: true,
-                isDark: self.theme.overallDarkAppearance,
-                legacyPlain: true
+                isDark: self.theme.overallDarkAppearance
             )),
             environment: {},
             containerSize: navigationButtonsFrame.size

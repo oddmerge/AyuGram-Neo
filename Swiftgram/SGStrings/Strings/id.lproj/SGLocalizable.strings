@@ -80,9 +80,6 @@
 "Ayu.HistoryNoChats" = "Pilih obrolan untuk riwayat. Tidak ada yang disimpan sampai Anda menambahkan setidaknya satu.";
 "Ayu.HistoryEmptyInfo" = "Pesan yang dihapus dan diedit akan muncul di sini.";
 "Ayu.AddAccountHelp" = "Anda dapat menambahkan hingga 500 akun dengan nomor telepon berbeda.";
-"Ayu.HeroGhostOn" = "Mode Hantu aktif";
-"Ayu.HeroGhostOff" = "Mode Hantu nonaktif";
-"Ayu.HeroHidden" = "Disembunyikan: %@ dari %@";
 "Ayu.GhostSubtitle" = "Online, membaca, mengetik, merekam, mengunggah, dan cerita";
 "Ayu.GhostFooter" = "Mode Hantu mengaktifkan semua sakelar di bawah dan menyimpan nilainya sendiri.";
 "Ayu.HideSection" = "Yang disembunyikan";
@@ -92,7 +89,6 @@
 "Ayu.ReadOnSend" = "Baca obrolan saat membalas";
 "Ayu.ReadOnSendInfo" = "Pesan terkirim menandai obrolan sebagai dibaca";
 "Ayu.QuickToggle" = "Sakelar di tab Obrolan";
-"Ayu.QuickToggleInfo" = "Tekan lama tab Obrolan untuk menyalakan atau mematikan Mode Hantu dengan cepat.";
 "Ayu.ContentSection" = "Konten";
 "Ayu.IgnoreProtection" = "Abaikan perlindungan konten";
 "Ayu.IgnoreProtectionInfo" = "Simpan, salin, dan teruskan dari obrolan terlindungi";
@@ -114,7 +110,7 @@
 
 "Settings.ContentSettings" = "Pengaturan Konten";
 
-"Settings.Tabs.Header" = "TABS";
+"Settings.Tabs.Header" = "Tabs";
 "Settings.Tabs.HideTabBar" = "Sembunyikan Tab bar";
 "Settings.Tabs.ShowContacts" = "Tampilkan Tab Kontak";
 "Settings.Tabs.ShowNames" = "Tampilkan Nama Tab";
@@ -129,7 +125,6 @@
 /* Example: Hide "All Chats" */
 "Settings.Folders.AllChatsHidden" = "Sembunyikan \"%@\"";
 "Settings.Folders.RememberLast" = "Buka folder terakhir";
-"Settings.Folders.RememberLast.Notice" = "Swiftgram akan membuka folder yang terakhir digunakan setelah restart atau pergantian akun";
 
 "Settings.Folders.CompactNames" = "Pemisahan yang Lebih Kecil";
 "Settings.Folders.AllChatsTitle" = "Judul \"Semua Obrolan\"";
@@ -139,10 +134,10 @@
 "Settings.Folders.AllChatsTitle.none" = "Default";
 
 
-"Settings.ChatList.Header" = "DAFTAR OBROLAN";
+"Settings.ChatList.Header" = "Daftar obrolan";
 "Settings.CompactChatList" = "Daftar Obrolan Kompak";
 
-"Settings.Profiles.Header" = "PROFIL";
+"Settings.Profiles.Header" = "Profil";
 
 "Settings.Stories.Hide" = "Sembunyikan Cerita";
 "Settings.Stories.WarnBeforeView" = "Tanyakan sebelum melihat";
@@ -160,10 +155,10 @@
 "Settings.Photo.SendLarge" = "Kirim foto berukuran besar";
 "Settings.Photo.SendLarge.Notice" = "Tingkatkan batas sisi pada gambar terkompresi menjadi 2560px";
 
-"Settings.VideoNotes.Header" = "VIDEO BULAT";
+"Settings.VideoNotes.Header" = "Video bulat";
 "Settings.VideoNotes.StartWithRearCam" = "Mulai dengan kamera belakang";
 
-"Settings.CustomColors.Header" = "WARNA AKUN";
+"Settings.CustomColors.Header" = "Warna akun";
 "Settings.CustomColors.Saturation" = "SATURASI";
 /* Make sure to escape Percentage sign % */
 "Settings.CustomColors.Saturation.Notice" = "Setel saturasi menjadi 0%% untuk menonaktifkan warna akun";
@@ -197,7 +192,7 @@
 "Common.RestartRequired" = "Diperlukan restart";
 "Common.RestartNow" = "Restart Sekarang";
 "Common.OpenTelegram" = "Buka Telegram";
-"Common.UseTelegramForPremium" = "Harap dicatat bahwa untuk mendapatkan Telegram Premium, Anda harus menggunakan aplikasi Telegram resmi. Setelah Anda mendapatkan Telegram Premium, semua fiturnya akan tersedia di Swiftgram.";
+"Common.UseTelegramForPremium" = "Harap dicatat bahwa untuk mendapatkan Telegram Premium, Anda harus menggunakan aplikasi Telegram resmi. Setelah Anda mendapatkan Telegram Premium, semua fiturnya akan tersedia di AyuGram.";
 
 "Message.HoldToShowOrReport" = "Tahan untuk Menampilkan atau Melaporkan.";
 
@@ -210,8 +205,8 @@
 "ContextMenu.SaveToCloud" = "Simpan ke Cloud";
 "ContextMenu.SelectFromUser" = "Pilih dari Penulis";
 
-"Settings.ContextMenu" = "MENU KONTEKS";
-"Settings.ContextMenu.Notice" = "Entri yang dinonaktifkan akan tersedia di sub-menu \"Swiftgram\".";
+"Settings.ContextMenu" = "Menu konteks";
+"Settings.ContextMenu.Notice" = "Entri yang dinonaktifkan akan tersedia di sub-menu \"AyuGram\".";
 
 
 "Settings.ChatSwipeOptions" = "Opsi gesek daftar obrolan";
@@ -225,7 +220,7 @@
 "Settings.SendAsButton" = "Tombol \"%@\"";
 "Settings.SnapDeletionEffect" = "Efek penghapusan pesan";
 
-"Settings.Stickers.Size" = "UKURAN";
+"Settings.Stickers.Size" = "Ukuran";
 "Settings.Stickers.Timestamp" = "Tampilkan Timestamp";
 
 "Settings.RecordingButton" = "Tombol Perekaman Suara";
@@ -236,7 +231,7 @@
 /* Date when chat was created. "created: 24 May 2016" */
 "Chat.Created" = "dibuat: %@";
 
-/* Date when user joined the chat. "Joined Swiftgram Chat" */
+/* Date when user joined the chat. "Joined AyuGram Chat" */
 "Chat.JoinedDateTitle" = "Bergabung %@";
 /* Date when user registered in Telegram. Will be shown like "Registered\n24 May 2016" */
 "Chat.RegDate" = "Terdaftar";
@@ -252,7 +247,6 @@
 "Settings.hideChannelBottomButton" = "Sembunyikan Panel Bawah Saluran";
 
 "Settings.CallConfirmation" = "Konfirmasi Panggilan";
-"Settings.CallConfirmation.Notice" = "Swiftgram akan meminta konfirmasi Anda sebelum melakukan panggilan.";
 
 /* Confirmation before making a Call */
 "CallConfirmation.Audio.Title" = "Buat Panggilan?";
@@ -280,7 +274,6 @@
 "Ayu.SaveMedia" = "Simpan media dalam cache";
 "Ayu.BeforeEdit" = "Sebelum diedit";
 "Ayu.Deleted" = "Dihapus";
-"Ayu.ServerPresence" = "Di server: %@";
 "Ayu.ServerUnavailable" = "Status server tidak tersedia";
 "Ayu.SendReadReceipt" = "Kirim tanda dibaca";
 "Ayu.ViewWithoutReceipt" = "Lihat tanpa tanda dibaca";
@@ -302,7 +295,6 @@
 "Ayu.SilentAlways" = "Selalu";
 "Ayu.ScheduleInGhost" = "Kirim sebagai terjadwal";
 "Ayu.ScheduleInGhostInfo" = "Dalam Mode Hantu pesan terkirim terjadwal 12 detik kemudian, jadi kamu tidak pernah terlihat online";
-"Ayu.ChatsSection" = "Obrolan";
 "Ayu.DisableAds" = "Sembunyikan pesan bersponsor";
 "Ayu.DisableLinkWarning" = "Tanpa peringatan tautan tersembunyi";
 "Ayu.DisableGreeting" = "Tanpa stiker sapaan";

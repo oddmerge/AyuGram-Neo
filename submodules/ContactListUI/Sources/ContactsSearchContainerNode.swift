@@ -24,7 +24,6 @@ private enum ContactListSearchGroup: Equatable {
     case contacts
     case global
     case deviceContacts
-    case ayuFake(String)
 }
 
 private enum ContactListSearchEntryId: Hashable {
@@ -57,13 +56,14 @@ private enum ContactListSearchEntryId: Hashable {
 
 private enum ContactListSearchEntry: Comparable, Identifiable {
     case addContact(theme: PresentationTheme, strings: PresentationStrings, phoneNumber: String)
-    case peer(index: Int, theme: PresentationTheme, strings: PresentationStrings, peer: ContactListPeer, presence: EnginePeer.Presence?, group: ContactListSearchGroup, enabled: Bool, requiresPremiumForMessaging: Bool, displayCallIcons: Bool)
+    /// `highlightQuery`: the query whose match the title highlights (`ContactsSearchContainerNode`'s `highlightTitleMatches`).
+    case peer(index: Int, theme: PresentationTheme, strings: PresentationStrings, peer: ContactListPeer, presence: EnginePeer.Presence?, group: ContactListSearchGroup, enabled: Bool, requiresPremiumForMessaging: Bool, displayCallIcons: Bool, highlightQuery: String?)
     
     var stableId: ContactListSearchEntryId {
         switch self {
             case .addContact:
                 return .addContact
-            case let .peer(_, _, _, peer, _, _, _, _, _):
+            case let .peer(_, _, _, peer, _, _, _, _, _, _):
                 return .peerId(peer.id)
         }
     }
@@ -76,9 +76,9 @@ private enum ContactListSearchEntry: Comparable, Identifiable {
                 } else {
                     return false
                 }
-            case let .peer(lhsIndex, lhsTheme, lhsStrings, lhsPeer, lhsPresence, lhsGroup, lhsEnabled, lhsRequiresPremiumForMessaging, lhsDisplayCallIcons):
+            case let .peer(lhsIndex, lhsTheme, lhsStrings, lhsPeer, lhsPresence, lhsGroup, lhsEnabled, lhsRequiresPremiumForMessaging, lhsDisplayCallIcons, lhsHighlightQuery):
                 switch rhs {
-                    case let .peer(rhsIndex, rhsTheme, rhsStrings, rhsPeer, rhsPresence, rhsGroup, rhsEnabled, rhsRequiresPremiumForMessaging, rhsDisplayCallIcons):
+                    case let .peer(rhsIndex, rhsTheme, rhsStrings, rhsPeer, rhsPresence, rhsGroup, rhsEnabled, rhsRequiresPremiumForMessaging, rhsDisplayCallIcons, rhsHighlightQuery):
                         if lhsIndex != rhsIndex {
                             return false
                         }
@@ -110,6 +110,9 @@ private enum ContactListSearchEntry: Comparable, Identifiable {
                         if lhsDisplayCallIcons != rhsDisplayCallIcons {
                             return false
                         }
+                        if lhsHighlightQuery != rhsHighlightQuery {
+                            return false
+                        }
                         return true
                     default:
                         return false
@@ -121,11 +124,11 @@ private enum ContactListSearchEntry: Comparable, Identifiable {
         switch lhs {
         case .addContact:
             return true
-        case let .peer(lhsIndex, _, _, _, _, _, _, _, _):
+        case let .peer(lhsIndex, _, _, _, _, _, _, _, _, _):
             switch rhs {
             case .addContact:
                 return false
-            case let .peer(rhsIndex, _, _, _, _, _, _, _, _):
+            case let .peer(rhsIndex, _, _, _, _, _, _, _, _, _):
                 return lhsIndex < rhsIndex
             }
         }
@@ -137,7 +140,7 @@ private enum ContactListSearchEntry: Comparable, Identifiable {
                 return ContactsAddItem(context: context, theme: theme, strings: strings, phoneNumber: phoneNumber, header: ChatListSearchItemHeader(type: .phoneNumber, theme: theme, strings: strings, actionTitle: nil, action: nil), action: {
                     addContact?(phoneNumber)
                 })
-            case let .peer(_, theme, strings, peer, presence, group, enabled, requiresPremiumForMessaging, displayCallIcons):
+            case let .peer(_, theme, strings, peer, presence, group, enabled, requiresPremiumForMessaging, displayCallIcons, highlightQuery):
                 let header: ListViewItemHeader
                 let status: ContactsPeerItemStatus
                 switch group {
@@ -158,9 +161,6 @@ private enum ContactListSearchEntry: Comparable, Identifiable {
                     case .deviceContacts:
                         header = ChatListSearchItemHeader(type: .deviceContacts, theme: theme, strings: strings, actionTitle: nil, action: nil)
                         status = .none
-                    case let .ayuFake(text):
-                        header = ChatListSearchItemHeader(type: .globalPeers, theme: theme, strings: strings, actionTitle: nil, action: nil)
-                        status = .custom(string: NSAttributedString(string: text, font: Font.regular(13.0), textColor: theme.list.itemDestructiveColor), multiline: false, isActive: false, icon: nil)
                 }
                 var nativePeer: EnginePeer?
                 let peerItem: ContactsPeerItemPeer
@@ -179,7 +179,7 @@ private enum ContactListSearchEntry: Comparable, Identifiable {
                         openPeer(peer, .videoCall)
                     })]
                 }
-                return ContactsPeerItem(presentationData: ItemListPresentationData(presentationData), sortOrder: nameSortOrder, displayOrder: nameDisplayOrder, context: context, peerMode: .peer, peer: peerItem, status: status, requiresPremiumForMessaging: requiresPremiumForMessaging, enabled: enabled && isPeerEnabled(peer), selection: .none, editing: ContactsPeerItemEditing(editable: false, editing: false, revealed: false), additionalActions: additionalActions, index: nil, header: header, action: { _ in
+                return ContactsPeerItem(presentationData: ItemListPresentationData(presentationData), sortOrder: nameSortOrder, displayOrder: nameDisplayOrder, context: context, peerMode: .peer, peer: peerItem, status: status, requiresPremiumForMessaging: requiresPremiumForMessaging, enabled: enabled && isPeerEnabled(peer), selection: .none, editing: ContactsPeerItemEditing(editable: false, editing: false, revealed: false), additionalActions: additionalActions, index: nil, header: header, titleHighlightQuery: highlightQuery, action: { _ in
                     openPeer(peer, .generic)
                 }, disabledAction: { _ in
                     if case let .peer(peer, _, _) = peer {
@@ -277,6 +277,7 @@ public final class ContactsSearchContainerNode: SearchDisplayControllerContentNo
         categories: ContactsSearchCategories,
         filters: [ContactListFilter] = [.excludeSelf],
         displayCallIcons: Bool = false,
+        highlightTitleMatches: Bool = false,
         isPeerEnabled: @escaping (ContactListPeer) -> Bool = { _ in true },
         addContact: ((String) -> Void)?,
         openPeer: @escaping (ContactListPeer, ContactsSearchContainerNode.OpenPeerAction) -> Void,
@@ -353,6 +354,7 @@ public final class ContactsSearchContainerNode: SearchDisplayControllerContentNo
         let searchItems = self.searchQuery.get()
         |> mapToSignal { query -> Signal<([ContactListSearchEntry]?, String), NoError> in
             if let query = query, !query.isEmpty {
+                let highlightQuery: String? = highlightTitleMatches ? query : nil
                 let foundLocalContacts: Signal<([EnginePeer], [EnginePeer.Id: EnginePeer.Presence]), NoError>
                 if categories.contains(.cloudContacts) {
                     foundLocalContacts = context.engine.contacts.searchContacts(query: query.lowercased())
@@ -504,7 +506,7 @@ public final class ContactsSearchContainerNode: SearchDisplayControllerContentNo
                                 enabled = false
                             }
                         }
-                        entries.append(.peer(index: index, theme: themeAndStrings.0, strings: themeAndStrings.1, peer: .peer(peer: peer, isGlobal: false, participantCount: nil), presence: localPeersAndPresences.1[peer.id], group: .contacts, enabled: enabled, requiresPremiumForMessaging: requiresPremiumForMessaging, displayCallIcons: displayCallIcons))
+                        entries.append(.peer(index: index, theme: themeAndStrings.0, strings: themeAndStrings.1, peer: .peer(peer: peer, isGlobal: false, participantCount: nil), presence: localPeersAndPresences.1[peer.id], group: .contacts, enabled: enabled, requiresPremiumForMessaging: requiresPremiumForMessaging, displayCallIcons: displayCallIcons, highlightQuery: highlightQuery))
                         if searchDeviceContacts, case let .user(user) = peer, let phone = user.phone {
                             existingNormalizedPhoneNumbers.insert(DeviceContactNormalizedPhoneNumber(rawValue: formatPhoneNumber(phone)))
                         }
@@ -545,7 +547,7 @@ public final class ContactsSearchContainerNode: SearchDisplayControllerContentNo
                                     }
                                 }
 
-                                entries.append(.peer(index: index, theme: themeAndStrings.0, strings: themeAndStrings.1, peer: .peer(peer: peer.peer, isGlobal: true, participantCount: peer.subscribers), presence: nil, group: .global, enabled: enabled, requiresPremiumForMessaging: requiresPremiumForMessaging, displayCallIcons: displayCallIcons))
+                                entries.append(.peer(index: index, theme: themeAndStrings.0, strings: themeAndStrings.1, peer: .peer(peer: peer.peer, isGlobal: true, participantCount: peer.subscribers), presence: nil, group: .global, enabled: enabled, requiresPremiumForMessaging: requiresPremiumForMessaging, displayCallIcons: displayCallIcons, highlightQuery: highlightQuery))
                                 if searchDeviceContacts, case let .user(user) = peer.peer, let phone = user.phone {
                                     existingNormalizedPhoneNumbers.insert(DeviceContactNormalizedPhoneNumber(rawValue: formatPhoneNumber(phone)))
                                 }
@@ -579,8 +581,7 @@ public final class ContactsSearchContainerNode: SearchDisplayControllerContentNo
                                     }
                                 }
 
-                                let group: ContactListSearchGroup = ayuGramFakeNumberHolderText(peer: peer.peer, query: query, locale: themeAndStrings.1.baseLanguageCode).map { .ayuFake($0) } ?? .global
-                                entries.append(.peer(index: index, theme: themeAndStrings.0, strings: themeAndStrings.1, peer: .peer(peer: peer.peer, isGlobal: true, participantCount: peer.subscribers), presence: nil, group: group, enabled: enabled, requiresPremiumForMessaging: requiresPremiumForMessaging, displayCallIcons: displayCallIcons))
+                                entries.append(.peer(index: index, theme: themeAndStrings.0, strings: themeAndStrings.1, peer: .peer(peer: peer.peer, isGlobal: true, participantCount: peer.subscribers), presence: nil, group: .global, enabled: enabled, requiresPremiumForMessaging: requiresPremiumForMessaging, displayCallIcons: displayCallIcons, highlightQuery: highlightQuery))
                                 if searchDeviceContacts, case let .user(user) = peer.peer, let phone = user.phone {
                                     existingNormalizedPhoneNumbers.insert(DeviceContactNormalizedPhoneNumber(rawValue: formatPhoneNumber(phone)))
                                 }
@@ -601,7 +602,7 @@ public final class ContactsSearchContainerNode: SearchDisplayControllerContentNo
                                     continue outer
                                 }
                             }
-                            entries.append(.peer(index: index, theme: themeAndStrings.0, strings: themeAndStrings.1, peer: .deviceContact(stableId, contact.0), presence: nil, group: .deviceContacts, enabled: true, requiresPremiumForMessaging: false, displayCallIcons: displayCallIcons))
+                            entries.append(.peer(index: index, theme: themeAndStrings.0, strings: themeAndStrings.1, peer: .deviceContact(stableId, contact.0), presence: nil, group: .deviceContacts, enabled: true, requiresPremiumForMessaging: false, displayCallIcons: displayCallIcons, highlightQuery: highlightQuery))
                             index += 1
                         }
                     }

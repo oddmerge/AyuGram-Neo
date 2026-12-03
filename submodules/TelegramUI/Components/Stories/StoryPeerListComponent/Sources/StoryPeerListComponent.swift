@@ -866,7 +866,15 @@ public final class StoryPeerListComponent: Component {
             let collapsedItemOffsetY: CGFloat = -66.0
             let titleContentSpacing: CGFloat = 8.0
             
-            let collapsedItemCount: CGFloat = CGFloat(min(self.sortedItems.count - collapseStartIndex, 3))
+            let maximumItemCount = min(self.sortedItems.count - collapseStartIndex, 3)
+            #if targetEnvironment(macCatalyst)
+            // A narrow Mac sidebar can have Compose, Edit and the proxy button on the same side.
+            let decorationWidth = titleContentSpacing + realTitleContentWidth - titleSize.width
+            let avatarWidth = StoryPeerListTitleLayout.availableContentWidth(minX: component.minTitleX, maxX: component.maxTitleX) - decorationWidth
+            let collapsedItemCount = CGFloat(StoryPeerListTitleLayout.collapsedAvatarCount(itemCount: maximumItemCount, availableWidth: avatarWidth, itemWidth: collapsedItemWidth, itemDistance: collapsedItemDistance))
+            #else
+            let collapsedItemCount = CGFloat(maximumItemCount)
+            #endif
             
             let targetActivityFraction: CGFloat = component.titleHasActivity ? 1.0 : 0.0
             
@@ -989,6 +997,9 @@ public final class StoryPeerListComponent: Component {
             // fits. Decided from where the layout is headed, so an animation in progress does not flip it midway.
             let targetCentralContentWidth = activityCollapsedContentWidth * targetActivityFraction + targetCollapsedContentWidth * (1.0 - targetActivityFraction) + titleContentSpacing + realTitleContentWidth
             let showsTitleText = StoryPeerListTitleLayout.showsTitleText(contentWidth: targetCentralContentWidth, minX: component.minTitleX, maxX: component.maxTitleX)
+            #if targetEnvironment(macCatalyst)
+            component.externalState.collapsedWidth = targetCentralContentWidth - (showsTitleText ? 0.0 : titleSize.width)
+            #endif
             let titleTextFraction = max(self.titleTextFraction(showsTitleText, at: timestamp), min(1.0, max(0.0, collapsedState.maxFraction)))
             let hiddenTitleWidth = titleSize.width * (1.0 - titleTextFraction)
             let titleWidth = collapsedState.titleWidth - hiddenTitleWidth
@@ -998,6 +1009,13 @@ public final class StoryPeerListComponent: Component {
             
             let collapsedContentOriginOffset: CGFloat = 0.0
             collapsedContentOrigin -= collapsedContentOriginOffset
+            
+            // MAX sets the title first, at the left, and the stories after it.
+            var maxTitleOrigin: CGFloat?
+            if AyuGramLook.isMax {
+                maxTitleOrigin = collapsedContentOrigin
+                collapsedContentOrigin += titleWidth + titleContentSpacing
+            }
             
             self.currentFraction = collapsedState.globalFraction
             self.currentTitleWidth = collapsedState.titleWidth
@@ -1477,7 +1495,7 @@ public final class StoryPeerListComponent: Component {
             
             let defaultCollapsedTitleOffset: CGFloat = 0.0
             
-            let targetCollapsedTitleOffset: CGFloat = collapsedContentOrigin + collapsedContentOriginOffset + collapsedContentWidth + titleContentSpacing
+            let targetCollapsedTitleOffset: CGFloat = maxTitleOrigin ?? (collapsedContentOrigin + collapsedContentOriginOffset + collapsedContentWidth + titleContentSpacing)
             
             let collapsedTitleOffset = targetCollapsedTitleOffset - defaultCollapsedTitleOffset
             
@@ -1517,6 +1535,11 @@ public final class StoryPeerListComponent: Component {
             } else if let titleIndicatorView = self.titleIndicatorView {
                 self.titleIndicatorView = nil
                 titleIndicatorView.view?.removeFromSuperview()
+            }
+            
+            if AyuGramLook.isMax, let titleIndicatorSize {
+                // The spinner takes the place at the left that the title has, and the title moves aside for it.
+                titleContentOffset += (titleIndicatorSize.width + 9.0) * collapsedState.activityFraction
             }
             
             if let titleIndicatorSize, let titleIndicatorView = self.titleIndicatorView?.view {
@@ -1827,7 +1850,7 @@ public final class StoryPeerListComponent: Component {
                 self.titleState = updatedTitleState
                 
                 let attributedText = NSAttributedString(string: updatedTitleState.text, attributes: [
-                    NSAttributedString.Key.font: Font.semibold(17.0),
+                    NSAttributedString.Key.font: AyuGramLook.isMax ? Font.regular(22.0) : Font.semibold(17.0),
                     NSAttributedString.Key.foregroundColor: component.theme.rootController.navigationBar.primaryTextColor
                 ])
                 

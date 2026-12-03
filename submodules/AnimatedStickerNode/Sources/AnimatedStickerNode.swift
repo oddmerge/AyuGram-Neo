@@ -267,10 +267,10 @@ public final class DefaultAnimatedStickerNodeImpl: ASDisplayNode, AnimatedSticke
     
     
     public var forceSynchronous = false
-    
     private var renderGateObserver: NSObjectProtocol?
-    private var renderGateResume: Bool?
     private var renderGateIsAnimating = false
+    private var renderGateResume: Bool?
+    
 
     public init(useMetalCache: Bool = false) {
         self.queue = sharedQueue
@@ -729,14 +729,10 @@ public final class DefaultAnimatedStickerNodeImpl: ASDisplayNode, AnimatedSticke
     }
     
     public func pause() {
-        self.renderGateResume = nil
-        self.renderGateIsAnimating = false
         self.timer.swap(nil)?.invalidate()
     }
     
     public func stop() {
-        self.renderGateResume = nil
-        self.renderGateIsAnimating = false
         self.isSetUpForPlayback = false
         self.reportedStarted = false
         self.timer.swap(nil)?.invalidate()
@@ -747,8 +743,6 @@ public final class DefaultAnimatedStickerNodeImpl: ASDisplayNode, AnimatedSticke
     
     public func seekTo(_ position: AnimatedStickerPlaybackPosition) {
         self.isPlaying = false
-        self.renderGateResume = nil
-        self.renderGateIsAnimating = false
         
         let directData = self.directData
         let cachedData = self.cachedData

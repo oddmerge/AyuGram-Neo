@@ -11,10 +11,6 @@ enum SGCompactMessagePreviewLayout {
         compactChatList ? 1.5 : (compactMessagePreview ? 1.1 : 1.0)
     }
 
-    static func forumTopicIconYOffset(compactMessagePreview: Bool) -> CGFloat {
-        compactMessagePreview ? 8.0 : 0.0
-    }
-
     static func badgeOffset(sizeFactor: CGFloat, compactMessagePreview: Bool, compactChatList: Bool) -> CGFloat {
         guard compactMessagePreview && !compactChatList else {
             return 0.0

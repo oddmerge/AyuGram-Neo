@@ -80,9 +80,6 @@
 "Ayu.HistoryNoChats" = "Geçmiş için sohbetleri seç. En az biri eklenene kadar hiçbir şey kaydedilmez.";
 "Ayu.HistoryEmptyInfo" = "Silinen ve düzenlenen mesajlar burada görünecek.";
 "Ayu.AddAccountHelp" = "Farklı telefon numaralarıyla en fazla 500 hesap ekleyebilirsiniz.";
-"Ayu.HeroGhostOn" = "Hayalet Modu açık";
-"Ayu.HeroGhostOff" = "Hayalet Modu kapalı";
-"Ayu.HeroHidden" = "Gizlenen: %@ / %@";
 "Ayu.GhostSubtitle" = "Çevrim içi, okuma, yazma, kayıt, yükleme ve hikâyeler";
 "Ayu.GhostFooter" = "Hayalet Modu aşağıdaki tüm anahtarları açar ve kendi değerlerini korur.";
 "Ayu.HideSection" = "Neler gizlensin";
@@ -92,7 +89,6 @@
 "Ayu.ReadOnSend" = "Yanıtlarken sohbeti oku";
 "Ayu.ReadOnSendInfo" = "Gönderilen mesaj sohbeti okundu olarak işaretler";
 "Ayu.QuickToggle" = "Sohbetler sekmesinde anahtar";
-"Ayu.QuickToggleInfo" = "Hayalet Modu’nu hızlıca açıp kapatmak için Sohbetler sekmesine basılı tutun.";
 "Ayu.ContentSection" = "İçerik";
 "Ayu.IgnoreProtection" = "İçerik korumasını yok say";
 "Ayu.IgnoreProtectionInfo" = "Korumalı sohbetlerden kaydet, kopyala ve ilet";
@@ -114,7 +110,7 @@
 
 "Settings.ContentSettings" = "İçerik Ayarları";
 
-"Settings.Tabs.Header" = "SEKMELER";
+"Settings.Tabs.Header" = "Sekmeler";
 "Settings.Tabs.HideTabBar" = "Sekme çubuğunu gizle";
 "Settings.Tabs.ShowContacts" = "Kişiler Sekmesini Göster";
 "Settings.Tabs.ShowNames" = "Sekme isimlerini göster";
@@ -129,7 +125,6 @@
 /* Example: Hide "All Chats" */
 "Settings.Folders.AllChatsHidden" = "\"%@\" Gizle";
 "Settings.Folders.RememberLast" = "Son klasörü aç";
-"Settings.Folders.RememberLast.Notice" = "Swiftgram, yeniden başlatıldıktan ya da hesap değişiminden sonra son kullanılan klasörü açacaktır";
 
 "Settings.Folders.CompactNames" = "Daha küçük aralık";
 "Settings.Folders.AllChatsTitle" = "\"Tüm Sohbetler\" başlığı";
@@ -139,10 +134,10 @@
 "Settings.Folders.AllChatsTitle.none" = "Varsayılan";
 
 
-"Settings.ChatList.Header" = "SOHBET LİSTESİ";
+"Settings.ChatList.Header" = "Sohbet listesi";
 "Settings.CompactChatList" = "Kompakt Sohbet Listesi";
 
-"Settings.Profiles.Header" = "PROFİLLER";
+"Settings.Profiles.Header" = "Profiller";
 
 "Settings.Stories.Hide" = "Hikayeleri Gizle";
 "Settings.Stories.WarnBeforeView" = "Görüntülemeden önce sor";
@@ -160,10 +155,10 @@
 "Settings.Photo.SendLarge" = "Büyük fotoğraflar gönder";
 "Settings.Photo.SendLarge.Notice" = "Sıkıştırılmış resimlerdeki kenar sınırını 2560 piksele çıkar";
 
-"Settings.VideoNotes.Header" = "YUVARLAK VİDEOLAR";
+"Settings.VideoNotes.Header" = "Yuvarlak videolar";
 "Settings.VideoNotes.StartWithRearCam" = "Arka kamerayla başlat";
 
-"Settings.CustomColors.Header" = "HESAP RENKLERİ";
+"Settings.CustomColors.Header" = "Hesap renkleri";
 "Settings.CustomColors.Saturation" = "DOYUM";
 /* Make sure to escape Percentage sign % */
 "Settings.CustomColors.Saturation.Notice" = "Hesap renklerini devre dışı bırakmak için doyumu 0%%'a ayarlayın";
@@ -197,7 +192,7 @@
 "Common.RestartRequired" = "Yeniden başlatma gerekli";
 "Common.RestartNow" = "Şimdi Yeniden Başlat";
 "Common.OpenTelegram" = "Telegram'ı Aç";
-"Common.UseTelegramForPremium" = "Unutmayın ki Telegram Premium'u edinmek için resmî Telegram uygulamasını kullanmanız gerekmektedir. Telegram Premium sahibi olduktan sonra onun tüm özellikleri Swiftgram'da mevcut olacaktır.";
+"Common.UseTelegramForPremium" = "Unutmayın ki Telegram Premium'u edinmek için resmî Telegram uygulamasını kullanmanız gerekmektedir. Telegram Premium sahibi olduktan sonra onun tüm özellikleri AyuGram'da mevcut olacaktır.";
 
 "Message.HoldToShowOrReport" = "Göstermek veya Bildirmek için Basılı Tutun.";
 
@@ -210,8 +205,8 @@
 "ContextMenu.SaveToCloud" = "Buluta Kaydet";
 "ContextMenu.SelectFromUser" = "Yazardan Seç";
 
-"Settings.ContextMenu" = "BAĞLAM MENÜSÜ";
-"Settings.ContextMenu.Notice" = "Devre dışı bırakılmış girişler \"Swiftgram\" alt menüsünde mevcut olacaktır.";
+"Settings.ContextMenu" = "Bağlam menüsü";
+"Settings.ContextMenu.Notice" = "Devre dışı bırakılmış girişler \"AyuGram\" alt menüsünde mevcut olacaktır.";
 
 
 "Settings.ChatSwipeOptions" = "Sohbet listesi kaydırma seçenekleri";
@@ -225,7 +220,7 @@
 "Settings.SendAsButton" = "\"%@\" butonu";
 "Settings.SnapDeletionEffect" = "Mesaj silme efektleri";
 
-"Settings.Stickers.Size" = "BOYUT";
+"Settings.Stickers.Size" = "Boyut";
 "Settings.Stickers.Timestamp" = "Zaman Damgasını Göster";
 
 "Settings.RecordingButton" = "Ses Kaydı Düğmesi";
@@ -236,7 +231,7 @@
 /* Date when chat was created. "created: 24 May 2016" */
 "Chat.Created" = "oluşturuldu: %@";
 
-/* Date when user joined the chat. "Joined Swiftgram Chat" */
+/* Date when user joined the chat. "Joined AyuGram Chat" */
 "Chat.JoinedDateTitle" = "Katıldı: %@";
 /* Date when user registered in Telegram. Will be shown like "Registered\n24 May 2016" */
 "Chat.RegDate" = "Kayıtlı";
@@ -252,7 +247,6 @@
 "Settings.hideChannelBottomButton" = "Kanal Alt Panelini Gizle";
 
 "Settings.CallConfirmation" = "Arama Onayı";
-"Settings.CallConfirmation.Notice" = "Swiftgram, arama yapmadan önce onayınızı isteyecek.";
 
 /* Confirmation before making a Call */
 "CallConfirmation.Audio.Title" = "Arama Yapmak mı?";
@@ -280,7 +274,6 @@
 "Ayu.SaveMedia" = "Önbellekteki medyayı kaydet";
 "Ayu.BeforeEdit" = "Düzenlemeden önce";
 "Ayu.Deleted" = "Silindi";
-"Ayu.ServerPresence" = "Sunucuda: %@";
 "Ayu.ServerUnavailable" = "Sunucu durumu kullanılamıyor";
 "Ayu.SendReadReceipt" = "Okundu bilgisi gönder";
 "Ayu.ViewWithoutReceipt" = "Bilgi göndermeden görüntüle";
@@ -302,7 +295,6 @@
 "Ayu.SilentAlways" = "Her zaman";
 "Ayu.ScheduleInGhost" = "Zamanlanmış olarak gönder";
 "Ayu.ScheduleInGhostInfo" = "Hayalet modunda mesajlar 12 saniye sonrasına zamanlanarak gider, böylece hiç çevrimiçi görünmezsin";
-"Ayu.ChatsSection" = "Sohbetler";
 "Ayu.DisableAds" = "Sponsorlu mesajları gizle";
 "Ayu.DisableLinkWarning" = "Gizli bağlantılar için uyarı yok";
 "Ayu.DisableGreeting" = "Karşılama çıkartması yok";

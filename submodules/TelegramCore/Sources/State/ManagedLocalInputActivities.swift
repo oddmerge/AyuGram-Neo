@@ -156,6 +156,9 @@ private func requestActivity(postbox: Postbox, network: Network, accountPeerId: 
             case .speakingInGroupCall:
                 break
             }
+        } else if privacy.suppressTyping && privacy.suppressRecording && privacy.suppressUploading {
+            // Nothing was announced, so there is nothing to take back; the cancel alone would show the chat is open.
+            return .complete()
         }
         if let peer = transaction.getPeer(peerId) {
             if peerId == accountPeerId {
@@ -190,8 +193,6 @@ private func requestActivity(postbox: Postbox, network: Network, accountPeerId: 
             }
             
             if let inputPeer = apiInputPeer(peer) {
-                let currentPrivacy = AyuGramSettings.shared.snapshot
-                Logger.shared.log("AyuGhost", "setTyping \(String(describing: activity)) ghost=\(currentPrivacy.ghostMode) typing=\(currentPrivacy.suppressTyping) uploading=\(currentPrivacy.suppressUploading)")
                 var flags: Int32 = 0
                 let topMessageId = threadId.flatMap { Int32(clamping: $0) }
                 if topMessageId != nil {
@@ -205,7 +206,6 @@ private func requestActivity(postbox: Postbox, network: Network, accountPeerId: 
                     return .complete()
                 }
             } else if let peer = peer as? TelegramSecretChat, activity == .typingText {
-                let _ = PeerId(peer.id.toInt64())
                 return network.request(Api.functions.messages.setEncryptedTyping(peer: .inputEncryptedChat(.init(chatId: Int32(peer.id.id._internalGetInt64Value()), accessHash: peer.accessHash)), typing: .boolTrue))
                 |> `catch` { _ -> Signal<Api.Bool, NoError> in
                     return .single(.boolFalse)

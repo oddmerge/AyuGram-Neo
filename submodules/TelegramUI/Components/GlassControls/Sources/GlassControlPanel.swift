@@ -43,37 +43,40 @@ public final class GlassControlPanelComponent: Component {
 
     public let theme: PresentationTheme
     public let preferClearGlass: Bool
+    public let glassBlurRadius: CGFloat?
     public let leftItem: Item?
     public let rightItem: Item?
     public let centralItem: Item?
     public let centerAlignmentIfPossible: Bool
     public let isDark: Bool?
     public let sideItemsAppearWithBlur: Bool
-    public let tag: AnyObject?
     public let legacyPlain: Bool
+    public let tag: AnyObject?
 
     public init(
         theme: PresentationTheme,
         preferClearGlass: Bool = false,
+        glassBlurRadius: CGFloat? = nil,
         leftItem: Item?,
         centralItem: Item?,
         rightItem: Item?,
         centerAlignmentIfPossible: Bool = false,
         isDark: Bool? = nil,
         sideItemsAppearWithBlur: Bool = false,
-        tag: AnyObject? = nil,
-        legacyPlain: Bool = false
+        legacyPlain: Bool = false,
+        tag: AnyObject? = nil
     ) {
         self.theme = theme
         self.preferClearGlass = preferClearGlass
+        self.glassBlurRadius = glassBlurRadius
         self.leftItem = leftItem
         self.centralItem = centralItem
         self.rightItem = rightItem
         self.centerAlignmentIfPossible = centerAlignmentIfPossible
         self.isDark = isDark
         self.sideItemsAppearWithBlur = sideItemsAppearWithBlur
-        self.tag = tag
         self.legacyPlain = legacyPlain
+        self.tag = tag
     }
 
     public static func ==(lhs: GlassControlPanelComponent, rhs: GlassControlPanelComponent) -> Bool {
@@ -81,6 +84,9 @@ public final class GlassControlPanelComponent: Component {
             return false
         }
         if lhs.preferClearGlass != rhs.preferClearGlass {
+            return false
+        }
+        if lhs.glassBlurRadius != rhs.glassBlurRadius {
             return false
         }
         if lhs.leftItem != rhs.leftItem {
@@ -101,10 +107,10 @@ public final class GlassControlPanelComponent: Component {
         if lhs.sideItemsAppearWithBlur != rhs.sideItemsAppearWithBlur {
             return false
         }
-        if lhs.tag !== rhs.tag {
+        if lhs.legacyPlain != rhs.legacyPlain {
             return false
         }
-        if lhs.legacyPlain != rhs.legacyPlain {
+        if lhs.tag !== rhs.tag {
             return false
         }
         return true
@@ -201,6 +207,7 @@ public final class GlassControlPanelComponent: Component {
                         items: leftItem.items,
                         minWidth: leftItem.minWidth ?? availableSize.height,
                         textHorizontalInset: leftItem.textHorizontalInset,
+                        glassBlurRadius: component.glassBlurRadius,
                         legacyPlain: component.legacyPlain
                     )),
                     environment: {},
@@ -270,6 +277,7 @@ public final class GlassControlPanelComponent: Component {
                         items: rightItem.items,
                         minWidth: rightItem.minWidth ?? availableSize.height,
                         textHorizontalInset: rightItem.textHorizontalInset,
+                        glassBlurRadius: component.glassBlurRadius,
                         legacyPlain: component.legacyPlain
                     )),
                     environment: {},
@@ -356,6 +364,7 @@ public final class GlassControlPanelComponent: Component {
                         items: centralItem.items,
                         minWidth: centralItem.minWidth ?? (centralItem.keepWide ? 165.0 : availableSize.height),
                         textHorizontalInset: centralItem.textHorizontalInset,
+                        glassBlurRadius: component.glassBlurRadius,
                         legacyPlain: component.legacyPlain
                     )),
                     environment: {},

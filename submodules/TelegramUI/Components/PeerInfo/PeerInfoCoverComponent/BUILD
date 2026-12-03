@@ -12,6 +12,7 @@ swift_library(
     deps = [
         "//submodules/SSignalKit/SwiftSignalKit",
         "//submodules/Display",
+        "//submodules/TelegramUI/Components/GlassBackgroundComponent",
         "//submodules/TelegramCore",
         "//submodules/TelegramPresentationData",
         "//submodules/AccountContext",
@@ -27,7 +28,6 @@ swift_library(
         "//submodules/Components/BundleIconComponent",
         "//submodules/TelegramUI/Components/PeerInfo/PeerInfoPaneNode",
         "//submodules/TelegramStringFormatting",
-        "//submodules/TelegramUI/Components/GlassBackgroundComponent",
     ],
     visibility = [
         "//visibility:public",

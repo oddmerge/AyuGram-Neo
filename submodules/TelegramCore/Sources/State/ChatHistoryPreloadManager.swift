@@ -294,7 +294,12 @@ final class ChatHistoryPreloadManager {
     private let additionalPreloadPeerIdsContext:  QueueLocalObject<AdditionalPreloadPeerIdsContext>
     private let preloadItemsSignal: Signal<[ChatHistoryPreloadItem], NoError>
     
-    init(postbox: Postbox, network: Network, accountPeerId: PeerId, networkState: Signal<AccountNetworkState, NoError>, preloadItemsSignal: Signal<[ChatHistoryPreloadItem], NoError>) {
+    /// On the core path (`usesLeanSyncCore`) the first three holes go to the history machine (`showPreloadHoles`), which
+    /// fills them; otherwise they are filled here.
+    private let stateManager: AccountStateManager?
+
+    init(postbox: Postbox, network: Network, accountPeerId: PeerId, networkState: Signal<AccountNetworkState, NoError>, preloadItemsSignal: Signal<[ChatHistoryPreloadItem], NoError>, stateManager: AccountStateManager? = nil) {
+        self.stateManager = stateManager.flatMap { $0.usesLeanSyncCore ? $0 : nil }
         self.postbox = postbox
         self.network = network
         self.accountPeerId = accountPeerId
@@ -306,17 +311,21 @@ final class ChatHistoryPreloadManager {
             AdditionalPreloadPeerIdsContext(queue: queue)
         })
         
-        self.canPreloadHistoryDisposable = (combineLatest(networkState
-        |> map { state -> Bool in
+        let isCorePath = stateManager?.usesLeanSyncCore == true
+        self.canPreloadHistoryDisposable = (combineLatest(networkState, ayuGramBackgroundLeanSignal())
+        |> map { state, isLean -> Bool in
+            if isLean {
+                return false
+            }
+            if isCorePath {
+                return ChatHistoryPreloadManager.coreShowsHoles(state)
+            }
             switch state {
             case .online:
                 return true
             default:
                 return false
             }
-        }, ayuGramBackgroundLeanSignal())
-        |> map { isOnline, isLean -> Bool in
-            return isOnline && !isLean
         }
         |> distinctUntilChanged
         |> deliverOn(self.queue)).start(next: { [weak self] value in
@@ -325,7 +334,9 @@ final class ChatHistoryPreloadManager {
             }
             
             strongSelf.canPreloadHistoryValue = value
-            if value {
+            if strongSelf.stateManager != nil {
+                strongSelf.showCoreHoles()
+            } else if value {
                 for i in 0 ..< min(3, strongSelf.entries.count) {
                     strongSelf.entries[i].startIfNeeded(postbox: strongSelf.postbox, accountPeerId: strongSelf.accountPeerId, download: strongSelf.download.get() |> take(1), queue: strongSelf.queue)
                 }
@@ -335,6 +346,18 @@ final class ChatHistoryPreloadManager {
     
     deinit {
         self.canPreloadHistoryDisposable?.dispose()
+    }
+
+    /// The core path's gate (M7 decision 6): the holes go to the history machine whenever the app is connected, updating
+    /// or not; a catch-up's hold (the priority machine's) keeps them until the first chat-list page is current. The old
+    /// path waits for `online` (connected and not updating).
+    static func coreShowsHoles(_ state: AccountNetworkState) -> Bool {
+        switch state {
+        case .online, .updating:
+            return true
+        case .waitingForNetwork, .connecting:
+            return false
+        }
     }
     
     func addAdditionalPeerId(peerId: PeerId) -> Disposable {
@@ -498,6 +521,23 @@ final class ChatHistoryPreloadManager {
         }
     }
     
+    /// The core path: the first three holes in the preloader's order (sorted again: an index updated in place may have
+    /// moved, H-g), none while not connected (`coreShowsHoles`; a catch-up's hold replaces the old wait for the end of
+    /// updating, M7), as the machine's preload wants (count 60, as `startIfNeeded` asks).
+    private func showCoreHoles() {
+        guard let stateManager = self.stateManager else {
+            return
+        }
+        self.entries.sort()
+        var holes: [MessageHistoryHolesViewEntry] = []
+        if self.canPreloadHistoryValue {
+            for entry in self.entries.prefix(3) {
+                holes.append(MessageHistoryHolesViewEntry(hole: entry.hole.hole.hole, direction: entry.hole.hole.direction, space: .everywhere, count: 60, userId: nil))
+            }
+        }
+        stateManager.showPreloadHoles(holes)
+    }
+
     private func update(from previousHole: HistoryPreloadHole?, to updatedHole: HistoryPreloadHole?) {
         assert(self.queue.isCurrent())
         let isHoleUpdated = previousHole != updatedHole
@@ -537,7 +577,9 @@ final class ChatHistoryPreloadManager {
             }
         }
         
-        if self.canPreloadHistoryValue {
+        if self.stateManager != nil {
+            self.showCoreHoles()
+        } else if self.canPreloadHistoryValue {
             Logger.shared.log("HistoryPreload", "will start")
             for i in 0 ..< min(3, self.entries.count) {
                 self.entries[i].startIfNeeded(postbox: self.postbox, accountPeerId: self.accountPeerId, download: self.download.get() |> take(1), queue: self.queue)

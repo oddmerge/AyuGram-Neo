@@ -58,11 +58,11 @@ private enum HistoryEntry: ItemListNodeEntry {
         case let .record(_, record, peer):
             return AyuGramHistoryCardItem(context: args.context, data: presentationData, record: record, peer: peer, sectionId: section, openAuthor: { if let id = record.authorId { args.action(.author(id)) } }, openChat: { args.action(.chat(record.peerId, record.messageId)) }, openMedia: { if let name = record.photoFileName { args.action(.media(name, record.mediaKind ?? "photo")) } }, openMenu: { args.action(.menu(record.peerId, record.messageId, record.event, record.timestamp, record.photoFileName, record.mediaKind ?? "photo")) })
         case let .chat(_, peer, count):
-            return ItemListDisclosureItem(presentationData: presentationData, context: args.context, iconPeer: peer, title: peer.debugDisplayTitle, label: count > 0 ? "\(count)" : "", sectionId: section, style: .blocks, action: { args.action(.chatOptions(peer.id.toInt64())) })
+            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, context: args.context, iconPeer: peer, title: peer.debugDisplayTitle, label: count > 0 ? "\(count)" : "", sectionId: section, style: .blocks, action: { args.action(.chatOptions(peer.id.toInt64())) })
         case let .deletedChats(_, title, count):
-            return ItemListDisclosureItem(presentationData: presentationData, icon: UIImage(systemName: "trash.circle.fill")?.withTintColor(presentationData.theme.list.itemDestructiveColor, renderingMode: .alwaysOriginal), title: title, label: "\(count)", sectionId: section, style: .blocks, action: { args.action(.deletedChats) })
+            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, icon: UIImage(systemName: "trash.circle.fill")?.withTintColor(presentationData.theme.list.itemDestructiveColor, renderingMode: .alwaysOriginal), title: title, label: "\(count)", sectionId: section, style: .blocks, action: { args.action(.deletedChats) })
         case let .keptChats(_, title):
-            return ItemListDisclosureItem(presentationData: presentationData, icon: UIImage(systemName: "eye.circle.fill")?.withTintColor(presentationData.theme.list.itemAccentColor, renderingMode: .alwaysOriginal), title: title, label: "", sectionId: section, style: .blocks, action: { args.action(.keptChats) })
+            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, icon: UIImage(systemName: "eye.circle.fill")?.withTintColor(presentationData.theme.list.itemAccentColor, renderingMode: .alwaysOriginal), title: title, label: "", sectionId: section, style: .blocks, action: { args.action(.keptChats) })
         }
     }
 }
@@ -167,9 +167,6 @@ public func ayuGramHistoryController(context: AccountContext, messageId: Message
             for (position, peer) in peers.enumerated() {
                 entries.append(.chat(100010 + position, peer, counts[peer.id.toInt64()] ?? 0))
             }
-            if peers.isEmpty {
-                entries.append(.setting(.notice(id: 199999, section: .chats, text: i18n("Ayu.HistoryNoChats", locale))))
-            }
             if !records.isEmpty {
                 entries.append(.setting(.action(id: 200000, section: .actions, actionType: .clear, text: i18n("Ayu.ClearHistory", locale), kind: .destructive)))
             }
@@ -200,25 +197,19 @@ public func ayuGramHistoryController(context: AccountContext, messageId: Message
             let _ = (context.engine.data.get(TelegramEngine.EngineData.Item.Peer.Peer(id: PeerId(id))) |> deliverOnMainQueue).startStandalone(next: { [weak controller] peer in
             let viewer = ayuGramDeletedChatViewer(context: context, peerId: PeerId(id), title: peer?.debugDisplayTitle ?? "\(id)", more: { viewer in
             let controller = viewer
-            let sheet = ActionSheetController(presentationData: data)
-            sheet.setItemGroups([
-                ActionSheetItemGroup(items: [
-                    ActionSheetButtonItem(title: i18n("Ayu.HistoryOpenChat", data.strings.baseLanguageCode), color: .accent, action: { [weak sheet] in
-                        sheet?.dismissAnimated()
-                        context.sharedContext.navigateToChat(accountId: context.account.id, peerId: PeerId(id), messageId: nil)
-                    }),
-                    ActionSheetButtonItem(title: i18n("Ayu.HistoryStopSaving", data.strings.baseLanguageCode), color: .destructive, action: { [weak sheet] in
-                        sheet?.dismissAnimated()
-                        let _ = (context.engine.ayuGramHistoryPolicy() |> take(1)).startStandalone(next: { current, _ in
-                            var updated = current
-                            updated.selectedChats.removeAll { $0 == id }
-                            policy.set(context.engine.ayuGramSetHistoryPolicy(updated) |> mapToSignal { context.engine.ayuGramHistoryPolicy() })
-                        })
+            let actions: [AyuMenuAction] = [
+                AyuMenuAction(i18n("Ayu.HistoryOpenChat", data.strings.baseLanguageCode), symbol: "bubble.left", apply: {
+                    context.sharedContext.navigateToChat(accountId: context.account.id, peerId: PeerId(id), messageId: nil)
+                }),
+                AyuMenuAction(i18n("Ayu.HistoryStopSaving", data.strings.baseLanguageCode), symbol: "xmark.bin", destructive: true, apply: {
+                    let _ = (context.engine.ayuGramHistoryPolicy() |> take(1)).startStandalone(next: { current, _ in
+                        var updated = current
+                        updated.selectedChats.removeAll { $0 == id }
+                        policy.set(context.engine.ayuGramSetHistoryPolicy(updated) |> mapToSignal { context.engine.ayuGramHistoryPolicy() })
                     })
-                ]),
-                ActionSheetItemGroup(items: [ActionSheetButtonItem(title: data.strings.Common_Cancel, color: .accent, action: { [weak sheet] in sheet?.dismissAnimated() })])
-            ])
-            controller.present(sheet, in: .window(.root))
+                })
+            ]
+            ayuPresentActions(presentationData: data, present: { controller.present($0, in: .window(.root)) }, actions: actions)
             })
             (controller?.navigationController as? NavigationController)?.pushViewController(viewer)
             })
@@ -232,12 +223,10 @@ public func ayuGramHistoryController(context: AccountContext, messageId: Message
             filter.set(value)
         case let .menu(peerId, messageId, event, timestamp, fileName, kind):
             let locale = data.strings.baseLanguageCode
-            let sheet = ActionSheetController(presentationData: data)
-            var items: [ActionSheetItem] = []
+            var actions: [AyuMenuAction] = []
             // Voice and round messages are stored as Opus, which most apps cannot open; export them as M4A.
             if (kind == "voice" || kind == "round"), let fileName, let url = context.engine.ayuGramArchivedPhotoURL(fileName), FileManager.default.fileExists(atPath: url.path) {
-                items.append(ActionSheetButtonItem(title: i18n("Ayu.HistorySaveAudio", locale), color: .accent, action: { [weak sheet, weak controller] in
-                    sheet?.dismissAnimated()
+                actions.append(AyuMenuAction(i18n("Ayu.HistorySaveAudio", locale), symbol: "square.and.arrow.up", apply: { [weak controller] in
                     let temp: () -> String = { NSTemporaryDirectory() + "ayu-voice-\(Int64.random(in: 0 ... Int64.max)).m4a" }
                     let _ = (convertOpusToAAC(sourcePath: url.path, allocateTempFile: temp) |> deliverOnMainQueue).startStandalone(next: { outputPath in
                         guard let controller else { return }
@@ -253,23 +242,23 @@ public func ayuGramHistoryController(context: AccountContext, messageId: Message
                     })
                 }))
             }
-            items.append(ActionSheetButtonItem(title: i18n("Ayu.HistoryDeleteEntry", locale), color: .destructive, action: { [weak sheet] in
-                sheet?.dismissAnimated()
+            actions.append(AyuMenuAction(i18n("Ayu.HistoryDeleteEntry", locale), symbol: "trash", destructive: true, apply: {
                 if let deletedIn {
                     records.set(context.engine.ayuGramDeleteKeptMessage(peerId: deletedIn, messageId: messageId) |> mapToSignal { context.engine.ayuGramKeptDeletedEntries(peerId: deletedIn) })
                 } else {
                     records.set(context.engine.ayuGramDeleteHistoryEntry(peerId: peerId, messageId: messageId, event: event, timestamp: timestamp) |> mapToSignal { context.engine.ayuGramMessageHistory() })
                 }
             }))
-            sheet.setItemGroups([
-                ActionSheetItemGroup(items: items),
-                ActionSheetItemGroup(items: [ActionSheetButtonItem(title: data.strings.Common_Cancel, color: .accent, action: { [weak sheet] in sheet?.dismissAnimated() })])
-            ])
-            controller.present(sheet, in: .window(.root))
+            ayuPresentActions(presentationData: data, present: { controller.present($0, in: .window(.root)) }, actions: actions)
         case let .author(id):
             let _ = (context.engine.data.get(TelegramEngine.EngineData.Item.Peer.Peer(id: PeerId(id))) |> deliverOnMainQueue).startStandalone(next: { peer in
-                if let peer, let profile = context.sharedContext.makePeerInfoController(context: context, updatedPresentationData: nil, peer: peer, mode: .generic, avatarInitiallyExpanded: false, fromChat: false, requestsContext: nil) {
-                    (controller.navigationController as? NavigationController)?.pushViewController(profile)
+                guard let peer else {
+                    return
+                }
+                Task { @MainActor in
+                    if let profile = await context.sharedContext.makePeerInfoController(context: context, updatedPresentationData: nil, peer: peer, mode: .generic, avatarInitiallyExpanded: false, fromChat: false, requestsContext: nil) {
+                        (controller.navigationController as? NavigationController)?.pushViewController(profile)
+                    }
                 }
             })
         case let .chat(peer, id):
@@ -289,15 +278,11 @@ public func ayuGramHistoryController(context: AccountContext, messageId: Message
             let photo = AyuArchivePhotoController(image: image, url: url, strings: data.strings)
             controller.present(UINavigationController(rootViewController: photo), animated: true)
         case .clear:
-            let sheet = ActionSheetController(presentationData: data)
-            sheet.setItemGroups([
-                ActionSheetItemGroup(items: [ActionSheetButtonItem(title: i18n("Ayu.ClearHistory", data.strings.baseLanguageCode), color: .destructive, action: { [weak sheet] in
-                    sheet?.dismissAnimated()
+            ayuPresentActions(presentationData: data, present: { controller.present($0, in: .window(.root)) }, actions: [
+                AyuMenuAction(i18n("Ayu.ClearHistory", data.strings.baseLanguageCode), symbol: "trash", destructive: true, apply: {
                     records.set(context.engine.ayuGramClearMessageHistory() |> mapToSignal { context.engine.ayuGramMessageHistory() })
-                })]),
-                ActionSheetItemGroup(items: [ActionSheetButtonItem(title: data.strings.Common_Cancel, color: .accent, action: { [weak sheet] in sheet?.dismissAnimated() })])
+                })
             ])
-            controller.present(sheet, in: .window(.root))
         }
     }
     return controller

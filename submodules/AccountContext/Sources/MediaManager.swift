@@ -6,6 +6,7 @@ import AsyncDisplayKit
 import TelegramAudio
 import UniversalMediaPlayer
 import RangeSet
+import AudioFeatureExtraction
 
 public enum PeerMessagesMediaPlaylistId: Equatable, SharedMediaPlaylistId {
     case peer(EnginePeer.Id)
@@ -259,20 +260,6 @@ public struct AudioRecorderResumeData {
     }
 }
 
-public struct AyuGramMusicActivity: Equatable {
-    public let isPlaying: Bool
-    public let timestamp: Double
-    public let generationTimestamp: Double
-    public let rate: Double
-
-    public init(isPlaying: Bool, timestamp: Double, generationTimestamp: Double, rate: Double) {
-        self.isPlaying = isPlaying
-        self.timestamp = timestamp
-        self.generationTimestamp = generationTimestamp
-        self.rate = rate
-    }
-}
-
 public protocol MediaManager: AnyObject {
     var audioSession: ManagedAudioSession { get }
     var galleryHiddenMediaManager: GalleryHiddenMediaManager { get }
@@ -284,14 +271,15 @@ public protocol MediaManager: AnyObject {
     var globalMediaPlayerState: Signal<(Account, SharedMediaPlayerItemPlaybackStateOrLoading, MediaManagerPlayerType)?, NoError> { get }
     var musicMediaPlayerState: Signal<(Account, SharedMediaPlayerItemPlaybackStateOrLoading, MediaManagerPlayerType)?, NoError> { get }
     var activeGlobalMediaPlayerAccountId: Signal<(AccountRecordId, Bool)?, NoError> { get }
-    var ayuMusicActivity: Signal<AyuGramMusicActivity?, NoError> { get }
-    var ayuMusicAudioLevel: Signal<Float, NoError> { get }
     
     func setPlaylist(_ playlist: (AccountContext, SharedMediaPlaylist)?, type: MediaManagerPlayerType, control: SharedMediaPlayerControlAction)
     func playlistControl(_ control: SharedMediaPlayerControlAction, type: MediaManagerPlayerType?)
     
     func filteredPlaylistState(accountId: AccountRecordId, playlistId: SharedMediaPlaylistId, itemId: SharedMediaPlaylistItemId, type: MediaManagerPlayerType) -> Signal<SharedMediaPlayerItemPlaybackState?, NoError>
     func filteredPlayerAudioLevelEvents(accountId: AccountRecordId, playlistId: SharedMediaPlaylistId, itemId: SharedMediaPlaylistItemId, type: MediaManagerPlayerType) -> Signal<Float, NoError>
+    /// The music player's audio as analysis frames while it plays this item (the profile's beat analysis), on demand: the
+    /// extraction runs only while subscribed (`MediaPlayer.audioFeatureEvents`).
+    func filteredMusicPlayerAudioFeatures(accountId: AccountRecordId, playlistId: SharedMediaPlaylistId, itemId: SharedMediaPlaylistItemId) -> Signal<[AudioFeatureFrame], NoError>
     
     func setOverlayVideoNode(_ node: OverlayMediaItemNode?)
     func hasOverlayVideoNode(_ node: OverlayMediaItemNode) -> Bool
@@ -384,6 +372,10 @@ public protocol ManagedAudioRecorder: AnyObject {
     func resume()
     func stop()
     func takenRecordedData() -> Signal<RecordedAudioData?, NoError>
-    
+
     func updateTrimRange(start: Double, end: Double, updatedEnd: Bool, apply: Bool)
+
+    /// Hands `tap` every chunk of samples the recorder keeps (16-bit mono PCM at `sampleRate` Hz) as it is captured,
+    /// on the recorder's own queue, until the returned disposable is disposed.
+    func addSampleTap(_ tap: @escaping (_ samples: UnsafeBufferPointer<Int16>, _ sampleRate: Double) -> Void) -> Disposable
 }

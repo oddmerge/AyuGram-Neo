@@ -160,6 +160,9 @@ public struct Font {
     private static let cache = Cache()
     
     public static func with(size: CGFloat, design: Design = .regular, weight: Weight = .regular, width: Width = .standard, traits: Traits = []) -> UIFont {
+        if design == .regular, width == .standard, !traits.contains(.monospacedNumbers), !traits.contains(.alternateDollarSign), let custom = AyuGramLook.font(size: size, weight: weight.weight, italic: traits.contains(.italic)) {
+            return custom
+        }
         let key = "\(size)_\(design.key)_\(weight.key)_\(width.key)_\(traits.rawValue)"
         
         if let cachedFont = self.cache.get(key) {
@@ -289,18 +292,30 @@ public struct Font {
     }
     
     public static func regular(_ size: CGFloat) -> UIFont {
+        if let custom = AyuGramLook.font(size: size, weight: .regular, italic: false) {
+            return custom
+        }
         return UIFont.systemFont(ofSize: size)
     }
     
     public static func medium(_ size: CGFloat) -> UIFont {
+        if let custom = AyuGramLook.font(size: size, weight: .medium, italic: false) {
+            return custom
+        }
         return UIFont.systemFont(ofSize: size, weight: UIFont.Weight.medium)
     }
     
     public static func semibold(_ size: CGFloat) -> UIFont {
+        if let custom = AyuGramLook.font(size: size, weight: .semibold, italic: false) {
+            return custom
+        }
         return UIFont.systemFont(ofSize: size, weight: UIFont.Weight.semibold)
     }
     
     public static func bold(_ size: CGFloat) -> UIFont {
+        if let custom = AyuGramLook.font(size: size, weight: .bold, italic: false) {
+            return custom
+        }
         if #available(iOS 8.2, *) {
             return UIFont.boldSystemFont(ofSize: size)
         } else {
@@ -313,10 +328,16 @@ public struct Font {
     }
     
     public static func light(_ size: CGFloat) -> UIFont {
+        if let custom = AyuGramLook.font(size: size, weight: .light, italic: false) {
+            return custom
+        }
         return UIFont.systemFont(ofSize: size, weight: UIFont.Weight.light)
     }
     
     public static func semiboldItalic(_ size: CGFloat) -> UIFont {
+        if let custom = AyuGramLook.font(size: size, weight: .semibold, italic: true) {
+            return custom
+        }
         if let descriptor = UIFont.systemFont(ofSize: size).fontDescriptor.withSymbolicTraits([.traitBold, .traitItalic]) {
             return UIFont(descriptor: descriptor, size: size)
         } else {
@@ -325,6 +346,9 @@ public struct Font {
     }
     
     public static func mediumItalic(_ size: CGFloat) -> UIFont {
+        if let custom = AyuGramLook.font(size: size, weight: .medium, italic: true) {
+            return custom
+        }
         if let descriptor = UIFont.systemFont(ofSize: size, weight: .medium).fontDescriptor.withSymbolicTraits([.traitItalic]) {
             return UIFont(descriptor: descriptor, size: size)
         } else {
@@ -349,6 +373,9 @@ public struct Font {
     }
     
     public static func italic(_ size: CGFloat) -> UIFont {
+        if let custom = AyuGramLook.font(size: size, weight: .regular, italic: true) {
+            return custom
+        }
         return UIFont.italicSystemFont(ofSize: size)
     }
 }

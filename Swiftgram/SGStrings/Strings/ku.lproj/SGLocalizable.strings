@@ -80,9 +80,6 @@
 "Ayu.HistoryNoChats" = "Ji bo dîrokê sohbetan hilbijêre. Heta ku tu herî kêm yekê zêde nekî, tiştek nayê parastin.";
 "Ayu.HistoryEmptyInfo" = "Peyamên jêbirî û guherandî dê li vir xuya bibin.";
 "Ayu.AddAccountHelp" = "Tu dikarî heta 500 hesaban bi hejmarên telefonê yên cuda zêde bikî.";
-"Ayu.HeroGhostOn" = "Moda ruhê vekirî ye";
-"Ayu.HeroGhostOff" = "Moda ruhê girtî ye";
-"Ayu.HeroHidden" = "Veşartî: %@ ji %@";
 "Ayu.GhostSubtitle" = "Serhêl, xwendin, nivîsîn, tomarkirin, barkirin û çîrok";
 "Ayu.GhostFooter" = "Moda ruhê hemû guhêrbarên jêrîn vedike û nirxên wan diparêze.";
 "Ayu.HideSection" = "Çi were veşartin";
@@ -92,7 +89,6 @@
 "Ayu.ReadOnSend" = "Dema bersivê sohbetê bixwîne";
 "Ayu.ReadOnSendInfo" = "Peyama şandî sohbetê wek xwendî nîşan dide";
 "Ayu.QuickToggle" = "Guhêrbar di beşa Sohbetan de";
-"Ayu.QuickToggleInfo" = "Ji bo vekirin an girtina bilez a moda ruhê, beşa Sohbetan bigire.";
 "Ayu.ContentSection" = "Naverok";
 "Ayu.IgnoreProtection" = "Parastina naverokê paşguh bike";
 "Ayu.IgnoreProtectionInfo" = "Ji sohbetên parastî tomarkirin, kopîkirin û şandin";
@@ -138,7 +134,6 @@
 "Ayu.SaveMedia" = "Medyaya di keşê de tomar bike";
 "Ayu.BeforeEdit" = "Berî guherandinê";
 "Ayu.Deleted" = "Jêbirî";
-"Ayu.ServerPresence" = "Li ser serverê: %@";
 "Ayu.ServerUnavailable" = "Rewşa serverê nayê dîtin";
 "Ayu.SendReadReceipt" = "Piştrastkirina xwendinê bişîne";
 "Ayu.ViewWithoutReceipt" = "Bê piştrastkirin temaşe bike";
@@ -160,7 +155,6 @@
 "Ayu.SilentAlways" = "Her dem";
 "Ayu.ScheduleInGhost" = "Wek plankirî bişîne";
 "Ayu.ScheduleInGhostInfo" = "Di moda xeyalê de peyam piştî 12 çirkeyan wek plankirî diçin, ji ber vê tu qet serhêl xuya nabî";
-"Ayu.ChatsSection" = "Sohbet";
 "Ayu.DisableAds" = "Peyamên sponsor veşêre";
 "Ayu.DisableLinkWarning" = "Ji bo girêdanên veşartî hişyarî tune";
 "Ayu.DisableGreeting" = "Stîkera silavê tune";

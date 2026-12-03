@@ -75,6 +75,28 @@ func ayuGramDeleteRemoteMessages(transaction: Transaction, mediaBox: MediaBox, i
     })
 }
 
+/// Deletes stored private-chat and basic-group messages the way a received deletion does (by global id, or found missing by a
+/// confirmation): every one goes through `ayuGramDeleteRemoteMessages`, and the cached files of a message that is really gone are
+/// removed with it, while a kept copy keeps its files.
+func ayuGramDeleteReceivedCloudMessages(transaction: Transaction, mediaBox: MediaBox, ids: [MessageId]) {
+    var resourceIdsByMessage: [MessageId: [MediaResourceId]] = [:]
+    for id in ids {
+        if let message = transaction.getMessage(id), message.ayuHistory?.deletedAt == nil {
+            var resourceIds: [MediaResourceId] = []
+            addMessageMediaResourceIdsToRemove(message: message, resourceIds: &resourceIds)
+            resourceIdsByMessage[id] = resourceIds
+        }
+    }
+    ayuGramDeleteRemoteMessages(transaction: transaction, mediaBox: mediaBox, ids: ids)
+    var resourceIds: [MediaResourceId] = []
+    for (id, messageResourceIds) in resourceIdsByMessage where transaction.getMessage(id) == nil {
+        resourceIds.append(contentsOf: messageResourceIds)
+    }
+    if !resourceIds.isEmpty {
+        let _ = mediaBox.removeCachedResources(Array(Set(resourceIds)), force: true).start()
+    }
+}
+
 func ayuGramRecordEdit(transaction: Transaction, mediaBox: MediaBox, id: MessageId, updated: StoreMessage) -> AyuHistoryMessageAttribute? {
     guard let previous = transaction.getMessage(id), previous.ayuHistory?.deletedAt == nil else { return nil }
     // Reactions, view counters and refreshed file references also arrive as
@@ -197,4 +219,247 @@ private func ayuGramBlocksText(_ blocks: [InstantPageBlock]) -> String {
         }
     }
     return ayuGramJoined(pieces)
+}
+
+/// The page's text nodes, in the order `ayuGramTranslatedPage` writes them back. Empty nodes are skipped.
+func ayuGramPageTexts(_ page: InstantPage) -> [String] {
+    var pieces: [String] = []
+    ayuGramCollectBlocks(page.blocks, into: &pieces)
+    return pieces
+}
+
+/// The same page, with each text node replaced by the next translated string. Images, files and layout stay.
+/// Nil when the translated list does not match the page, so a short answer cannot be written into the wrong block.
+func ayuGramTranslatedPage(_ page: InstantPage, texts: [String]) -> InstantPage? {
+    let cursor = AyuPageTextCursor(texts)
+    let blocks = ayuGramReplaceBlocks(page.blocks, cursor: cursor)
+    guard !cursor.failed, cursor.texts.isEmpty else {
+        return nil
+    }
+    return InstantPage(blocks: blocks, rawMedia: page.rawMedia, isComplete: page.isComplete, rtl: page.rtl, url: page.url, views: page.views, noAnimatePaths: page.noAnimatePaths)
+}
+
+private final class AyuPageTextCursor {
+    var texts: [String]
+    var failed = false
+
+    init(_ texts: [String]) {
+        self.texts = texts
+    }
+
+    func take(_ text: RichText) -> RichText {
+        let plain = text.plainText
+        guard !plain.isEmpty else {
+            return text
+        }
+        guard !self.texts.isEmpty else {
+            self.failed = true
+            return text
+        }
+        return .plain(self.texts.removeFirst())
+    }
+
+    func takeString(_ value: String) -> String {
+        guard !value.isEmpty else {
+            return value
+        }
+        guard !self.texts.isEmpty else {
+            self.failed = true
+            return value
+        }
+        return self.texts.removeFirst()
+    }
+
+    func takeOptional(_ value: String?) -> String? {
+        guard let value, !value.isEmpty else {
+            return value
+        }
+        return self.takeString(value)
+    }
+}
+
+private func ayuGramCollectText(_ text: RichText, into pieces: inout [String]) {
+    let plain = text.plainText
+    if !plain.isEmpty {
+        pieces.append(plain)
+    }
+}
+
+private func ayuGramCollectString(_ value: String, into pieces: inout [String]) {
+    if !value.isEmpty {
+        pieces.append(value)
+    }
+}
+
+private func ayuGramCollectOptional(_ value: String?, into pieces: inout [String]) {
+    if let value {
+        ayuGramCollectString(value, into: &pieces)
+    }
+}
+
+private func ayuGramCollectCaption(_ caption: InstantPageCaption, into pieces: inout [String]) {
+    ayuGramCollectText(caption.text, into: &pieces)
+    ayuGramCollectText(caption.credit, into: &pieces)
+}
+
+private func ayuGramReplaceCaption(_ caption: InstantPageCaption, cursor: AyuPageTextCursor) -> InstantPageCaption {
+    return InstantPageCaption(text: cursor.take(caption.text), credit: cursor.take(caption.credit))
+}
+
+private func ayuGramCollectBlocks(_ blocks: [InstantPageBlock], into pieces: inout [String]) {
+    for block in blocks {
+        switch block {
+        case let .title(text), let .subtitle(text), let .header(text), let .subheader(text), let .paragraph(text), let .footer(text), let .kicker(text), let .thinking(text):
+            ayuGramCollectText(text, into: &pieces)
+        case let .heading(text, _):
+            ayuGramCollectText(text, into: &pieces)
+        case let .preformatted(text, _):
+            ayuGramCollectText(text, into: &pieces)
+        case let .authorDate(author, _):
+            ayuGramCollectText(author, into: &pieces)
+        case let .list(items, _):
+            for item in items {
+                switch item {
+                case let .text(text, _, _):
+                    ayuGramCollectText(text, into: &pieces)
+                case let .blocks(blocks, _, _):
+                    ayuGramCollectBlocks(blocks, into: &pieces)
+                case .unknown:
+                    break
+                }
+            }
+        case let .blockQuote(blocks, caption, _):
+            ayuGramCollectBlocks(blocks, into: &pieces)
+            ayuGramCollectText(caption, into: &pieces)
+        case let .pullQuote(text, caption):
+            ayuGramCollectText(text, into: &pieces)
+            ayuGramCollectText(caption, into: &pieces)
+        case let .image(_, caption, _, _, _), let .video(_, caption, _, _, _), let .webEmbed(_, _, _, caption, _, _, _), let .map(_, _, _, _, caption):
+            ayuGramCollectCaption(caption, into: &pieces)
+        case let .audio(_, caption), let .document(_, caption):
+            ayuGramCollectCaption(caption, into: &pieces)
+        case let .buttonRow(_, buttons):
+            for button in buttons {
+                ayuGramCollectText(button.text, into: &pieces)
+            }
+        case let .cover(block):
+            ayuGramCollectBlocks([block], into: &pieces)
+        case let .postEmbed(_, _, _, author, _, blocks, caption):
+            ayuGramCollectString(author, into: &pieces)
+            ayuGramCollectBlocks(blocks, into: &pieces)
+            ayuGramCollectCaption(caption, into: &pieces)
+        case let .collage(items, caption), let .slideshow(items, caption):
+            ayuGramCollectBlocks(items, into: &pieces)
+            ayuGramCollectCaption(caption, into: &pieces)
+        case let .table(title, rows, _, _, _):
+            ayuGramCollectText(title, into: &pieces)
+            for row in rows {
+                for cell in row.cells {
+                    if let text = cell.text {
+                        ayuGramCollectText(text, into: &pieces)
+                    }
+                }
+            }
+        case let .details(title, blocks, _):
+            ayuGramCollectText(title, into: &pieces)
+            ayuGramCollectBlocks(blocks, into: &pieces)
+        case let .relatedArticles(title, articles):
+            ayuGramCollectText(title, into: &pieces)
+            for article in articles {
+                ayuGramCollectOptional(article.title, into: &pieces)
+                ayuGramCollectOptional(article.description, into: &pieces)
+                ayuGramCollectOptional(article.author, into: &pieces)
+            }
+        case .unsupported, .formula, .divider, .anchor, .channelBanner:
+            break
+        }
+    }
+}
+
+private func ayuGramReplaceBlocks(_ blocks: [InstantPageBlock], cursor: AyuPageTextCursor) -> [InstantPageBlock] {
+    return blocks.map { block in
+        switch block {
+        case let .title(text):
+            return .title(cursor.take(text))
+        case let .subtitle(text):
+            return .subtitle(cursor.take(text))
+        case let .header(text):
+            return .header(cursor.take(text))
+        case let .subheader(text):
+            return .subheader(cursor.take(text))
+        case let .paragraph(text):
+            return .paragraph(cursor.take(text))
+        case let .footer(text):
+            return .footer(cursor.take(text))
+        case let .kicker(text):
+            return .kicker(cursor.take(text))
+        case let .thinking(text):
+            return .thinking(cursor.take(text))
+        case let .heading(text, level):
+            return .heading(text: cursor.take(text), level: level)
+        case let .preformatted(text, language):
+            return .preformatted(text: cursor.take(text), language: language)
+        case let .authorDate(author, date):
+            return .authorDate(author: cursor.take(author), date: date)
+        case let .list(items, ordered):
+            let replaced: [InstantPageListItem] = items.map { item in
+                switch item {
+                case let .text(text, num, checked):
+                    return .text(cursor.take(text), num, checked)
+                case let .blocks(blocks, num, checked):
+                    return .blocks(ayuGramReplaceBlocks(blocks, cursor: cursor), num, checked)
+                case .unknown:
+                    return item
+                }
+            }
+            return .list(items: replaced, ordered: ordered)
+        case let .blockQuote(blocks, caption, collapsed):
+            return .blockQuote(blocks: ayuGramReplaceBlocks(blocks, cursor: cursor), caption: cursor.take(caption), collapsed: collapsed)
+        case let .pullQuote(text, caption):
+            return .pullQuote(text: cursor.take(text), caption: cursor.take(caption))
+        case let .image(id, caption, url, webpageId, spoiler):
+            return .image(id: id, caption: ayuGramReplaceCaption(caption, cursor: cursor), url: url, webpageId: webpageId, spoiler: spoiler)
+        case let .video(id, caption, autoplay, loop, spoiler):
+            return .video(id: id, caption: ayuGramReplaceCaption(caption, cursor: cursor), autoplay: autoplay, loop: loop, spoiler: spoiler)
+        case let .audio(id, caption):
+            return .audio(id: id, caption: ayuGramReplaceCaption(caption, cursor: cursor))
+        case let .document(id, caption):
+            return .document(id: id, caption: ayuGramReplaceCaption(caption, cursor: cursor))
+        case let .webEmbed(url, html, dimensions, caption, stretchToWidth, allowScrolling, coverId):
+            return .webEmbed(url: url, html: html, dimensions: dimensions, caption: ayuGramReplaceCaption(caption, cursor: cursor), stretchToWidth: stretchToWidth, allowScrolling: allowScrolling, coverId: coverId)
+        case let .map(latitude, longitude, zoom, dimensions, caption):
+            return .map(latitude: latitude, longitude: longitude, zoom: zoom, dimensions: dimensions, caption: ayuGramReplaceCaption(caption, cursor: cursor))
+        case let .buttonRow(alignment, buttons):
+            let replaced = buttons.map { button in
+                return InstantPageButton(text: cursor.take(button.text), action: button.action, color: button.color, isLink: button.isLink)
+            }
+            return .buttonRow(alignment: alignment, buttons: replaced)
+        case let .cover(block):
+            return .cover(ayuGramReplaceBlocks([block], cursor: cursor)[0])
+        case let .postEmbed(url, webpageId, avatarId, author, date, blocks, caption):
+            return .postEmbed(url: url, webpageId: webpageId, avatarId: avatarId, author: cursor.takeString(author), date: date, blocks: ayuGramReplaceBlocks(blocks, cursor: cursor), caption: ayuGramReplaceCaption(caption, cursor: cursor))
+        case let .collage(items, caption):
+            return .collage(items: ayuGramReplaceBlocks(items, cursor: cursor), caption: ayuGramReplaceCaption(caption, cursor: cursor))
+        case let .slideshow(items, caption):
+            return .slideshow(items: ayuGramReplaceBlocks(items, cursor: cursor), caption: ayuGramReplaceCaption(caption, cursor: cursor))
+        case let .table(title, rows, bordered, striped, compact):
+            let replacedRows = rows.map { row in
+                let cells = row.cells.map { cell in
+                    let text = cell.text.map { cursor.take($0) }
+                    return InstantPageTableCell(text: text, header: cell.header, alignment: cell.alignment, verticalAlignment: cell.verticalAlignment, colspan: cell.colspan, rowspan: cell.rowspan)
+                }
+                return InstantPageTableRow(cells: cells)
+            }
+            return .table(title: cursor.take(title), rows: replacedRows, bordered: bordered, striped: striped, compact: compact)
+        case let .details(title, blocks, expanded):
+            return .details(title: cursor.take(title), blocks: ayuGramReplaceBlocks(blocks, cursor: cursor), expanded: expanded)
+        case let .relatedArticles(title, articles):
+            let replaced = articles.map { article in
+                return InstantPageRelatedArticle(url: article.url, webpageId: article.webpageId, title: cursor.takeOptional(article.title), description: cursor.takeOptional(article.description), photoId: article.photoId, author: cursor.takeOptional(article.author), date: article.date)
+            }
+            return .relatedArticles(title: cursor.take(title), articles: replaced)
+        case .unsupported, .formula, .divider, .anchor, .channelBanner:
+            return block
+        }
+    }
 }

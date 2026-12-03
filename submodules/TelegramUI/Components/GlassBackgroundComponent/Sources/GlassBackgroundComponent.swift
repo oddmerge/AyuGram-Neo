@@ -50,6 +50,65 @@ private final class ContentContainer: UIView {
     }
 }
 
+/// VoiceOver: what a glass view that opts in (`listsShownContentForAccessibility`, the chat input panel's) lists itself.
+/// UIKit walks a visual effect view's content view as it is, so what the glass holds but does not show is in its order:
+/// the input panel's send button scaled out to 0.001 (a 0.04 pt "Send"), its faded-out accessory buttons, the hidden bot
+/// "Start" button. This keeps what the ASDK collector keeps (`_ASDisplayViewAccessiblity.mm`) except its culling to the visible
+/// rect (a glass chip scrolled out of view must stay reachable): shown views (not hidden, alpha at least 0.01, not
+/// `accessibilityElementsHidden`), elements and clipping containers only with a visible size, in reading order (by rows
+/// rather than its strict top-then-left).
+private func glassAccessibilityElements(_ views: [UIView]) -> [Any] {
+    var shown: [(view: UIView, frame: CGRect)] = []
+    for view in views {
+        if view.isHidden || view.alpha < 0.01 || view.accessibilityElementsHidden {
+            continue
+        }
+        // In the glass view's coordinates: the content view fills it from its origin, and converting through the
+        // effect view's internals does not give a usable rect while they have no size yet.
+        let frame = view.frame
+        if view.isAccessibilityElement || view.clipsToBounds {
+            if frame.width < 1.0 || frame.height < 1.0 {
+                continue
+            }
+        }
+        shown.append((view, frame))
+    }
+    // Reading order: rows from the top, each from the left (lines starting at one x from the top). A view joins a row
+    // when they overlap vertically by at least half the shorter height, so a field grown to several lines reads between
+    // the buttons aligned to its last line.
+    let byTop = shown.enumerated().sorted(by: { lhs, rhs in
+        if lhs.element.frame.minY != rhs.element.frame.minY {
+            return lhs.element.frame.minY < rhs.element.frame.minY
+        }
+        return lhs.offset < rhs.offset
+    })
+    var rows: [(minY: CGFloat, maxY: CGFloat, items: [(offset: Int, element: (view: UIView, frame: CGRect))])] = []
+    for item in byTop {
+        let frame = item.element.frame
+        if let last = rows.last {
+            let overlap = min(last.maxY, frame.maxY) - max(last.minY, frame.minY)
+            if overlap >= 0.0 && overlap >= 0.5 * min(frame.height, last.maxY - last.minY) {
+                rows[rows.count - 1] = (min(last.minY, frame.minY), max(last.maxY, frame.maxY), last.items + [item])
+                continue
+            }
+        }
+        rows.append((frame.minY, frame.maxY, [item]))
+    }
+    var result: [Any] = []
+    for row in rows {
+        result.append(contentsOf: row.items.sorted(by: { lhs, rhs in
+            if lhs.element.frame.minX != rhs.element.frame.minX {
+                return lhs.element.frame.minX < rhs.element.frame.minX
+            }
+            if lhs.element.frame.minY != rhs.element.frame.minY {
+                return lhs.element.frame.minY < rhs.element.frame.minY
+            }
+            return lhs.offset < rhs.offset
+        }).map { $0.element.view })
+    }
+    return result
+}
+
 public class GlassBackgroundView: UIView {
     public protocol ContentView: UIView {
         var tintMask: UIView { get }
@@ -507,6 +566,9 @@ public class GlassBackgroundView: UIView {
     private let legacyHighlightContainerView: UIView?
     private let legacyHighlightClippingContext: ClippingShapeContext?
     private var glassHighlightRecognizer: GlassHighlightGestureRecognizer?
+    private var ayuLastInput: (size: CGSize, shape: Shape, isDark: Bool, tintColor: TintColor, isInteractive: Bool, isVisible: Bool)?
+    private var ayuObservers: [NSObjectProtocol] = []
+    private var ayuDecoration: AyuGlassLookDecoration?
     
     private var nativeView: UIVisualEffectView?
     private var nativeViewClippingContext: ClippingShapeContext?
@@ -521,7 +583,8 @@ public class GlassBackgroundView: UIView {
     }
     
     private let foregroundView: UIImageView?
-    private let shadowView: UIImageView?
+    /// The custom glass's shadow image (internal for the tests).
+    let shadowView: UIImageView?
     
     private let maskContainerView: UIView
     public let maskContentView: UIView
@@ -576,20 +639,23 @@ public class GlassBackgroundView: UIView {
         nativeView.frame = CGRect(origin: CGPoint(), size: size)
         let clippingContext = ClippingShapeContext(view: nativeView)
         clippingContext.update(shape: shape, size: size, transition: .immediate)
+        // The new view goes into the window first: the content then moves without leaving the window, so a text field
+        // in it keeps the keyboard.
+        nativeParamsView.insertSubview(nativeView, aboveSubview: previous)
         for subview in previous.contentView.subviews {
             nativeView.contentView.addSubview(subview)
         }
-        nativeParamsView.insertSubview(nativeView, aboveSubview: previous)
         previous.removeFromSuperview()
         self.nativeView = nativeView
         self.nativeViewClippingContext = clippingContext
     }
     
     public private(set) var params: Params?
+    /// The shape the legacy shadow image was drawn for (the clamped radii for a custom one).
+    private var shadowImageShape: Shape?
 
     public static var useCustomGlassImpl: Bool = AyuLegacyUI.isEnabled
     public static var useFlatImpl: Bool = AyuLegacyUI.isEnabled
-    
     public var hidesBackgroundInLegacyUI: Bool = false
 
     /// The backdrop luminance native glass sees (`EffectSettingsContainerView`'s limits, applied to every luma UIKit
@@ -613,7 +679,7 @@ public class GlassBackgroundView: UIView {
     }
 
     public override init(frame: CGRect) {
-        if #available(iOS 26.0, *), !GlassBackgroundView.useCustomGlassImpl, !AyuLegacyUI.isEnabled {
+        if #available(iOS 26.0, *), !GlassBackgroundView.useCustomGlassImpl {
             self.legacyView = nil
             self.legacyHighlightContainerView = nil
             self.legacyHighlightClippingContext = nil
@@ -681,6 +747,18 @@ public class GlassBackgroundView: UIView {
         if let legacyHighlightContainerView = self.legacyHighlightContainerView {
             self.addSubview(legacyHighlightContainerView)
         }
+        // The glass look of the extra appearance plugin changes live.
+        for name in [AyuGlassLookStore.didChange, AyuGramLook.didChange] {
+            self.ayuObservers.append(NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main, using: { [weak self] _ in
+                self?.ayuReapply()
+            }))
+        }
+    }
+    
+    deinit {
+        for observer in self.ayuObservers {
+            NotificationCenter.default.removeObserver(observer)
+        }
     }
     
     required public init?(coder: NSCoder) {
@@ -688,6 +766,28 @@ public class GlassBackgroundView: UIView {
     }
     
     @objc private func onHighlightGesture(_ recognizer: GlassHighlightGestureRecognizer) {
+    }
+    
+    /// VoiceOver lists only the content this glass shows, in reading order (`glassAccessibilityElements`), rather than
+    /// UIKit's walk of its content view. Off by default; the chat input panel turns it on for its glass.
+    public var listsShownContentForAccessibility: Bool = false
+
+    override public var accessibilityElements: [Any]? {
+        get {
+            if !self.listsShownContentForAccessibility {
+                return super.accessibilityElements
+            }
+            var views = self.contentView.subviews
+            for subview in self.subviews {
+                if subview === self.shadowView || subview === self.nativeParamsView || subview === self.legacyView || subview === self.foregroundView || subview === self.contentContainer || subview === self.legacyHighlightContainerView {
+                    continue
+                }
+                views.append(subview)
+            }
+            return glassAccessibilityElements(views)
+        } set(value) {
+            super.accessibilityElements = value
+        }
     }
     
     override public func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
@@ -722,8 +822,13 @@ public class GlassBackgroundView: UIView {
         self.update(size: size, shape: shape, isDark: isDark, tintColor: tintColor, isInteractive: isInteractive, isVisible: isVisible, transition: transition)
     }
 
-    func update(size: CGSize, shape: Shape, isDark: Bool, tintColor: TintColor, isInteractive: Bool = false, isVisible: Bool = true, transition: ComponentTransition) {
+    func update(size: CGSize, shape inputShape: Shape, isDark: Bool, tintColor inputTint: TintColor, isInteractive: Bool = false, isVisible: Bool = true, transition: ComponentTransition) {
         let isVisible = isVisible && !(self.hidesBackgroundInLegacyUI && AyuLegacyUI.isEnabled)
+        
+        self.ayuLastInput = (size, inputShape, isDark, inputTint, isInteractive, isVisible)
+        let look = AyuGlassLookStore.current
+        let shape = look.isDefault ? inputShape : self.ayuReshaped(inputShape, look: look)
+        let tintColor = look.isDefault ? inputTint : self.ayuRetinted(inputTint, look: look)
         
         if let glassHighlightRecognizer = self.glassHighlightRecognizer {
             glassHighlightRecognizer.isEnabled = isInteractive && !AyuLegacyUI.isEnabled
@@ -822,15 +927,23 @@ public class GlassBackgroundView: UIView {
             self.params = params
             
             if let shadowView = self.shadowView {
-                if AyuLegacyUI.isEnabled {
-                    shadowView.image = nil
-                } else {
+                // The shadow image depends on the shape it draws alone (its 40 pt blur is the costly drawing): a
+                // change of tint, variant or visibility keeps it.
+                let shadowShape: Shape
                 switch shape {
-                case let .roundedRect(cornerRadius):
-                    shadowView.image = Self.generateLegacyShadowImage(cornerRadius: cornerRadius, shadowInset: shadowInset)
+                case .roundedRect:
+                    shadowShape = shape
                 case let .customRoundedRect(cornerRadii):
-                    shadowView.image = Self.generateLegacyShadowImage(cornerRadii: GlassBackgroundView.clampedCornerRadii(size: size, cornerRadii: cornerRadii), shadowInset: shadowInset)
+                    shadowShape = .customRoundedRect(cornerRadii: GlassBackgroundView.clampedCornerRadii(size: size, cornerRadii: cornerRadii))
                 }
+                if shadowShape != self.shadowImageShape || shadowView.image == nil {
+                    self.shadowImageShape = shadowShape
+                    switch shadowShape {
+                    case let .roundedRect(cornerRadius):
+                        shadowView.image = Self.generateLegacyShadowImage(cornerRadius: cornerRadius, shadowInset: shadowInset)
+                    case let .customRoundedRect(cornerRadii):
+                        shadowView.image = Self.generateLegacyShadowImage(cornerRadii: cornerRadii, shadowInset: shadowInset)
+                    }
                 }
                 transition.setAlpha(view: shadowView, alpha: isVisible ? 1.0 : 0.0)
             }
@@ -842,9 +955,9 @@ public class GlassBackgroundView: UIView {
                 case .panel, .untinted:
                     borderWidthFactor = 1.0
                     if isDark {
-                        fillColor = UIColor(white: 1.0, alpha: 1.0).mixedWith(.black, alpha: 1.0 - 0.11).withAlphaComponent(GlassBackgroundView.useFlatImpl ? 0.92 : 0.85)
+                        fillColor = UIColor(white: 1.0, alpha: 1.0).mixedWith(.black, alpha: 1.0 - 0.11).withAlphaComponent(0.85)
                     } else {
-                        fillColor = UIColor(white: 1.0, alpha: GlassBackgroundView.useFlatImpl ? 0.88 : 0.7)
+                        fillColor = UIColor(white: 1.0, alpha: 0.7)
                     }
                 case .clear:
                     borderWidthFactor = 2.0
@@ -930,6 +1043,65 @@ public class GlassBackgroundView: UIView {
             transition.setFrame(view: shadowView, frame: CGRect(origin: CGPoint(), size: size).insetBy(dx: -shadowInset, dy: -shadowInset))
         }
         transition.setFrame(view: self.contentContainer, frame: CGRect(origin: CGPoint(), size: size))
+        self.ayuUpdateDecoration(look: look, size: size, shape: shape, isVisible: isVisible, transition: transition)
+    }
+
+    /// The shape with its corners rounded the way the glass look asks.
+    private func ayuReshaped(_ shape: Shape, look: AyuGlassLook) -> Shape {
+        if look.roundness >= 100 {
+            return shape
+        }
+        let factor = CGFloat(max(0, look.roundness)) / 100.0
+        switch shape {
+        case let .roundedRect(cornerRadius):
+            return .roundedRect(cornerRadius: cornerRadius * factor)
+        case let .customRoundedRect(radii):
+            return .customRoundedRect(cornerRadii: CornerRadii(topLeft: radii.topLeft * factor, topRight: radii.topRight * factor, bottomLeft: radii.bottomLeft * factor, bottomRight: radii.bottomRight * factor))
+        }
+    }
+
+    /// The tint of the glass look, on neutral glass only: a button that is coloured on purpose keeps its colour.
+    private func ayuRetinted(_ tint: TintColor, look: AyuGlassLook) -> TintColor {
+        switch tint.kind {
+        case .custom:
+            return tint
+        case .panel, .untinted, .clear:
+            switch look.tint {
+            case .none:
+                return tint
+            case .clear:
+                return TintColor(kind: .clear, innerColor: tint.innerColor, innerInset: tint.innerInset)
+            case .color:
+                return TintColor(kind: .custom(style: .default, color: UIColor(ayuRGB: look.tintColor, percent: look.tintAlpha)), innerColor: tint.innerColor, innerInset: tint.innerInset)
+            }
+        }
+    }
+
+    private func ayuUpdateDecoration(look: AyuGlassLook, size: CGSize, shape: Shape, isVisible: Bool, transition: ComponentTransition) {
+        if look.hasOutline || look.hasGlow {
+            let decoration: AyuGlassLookDecoration
+            if let current = self.ayuDecoration {
+                decoration = current
+            } else {
+                decoration = AyuGlassLookDecoration()
+                self.ayuDecoration = decoration
+                self.layer.insertSublayer(decoration.back, at: 0)
+                self.layer.insertSublayer(decoration.front, below: self.contentContainer.layer)
+            }
+            decoration.update(look: look, size: size, radii: shape.cornerRadii(for: size), visible: isVisible, transition: transition)
+        } else if let decoration = self.ayuDecoration {
+            decoration.back.removeFromSuperlayer()
+            decoration.front.removeFromSuperlayer()
+            self.ayuDecoration = nil
+        }
+    }
+
+    /// Draws the glass again with the look as it is now.
+    private func ayuReapply() {
+        guard let input = self.ayuLastInput, self.window != nil else {
+            return
+        }
+        self.update(size: input.size, shape: input.shape, isDark: input.isDark, tintColor: input.tintColor, isInteractive: input.isInteractive, isVisible: input.isVisible, transition: .immediate)
     }
     
     override public func willMove(toWindow newWindow: UIWindow?) {
@@ -1025,6 +1197,20 @@ public final class GlassBackgroundContainerView: UIView {
         
         if subview !== self.nativeParamsView && subview !== self.legacyView {
             assertionFailure()
+        }
+    }
+    
+    /// As `GlassBackgroundView.listsShownContentForAccessibility`.
+    public var listsShownContentForAccessibility: Bool = false
+
+    override public var accessibilityElements: [Any]? {
+        get {
+            if !self.listsShownContentForAccessibility {
+                return super.accessibilityElements
+            }
+            return glassAccessibilityElements(self.contentView.subviews)
+        } set(value) {
+            super.accessibilityElements = value
         }
     }
     
@@ -1274,23 +1460,6 @@ public extension GlassBackgroundView {
         size.width += inset * 2.0
         size.height += inset * 2.0
         
-        if GlassBackgroundView.useFlatImpl {
-            let flatRect = CGRect(origin: CGPoint(x: inset, y: inset), size: innerSize)
-            let flatRadius = min(flatRect.width, flatRect.height) * 0.5
-            return UIGraphicsImageRenderer(size: size).image { ctx in
-                let context = ctx.cgContext
-                context.clear(CGRect(origin: CGPoint(), size: size))
-                context.setFillColor(fillColor.cgColor)
-                context.addPath(UIBezierPath(roundedRect: flatRect, cornerRadius: flatRadius).cgPath)
-                context.fillPath()
-                let lineWidth: CGFloat = 1.0 / UIScreen.main.scale
-                context.setLineWidth(lineWidth)
-                context.setStrokeColor((isDark ? UIColor(white: 1.0, alpha: 0.12) : UIColor(white: 0.0, alpha: 0.12)).cgColor)
-                context.addPath(UIBezierPath(roundedRect: flatRect.insetBy(dx: lineWidth * 0.5, dy: lineWidth * 0.5), cornerRadius: max(0.0, flatRadius - lineWidth * 0.5)).cgPath)
-                context.strokePath()
-            }.stretchableImage(withLeftCapWidth: Int(size.width * 0.5), topCapHeight: Int(size.height * 0.5))
-        }
-
         return UIGraphicsImageRenderer(size: size).image { ctx in
             let context = ctx.cgContext
             
@@ -1479,21 +1648,6 @@ public extension GlassBackgroundView {
         let metrics = legacyResizableImageMetrics(cornerRadii: cornerRadii, inset: inset)
         let size = metrics.imageSize
         let innerRect = metrics.innerRect
-
-        if GlassBackgroundView.useFlatImpl {
-            return UIGraphicsImageRenderer(size: size).image { ctx in
-                let context = ctx.cgContext
-                context.clear(CGRect(origin: CGPoint(), size: size))
-                context.setFillColor(fillColor.cgColor)
-                context.addPath(GlassBackgroundView.generateRoundedRectPath(rect: innerRect, cornerRadii: cornerRadii))
-                context.fillPath()
-                let lineWidth: CGFloat = 1.0 / UIScreen.main.scale
-                context.setLineWidth(lineWidth)
-                context.setStrokeColor((isDark ? UIColor(white: 1.0, alpha: 0.12) : UIColor(white: 0.0, alpha: 0.12)).cgColor)
-                context.addPath(GlassBackgroundView.generateRoundedRectPath(rect: innerRect.insetBy(dx: lineWidth * 0.5, dy: lineWidth * 0.5), cornerRadii: cornerRadii.insetBy(lineWidth * 0.5)))
-                context.strokePath()
-            }.stretchableImage(withLeftCapWidth: metrics.leftCapWidth, topCapHeight: metrics.topCapHeight)
-        }
 
         return UIGraphicsImageRenderer(size: size).image { ctx in
             let context = ctx.cgContext
@@ -1779,8 +1933,6 @@ public final class GlassContextExtractableContainer: UIView, ContextExtractableC
     public let extractableContentView: UIView
     public let normalContentView: UIView
     
-    public var hidesGlassInLegacyUI: Bool = false
-    
     public var contentView: UIView {
         return self.normalContentView
     }
@@ -1890,7 +2042,6 @@ public final class GlassContextExtractableContainer: UIView, ContextExtractableC
     }
 
     public func update(size: CGSize, cornerRadius: CGFloat, bottomCornerRadius: CGFloat? = nil, isDark: Bool, tintColor: GlassBackgroundView.TintColor, isInteractive: Bool = false, isVisible: Bool = true, transition: ComponentTransition) {
-        let isVisible = isVisible && !(self.hidesGlassInLegacyUI && AyuLegacyUI.isEnabled)
         var normalParams = NormalParams(size: size, cornerRadius: cornerRadius, isDark: isDark, tintColor: tintColor, isInteractive: isInteractive, isVisible: isVisible)
         normalParams.bottomCornerRadius = bottomCornerRadius
         self.normalParams = normalParams

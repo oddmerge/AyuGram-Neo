@@ -12,6 +12,7 @@ swift_library(
         "-warnings-as-errors",
     ],
     deps = [
+        "//Swiftgram/SGSimpleSettings:SGSimpleSettings",
         "//submodules/TelegramUI/Components/MediaEditor",
         "//submodules/TelegramUI/Components/Resources/FetchVideoMediaResource",
         "//submodules/LocalMediaResources",

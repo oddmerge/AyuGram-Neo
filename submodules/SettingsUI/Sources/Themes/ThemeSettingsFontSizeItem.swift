@@ -66,9 +66,12 @@ class ThemeSettingsFontSizeItem: ListViewItem, ItemListItem {
     
     /// VoiceOver name of the slider ("Text Size").
     let accessibilityLabel: String?
+    /// VoiceOver unit of the size the slider reads as its value ("pt", read as "17 pt"); nil reads the position.
+    let accessibilitySizeUnits: String?
     
-    init(theme: PresentationTheme, fontSize: PresentationFontSize, enabled: Bool = true, disableLeadingInset: Bool = false, displayIcons: Bool = true, disableDecorations: Bool = false, force: Bool = false, sectionId: ItemListSectionId, updated: @escaping (PresentationFontSize) -> Void, tag: ItemListItemTag? = nil, accessibilityLabel: String? = nil) {
+    init(theme: PresentationTheme, fontSize: PresentationFontSize, enabled: Bool = true, disableLeadingInset: Bool = false, displayIcons: Bool = true, disableDecorations: Bool = false, force: Bool = false, sectionId: ItemListSectionId, updated: @escaping (PresentationFontSize) -> Void, tag: ItemListItemTag? = nil, accessibilityLabel: String? = nil, accessibilitySizeUnits: String? = nil) {
         self.accessibilityLabel = accessibilityLabel
+        self.accessibilitySizeUnits = accessibilitySizeUnits
         self.theme = theme
         self.fontSize = fontSize
         self.enabled = enabled
@@ -240,7 +243,7 @@ class ThemeSettingsFontSizeItemNode: ListViewItemNode, ItemListItemNode {
                             strongSelf.bottomStripeNode.isHidden = hasCorners
                     }
                     
-                    strongSelf.maskNode.image = hasCorners ? PresentationResourcesItemList.cornersImage(item.theme, top: hasTopCorners, bottom: hasBottomCorners) : nil
+                    strongSelf.maskNode.image = hasCorners ? PresentationResourcesItemList.cornersImage(item.theme, top: hasTopCorners, bottom: hasBottomCorners, glass: !AyuLegacyUI.isEnabled) : nil
                     
                     strongSelf.backgroundNode.frame = CGRect(origin: CGPoint(x: 0.0, y: -min(insets.top, separatorHeight)), size: CGSize(width: params.width, height: contentSize.height + min(insets.top, separatorHeight) + min(insets.bottom, separatorHeight)))
                     strongSelf.maskNode.frame = strongSelf.backgroundNode.frame.inset(by: UIEdgeInsets(top: 0.0, left: params.leftInset, bottom: 0.0, right: params.rightInset))
@@ -285,7 +288,10 @@ class ThemeSettingsFontSizeItemNode: ListViewItemNode, ItemListItemNode {
                                 useNative: true,
                                 trackBackgroundColor: item.theme.list.itemSwitchColors.frameColor,
                                 trackForegroundColor: item.enabled ? item.theme.list.itemAccentColor : item.theme.list.itemDisabledTextColor,
-                                accessibilityLabel: item.accessibilityLabel
+                                accessibilityLabel: item.accessibilityLabel,
+                                accessibilityValue: item.accessibilitySizeUnits.flatMap { units in
+                                    return "\(Int(item.fontSize.baseDisplaySize)) \(units)"
+                                }
                             )
                         ),
                         environment: {},

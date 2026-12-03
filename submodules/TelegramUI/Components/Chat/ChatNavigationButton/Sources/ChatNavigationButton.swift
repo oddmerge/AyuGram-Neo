@@ -16,6 +16,9 @@ public enum ChatNavigationButtonAction: Equatable {
     case spacer
     case edit
     case toggleSideList
+    case maxCall
+    case maxVideo
+    case maxMore
 }
 
 public struct ChatNavigationButton: Equatable {

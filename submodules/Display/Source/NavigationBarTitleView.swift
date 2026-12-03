@@ -7,6 +7,15 @@ public protocol NavigationBarTitleView: UIView {
     func animateLayoutTransition()
     
     func updateLayout(availableSize: CGSize, transition: ContainedViewLayoutTransition) -> CGSize
+    
+    /// Whether the bar puts this title at the left, right after its buttons, instead of centring it (MAX's chat header).
+    var placesAtLeading: Bool { get }
+}
+
+public extension NavigationBarTitleView {
+    var placesAtLeading: Bool {
+        return false
+    }
 }
 
 /// A title view drawn on a glass pill (the chat header). In a navigation transition the pill is its bar's second right

@@ -77,12 +77,9 @@
 "Ayu.HistoryShowMessage" = "Показать в чате";
 "Ayu.HistoryOpenChat" = "Открыть чат";
 "Ayu.HistoryStopSaving" = "Перестать сохранять этот чат";
-"Ayu.HistoryNoChats" = "Выберите чаты для истории. Пока не добавлен хотя бы один, ничего не сохраняется.";
+"Ayu.HistoryNoChats" = "Сюда записываются удалённые и изменённые сообщения, но только из чатов, которые вы добавите. Пока ни одного чата нет, ничего не сохраняется.";
 "Ayu.HistoryEmptyInfo" = "Здесь появятся удалённые и изменённые сообщения.";
 "Ayu.AddAccountHelp" = "Можно добавить до 500 аккаунтов с разными номерами телефонов.";
-"Ayu.HeroGhostOn" = "Режим призрака включён";
-"Ayu.HeroGhostOff" = "Режим призрака выключен";
-"Ayu.HeroHidden" = "Скрыто: %@ из %@";
 "Ayu.GhostSubtitle" = "Онлайн, прочтение, набор, запись, загрузка и истории";
 "Ayu.GhostFooter" = "Режим призрака включает все переключатели ниже и сохраняет их собственные значения.";
 "Ayu.HideSection" = "Что скрывать";
@@ -92,7 +89,6 @@
 "Ayu.ReadOnSend" = "Читать чат при ответе";
 "Ayu.ReadOnSendInfo" = "Отправленное сообщение отмечает чат прочитанным";
 "Ayu.QuickToggle" = "Переключатель во вкладке «Чаты»";
-"Ayu.QuickToggleInfo" = "Удерживайте вкладку «Чаты», чтобы быстро включить или выключить режим призрака.";
 "Ayu.ContentSection" = "Контент";
 "Ayu.IgnoreProtection" = "Обходить запрет копирования";
 "Ayu.IgnoreProtectionInfo" = "Сохранение, копирование и пересылка из защищённых чатов";
@@ -114,7 +110,7 @@
 
 "Settings.ContentSettings" = "Настройки контента";
 
-"Settings.Tabs.Header" = "ВКЛАДКИ";
+"Settings.Tabs.Header" = "Вкладки";
 "Settings.Tabs.HideTabBar" = "Скрыть панель вкладок";
 "Settings.Tabs.ShowContacts" = "Вкладка «Контакты»";
 "Settings.Tabs.ShowNames" = "Имена вкладок";
@@ -132,7 +128,6 @@
 /* Example: Hide "All Chats" */
 "Settings.Folders.AllChatsHidden" = "Скрыть \"%@\"";
 "Settings.Folders.RememberLast" = "Открывать последнюю папку";
-"Settings.Folders.RememberLast.Notice" = "Swiftgram откроет последнюю использованную папку после перезапуска или переключения учетной записи";
 
 "Settings.Folders.CompactNames" = "Уменьшенные расстояния";
 "Settings.Folders.AllChatsTitle" = "Название \"Все чаты\"";
@@ -142,10 +137,10 @@
 "Settings.Folders.AllChatsTitle.none" = "По умолчанию";
 
 
-"Settings.ChatList.Header" = "СПИСОК ЧАТОВ";
+"Settings.ChatList.Header" = "Список чатов";
 "Settings.CompactChatList" = "Компактный список чатов";
 "Settings.CompactMessagePreview" = "Компактное превью сообщений";
-"Settings.Profiles.Header" = "ПРОФИЛИ";
+"Settings.Profiles.Header" = "Профили";
 
 "Settings.Stories.Hide" = "Скрыть истории";
 "Settings.Stories.WarnBeforeView" = "Спросить перед просмотром";
@@ -158,15 +153,13 @@
 /* Do not translate */
 "Settings.Translation.Backend.gtranslate" = "GTranslate";
 "Settings.Translation.Backend.system" = "Система";
-"Settings.Translation.Backend.Notice" = "Swiftgram будет использовать %@, если выбранный сервис перевода недоступен.";
 
-"Settings.Transcription.Header" = "ГОЛОС В ТЕКСТ";
+"Settings.Transcription.Header" = "Голос в текст";
 "Settings.Transcription.Backend" = "Сервис";
 /* Do not translate */
 "Settings.Transcription.Backend.default" = "Telegram";
 /* Do not translate */
 "Settings.Transcription.Backend.apple" = "Apple";
-"Settings.Transcription.Backend.Notice" = "Swiftgram будет использовать %@, если выбранный сервис транскрипции недоступен.";
 
 "Stories.Warning.Author" = "Автор";
 "Stories.Warning.ViewStory" = "Просмотреть историю?";
@@ -178,10 +171,10 @@
 "Settings.Photo.SendLarge" = "Отправлять большие фото";
 "Settings.Photo.SendLarge.Notice" = "Увеличить лимит сторон для сжатых фото до 2560пкс";
 
-"Settings.VideoNotes.Header" = "КРУГЛЫЕ ВИДЕО";
+"Settings.VideoNotes.Header" = "Круглые видео";
 "Settings.VideoNotes.StartWithRearCam" = "На заднюю камеру";
 
-"Settings.CustomColors.Header" = "ПЕРСОНАЛЬНЫЕ ЦВЕТА";
+"Settings.CustomColors.Header" = "Персональные цвета";
 "Settings.CustomColors.Saturation" = "НАСЫЩЕННОСТЬ";
 /* Make sure to escape Percentage sign % */
 "Settings.CustomColors.Saturation.Notice" = "Установите насыщенность на 0%%, чтобы отключить персональные цвета";
@@ -210,12 +203,11 @@
 "ProxySettings.UseSystemDNS" = "Системный DNS";
 "ProxySettings.UseSystemDNS.Notice" = "Используйте системный DNS, чтобы избежать задержки, если у вас нет доступа к DNS Google";
 
-/* Preserve markdown asterisks! Example: You **don't** need Telegram Premium! */
-"Common.NoTelegramPremiumNeeded" = "Вам **не нужен** %@!";
+"Common.NoTelegramPremiumNeeded" = "Для перевода не нужен %@.";
 "Common.RestartRequired" = "Необходим перезапуск";
 "Common.RestartNow" = "Перезапустить Сейчас";
 "Common.OpenTelegram" = "Открыть Telegram";
-"Common.UseTelegramForPremium" = "Обратите внимание, что для получения Telegram Premium, вы должны использовать официальное приложение Telegram. Как только вы получите Telegram Premium, все его функции станут доступны в Swiftgram.";
+"Common.UseTelegramForPremium" = "Обратите внимание, что для получения Telegram Premium, вы должны использовать официальное приложение Telegram. Как только вы получите Telegram Premium, все его функции станут доступны в AyuGram.";
 "Common.UpdateOS" = "Требуется обновление iOS";
 "Common.KnowWhatYouDo" = "Пожалуйста, меняйте эти настройки только если вы знаете, что они делают.";
 
@@ -227,11 +219,11 @@
 "Settings.SmallReactions" = "Маленькие реакции";
 "Settings.HideReactions" = "Скрыть реакции";
 
-"ContextMenu.SaveToCloud" = "Сохранить в Избранное";
+"ContextMenu.SaveToCloud" = "Сохранить в избранное";
 "ContextMenu.SelectFromUser" = "Выбрать от Автора";
 
-"Settings.ContextMenu" = "КОНТЕКСТНОЕ МЕНЮ";
-"Settings.ContextMenu.Notice" = "Выключенные пункты будут доступны в подменю «Swiftgram».";
+"Settings.ContextMenu" = "Контекстное меню";
+"Settings.ContextMenu.Notice" = "Выключенные пункты будут доступны в подменю «AyuGram».";
 
 
 "Settings.ChatSwipeOptions" = "Опции чатов при свайпе";
@@ -246,7 +238,7 @@
 "Settings.SendAsButton" = "Кнопка \"%@\"";
 "Settings.SnapDeletionEffect" = "Эффекты удаления сообщений";
 
-"Settings.Stickers.Size" = "РАЗМЕР";
+"Settings.Stickers.Size" = "Размер";
 "Settings.Stickers.Timestamp" = "Показывать время";
 
 "Settings.RecordingButton" = "Кнопка записи голоса";
@@ -257,7 +249,7 @@
 /* Date when chat was created. "created: 24 May 2016" */
 "Chat.Created" = "создан: %@";
 
-/* Date when user joined the chat. "Joined Swiftgram Chat" */
+/* Date when user joined the chat. "Joined AyuGram Chat" */
 "Chat.JoinedDateTitle" = "Присоединился к %@";
 /* Date when user registered in Telegram. Will be shown like "Registered\n24 May 2016" */
 "Chat.RegDate" = "Дата регистрации";
@@ -275,7 +267,6 @@
 "Settings.secondsInMessages" = "Секунды в Сообщениях";
 
 "Settings.CallConfirmation" = "Подтверждение вызова";
-"Settings.CallConfirmation.Notice" = "Swiftgram запросит подтверждение перед совершением звонка.";
 
 /* Confirmation before making a Call */
 "CallConfirmation.Audio.Title" = "Позвонить?";
@@ -288,24 +279,10 @@
 "Settings.swipeForVideoPIP" = "Видео PIP свайпом";
 "Settings.swipeForVideoPIP.Notice" = "Если включено, свайп видео откроет его в режиме «Картинка в картинке».";
 
-"SessionBackup.Title" = "Бэкап аккаунтов";
-"SessionBackup.Sessions.Title" = "Сессии";
-"SessionBackup.Actions.Backup" = "Бэкап в Keychain";
-"SessionBackup.Actions.Restore" = "Восстановить из Keychain";
-"SessionBackup.Actions.DeleteAll" = "Удалить Бэкап из Keychain";
-"SessionBackup.Actions.DeleteOne" = "Удалить из Бэкапа";
-"SessionBackup.Actions.RemoveFromApp" = "Удалить из приложения";
+"SessionBackup.Title" = "Копии аккаунтов";
 "SessionBackup.LastBackupAt" = "Последний бэкап: %@";
-"SessionBackup.RestoreOK" = "ОК. Восстановлено: %@";
-"SessionBackup.LoggedIn" = "Залогинен";
-"SessionBackup.LoggedOut" = "Разлогинен";
+"SessionBackup.RestoreOK" = "Возвращено аккаунтов: %@";
 "SessionBackup.DeleteAll.Title" = "Удалить все сессии?";
-"SessionBackup.DeleteAll.Text" = "Все сессии будут удалены из Keychain.\n\nАккаунты не будут разлогинены из Swiftgram.";
-"SessionBackup.DeleteSingle.Title" = "Удалить 1 (одну) сессию?";
-"SessionBackup.DeleteSingle.Text" = "%@ сессия будет удалена из Keychain.\n\nАккаунт не будет разлогинен из Swiftgram.";
-"SessionBackup.RemoveFromApp.Title" = "Удалить аккаунт из приложения?";
-"SessionBackup.RemoveFromApp.Text" = "%@ сессия БУДЕТ УДАЛЕНА из Swiftgram! Сессия останется активной, чтобы вы могли восстановить ее позже.";
-"SessionBackup.Notice" = "Сессии шифруются и хранятся в Keychain устройства. Сессии никогда не покидают ваше устройство.\n\nВАЖНО: Чтобы восстановить сессии на новом устройстве или после сброса системы, ОБЯЗАТЕЛЬНО включите шифрование резервных копий ОС, иначе Keychain будет утерян при восстановлении.\n\nПРИМЕЧАНИЕ: Сессии всё ещё могут быть разлогинены самим Telegram или с другого устройства.";
 
 "MessageFilter.Title" = "Фильтр сообщений";
 "MessageFilter.SubTitle" = "Убирает отвлекающие факторы и уменьшает видимость сообщений, содержащих ключевые слова ниже.\nКлючевые слова чувствительны к регистру.";
@@ -314,7 +291,7 @@
 
 "InputToolbar.Title" = "Панель форматирования";
 
-"Notifications.MentionsAndReplies.Title" = "@Упоминания и ответы";
+"Notifications.MentionsAndReplies.Title" = "Упоминания и ответы";
 "Notifications.MentionsAndReplies.value.default" = "По умолчанию";
 "Notifications.MentionsAndReplies.value.silenced" = "Без звука";
 "Notifications.MentionsAndReplies.value.disabled" = "Выключено";
@@ -324,63 +301,20 @@
 "Notifications.PinnedMessages.value.disabled" = "Выключено";
 
 
-"PayWall.Text" = "Заряжен Pro функциями";
 
-"PayWall.SessionBackup.Title" = "Бэкап Аккаунтов";
-"PayWall.SessionBackup.Notice" = "Вход в аккаунты без кода, даже после переустановки. Безопасное хранение в Keychain на устройстве.";
-"PayWall.SessionBackup.Description" = "Смена устройства или удаление Swiftgram больше не проблема. Восстановите все ваши Сессии, которые активны на серверах Telegram.";
 
-"PayWall.MessageFilter.Title" = "Фильтр сообщений";
-"PayWall.MessageFilter.Notice" = "Уменьшает видимость навязчивых сообщений со СПАМом или рекламой.";
-"PayWall.MessageFilter.Description" = "Создайте список ключевых слов, которые вы не хотите встречать, и Swiftgram снизит их видимость.";
 
-"PayWall.Notifications.Title" = "Отключение @тэгов и ответов";
-"PayWall.Notifications.Notice" = "Скрывает или приглушает неважные уведомления.";
-"PayWall.Notifications.Description" = "Никаких больше Закрепов или @тэгов, когда нужно побыть в тишине.";
 
-"PayWall.InputToolbar.Title" = "Панель форматирования";
-"PayWall.InputToolbar.Notice" = "Экономит время, форматируя сообщения всего одним касанием.";
-"PayWall.InputToolbar.Description" = "Применяйте и очищайте форматирование, переносите абзацы как Pro.";
 
-"PayWall.AppIcons.Title" = "Уникальные иконки приложения";
-"PayWall.AppIcons.Notice" = "Настройка внешнего вида Swiftgram на главном экране.";
 
-"PayWall.About.Title" = "О Swiftgram Pro";
-"PayWall.About.Notice" = "Бесплатная версия Swiftgram предлагает десятки функций и улучшений по сравнению с приложением Telegram. Новые функции и синхронизация Swiftgram с ежемесячными обновлениями Telegram — это огромные усилия, требующие много времени и дорогой техники.\n\nSwiftgram — это приложение с открытым исходным кодом, которое уважает вашу конфиденциальность и не беспокоит вас рекламой. Подписываясь на Swiftgram Pro, вы получаете доступ к эксклюзивным функциям и поддерживаете независимого разработчика.";
-/* DO NOT TRANSLATE */
-"PayWall.About.Signature" = "@Kylmakalle";
-/* DO NOT TRANSLATE */
-"PayWall.About.SignatureURL" = "https://t.me/Kylmakalle";
 
-"PayWall.ProSupport.Title" = "Проблемы с оплатой?";
-"PayWall.ProSupport.Contact" = "Не беда!";
 
-"PayWall.RestorePurchases" = "Восстановить покупки";
-"PayWall.Terms" = "Условия использования";
-"PayWall.Privacy" = "Политика конфиденциальности";
-"PayWall.TermsURL" = "https://swiftgram.app/terms";
-"PayWall.PrivacyURL" = "https://swiftgram.app/privacy";
-"PayWall.Notice.Markdown" = "Подписываясь на Swiftgram Pro, вы соглашаетесь с [Условиями использования Swiftgram](%1$@) и [Политикой конфиденциальности](%2$@).";
-"PayWall.Notice.Raw" = "Подписываясь на Swiftgram Pro, вы соглашаетесь с Условиями использования и Политикой конфиденциальности Swiftgram.";
 
-"PayWall.Button.OpenPro" = "Pro функции";
-"PayWall.Button.Purchasing" = "Покупка...";
-"PayWall.Button.Restoring" = "Восстановление покупок...";
-"PayWall.Button.Validating" = "Проверка покупки...";
-"PayWall.Button.PaymentsUnavailable" = "Платежи недоступны";
-"PayWall.Button.BuyInAppStore" = "Подписаться в App Store версии";
-"PayWall.Button.Subscribe" = "Подписаться за %@ / месяц";
-"PayWall.Button.ContactingAppStore" = "Подключение к App Store...";
 
 "Paywall.Error.Title" = "Ошибка";
-"PayWall.ValidationError" = "Ошибка проверки";
-"PayWall.ValidationError.TryAgain" = "Что-то пошло не так во время проверки оплаты. Не волнуйтесь! Попробуйте Восстановить Покупки чуть позже.";
-"PayWall.ValidationError.Expired" = "Ваша подписка истекла. Подпишитесь снова, чтобы восстановить доступ к Pro функциям.";
 
-"AppBadge.Title" = "Бэйдж приложения";
-"AppBadge.Notice" = "Настройка Бэйджа приложения на скриншотах";
 
-"Settings.NY.Header" = "НОВОГОДНИЕ ЭФФЕКТЫ";
+"Settings.NY.Header" = "Новогодние эффекты";
 "Settings.NY.Style" = "Стиль";
 "Settings.NY.Style.default" = "Выключено";
 "Settings.NY.Style.snow" = "Снег";
@@ -398,11 +332,10 @@
 "Ayu.SaveDeleted" = "Сохранять удалённые сообщения";
 "Ayu.SavePhotos" = "Сохранять фото";
 "Ayu.ClearHistory" = "Очистить историю";
-"Ayu.EmptyHistory" = "История пока пуста";
+"Ayu.EmptyHistory" = "Пока нечего показывать";
 "Ayu.SaveMedia" = "Сохранять медиа из кэша";
 "Ayu.BeforeEdit" = "До изменения";
 "Ayu.Deleted" = "Удалено";
-"Ayu.ServerPresence" = "На сервере: %@";
 "Ayu.ServerUnavailable" = "Статус сервера недоступен";
 "Ayu.SendReadReceipt" = "Отправить отчёт о прочтении";
 "Ayu.ViewWithoutReceipt" = "Посмотреть без отчёта";
@@ -424,7 +357,6 @@
 "Ayu.SilentAlways" = "Всегда";
 "Ayu.ScheduleInGhost" = "Отправлять отложенными";
 "Ayu.ScheduleInGhostInfo" = "В режиме призрака сообщения уходят как отложенные через 12 секунд, и ты не появляешься в сети";
-"Ayu.ChatsSection" = "Чаты";
 "Ayu.DisableAds" = "Скрывать рекламу";
 "Ayu.DisableLinkWarning" = "Без предупреждения о скрытых ссылках";
 "Ayu.DisableGreeting" = "Без стикера-приветствия";
@@ -478,8 +410,8 @@
 "Ayu.KeepAliveMinutes" = "%@ мин после выхода";
 "Ayu.KeepAliveFooter" = "AyuGram остаётся работать в фоне за счёт беззвучного звука и показывает уведомления о новых сообщениях без пушей Apple. Расходует больше батареи. Музыку и звонки не прерывает, после звонка включается сам. С Bark не нужно.";
 "Ayu.TerminatedNotice" = "AyuGram закрыт, уведомления приостановлены. Откройте его, чтобы вернуть их.";
-"Ayu.BackgroundMode.Header" = "РАБОТА В ФОНЕ";
-"Ayu.BackgroundMode" = "Удержание";
+"Ayu.BackgroundMode.Header" = "Работа в фоне";
+"Ayu.BackgroundMode" = "Работа в фоне";
 "Ayu.BackgroundMode.Audio" = "Тихое аудио";
 "Ayu.BackgroundMode.Location" = "Геолокация";
 "Ayu.BackgroundMode.AudioLocation" = "Аудио + геолокация";
@@ -493,18 +425,20 @@
 "Ayu.AIKey" = "API-ключ";
 "Ayu.AIKeyNone" = "Не задан";
 "Ayu.AIModel" = "Модель";
-"Ayu.AIFooter" = "Поисковик используется для строки веб-поиска в поиске по чатам. Ассистент обращается к выбранному провайдеру напрямую с устройства. AyuGram и Pollinations работают без ключа; Groq, Gemini и OpenRouter дают бесплатные ключи на своих сайтах.";
+"Ayu.AIFooter" = "Ассистент обращается к выбранному провайдеру напрямую с вашего устройства, с вашим ключом. Через серверы AyuGram ничего не проходит.";
 "Ayu.AIPlaceholder" = "Спросите что угодно";
 "Ayu.AIClear" = "Очистить";
 "Ayu.AIError" = "Ошибка";
 "Ayu.AINeedKey" = "Этому провайдеру нужен API-ключ. Добавьте его в настройках AyuGram.";
 "Ayu.AIEmpty" = "Задайте вопрос, чтобы начать.";
+"Ayu.AIHint" = "Кстати, в любом чате можно зажать аватарку в шапке: там есть «%@».";
+"Ayu.ChatSearch.Web" = "Искать в интернете: %@";
+"Ayu.ChatSearch.Ask" = "Спросить ассистента: %@";
 "Ayu.AICopy" = "Скопировать";
 "Ayu.AIChats" = "Чаты";
 "Ayu.AINewChat" = "Новый чат";
 "Ayu.AIRename" = "Переименовать";
 "Ayu.AIDelete" = "Удалить";
-"Ayu.AIBubble" = "Кнопка ассистента в списке чатов";
 "Ayu.Copilot" = "ИИ-анализ";
 "Ayu.CopilotAsk" = "Спросить про этот чат…";
 "Ayu.CopilotEmpty" = "Пока нечего читать.";
@@ -531,14 +465,6 @@
 "Ayu.SupporterRocketManual" = "Укажи код в комментарии. Проверяется вручную.";
 "Ayu.SupporterTonAuto" = "Отправь %@ TON с комментарием %@. Подтверждается автоматически.";
 "Ayu.SupporterBotAuto" = "Твой личный счёт. Любая монета, подтверждается автоматически.";
-"Ayu.BadgeSupported" = "**%@** поддержал(а) разработку **AyuGram iOS**";
-"Ayu.BadgeResource" = "**%@** — официальный ресурс **AyuGram iOS**";
-"Ayu.BadgeDeveloper" = "**%@** — разработчик **AyuGram iOS**";
-"Ayu.BadgeSquircle" = "Квадрат";
-"Ayu.BadgeCircle" = "Круг";
-"Ayu.BadgeSeal" = "Печать";
-"Ayu.BadgeNoBackground" = "Значок";
-"Ayu.BadgeIcon" = "Значок";
 "Ayu.BadgeEmoji" = "или введи эмодзи";
 "Ayu.BadgeColor" = "Цвет";
 "Ayu.BadgeDarkIcon" = "Тёмный значок";
@@ -574,7 +500,7 @@
 "Ayu.Video.SectionFooter" = "Качество и частота кадров кружков, отправка видео из галереи кружком и качество обычных видео.";
 "Ayu.Video.RoundSection" = "Кружки";
 "Ayu.Video.RoundQuality" = "Качество";
-"Ayu.Video.RoundStandard" = "Стандарт (480p)";
+"Ayu.Video.RoundStandard" = "Стандарт (как в Telegram)";
 "Ayu.Video.RoundFrameRate" = "Частота кадров";
 "Ayu.Video.RoundFromGallery" = "Кружок из галереи";
 "Ayu.Video.RoundFromGalleryInfo" = "Зажми кнопку отправки в меню вложений, когда выбрано одно видео";
@@ -600,106 +526,28 @@
 "Ayu.RoundEditor.Failed" = "Не удалось открыть это видео.";
 
 "Ayu.FakeNft.Badge" = "⚠️ Фейковый NFT";
-"Ayu.FakeNft.Title" = "Фейковый NFT";
-"Ayu.FakeNft.Info" = "Этот подарок добавлен в профиль через AyuGram. Он не принадлежит этому пользователю и не является настоящим подарком Telegram.";
 "Ayu.FakeUsername.Title" = "Фейковый юзернейм";
-"Ayu.FakeUsername.Text" = "%@ добавлен в этот профиль через AyuGram. Это не настоящий юзернейм Telegram: он не открывает чат, и по нему никого нельзя найти.";
-"Ayu.ProfileExtras.Title" = "Украшения профиля";
-"Ayu.ProfileExtras.Intro" = "Украшения, которые видит каждый пользователь AyuGram в вашем профиле. Они ненастоящие: другие приложения Telegram их не показывают, а по нажатию всегда видно, что это фейк.";
-"Ayu.ProfileExtras.Loading" = "Загрузка…";
-"Ayu.ProfileExtras.Retry" = "Повторить";
-"Ayu.ProfileExtras.BubblesSection" = "Пузыри";
-"Ayu.ProfileExtras.Bubbles" = "Пузыри в профиле";
-"Ayu.ProfileExtras.BubblesInfo" = "Закреплённые подарки и фейковые NFT кружат вокруг аватара в стеклянных пузырях. «Пузыри в профилях» выключает их для вас во всех профилях.";
-"Ayu.ProfileExtras.BackgroundSection" = "Фон профиля";
-"Ayu.ProfileExtras.CurrentBackground" = "Текущий фон";
-"Ayu.ProfileExtras.Photo" = "Фото";
-"Ayu.ProfileExtras.Video" = "Видео";
-"Ayu.ProfileExtras.ChoosePhoto" = "Выбрать фото";
-"Ayu.ProfileExtras.ChooseVideo" = "Выбрать видео";
-"Ayu.ProfileExtras.RemoveBackground" = "Удалить фон";
-"Ayu.ProfileExtras.RemoveBackgroundConfirm" = "Удалить фон профиля для всех?";
-"Ayu.ProfileExtras.BackgroundInfo" = "Фото или видео за шапкой профиля. Видео играет по кругу без звука, кнопка с динамиком под «Изм.» включает звук; без ограничения длины, до 1440p и 120 fps. Файлы до 20 МБ грузятся без пережатия, большие сжимаются автоматически; до 8 загрузок в день. Фоны проверяет команда AyuGram.";
-"Ayu.ProfileExtras.Preparing" = "Подготовка…";
-"Ayu.ProfileExtras.Uploading" = "Загрузка… %@";
-"Ayu.ProfileExtras.NftsSection" = "Фейковые NFT";
+"Ayu.FakeUsername.Text" = "%@ добавлен в этот профиль на вашем телефоне. Это не настоящий юзернейм Telegram: он не открывает чат, и по нему никого нельзя найти.";
 "Ayu.ProfileExtras.AddNft" = "Добавить NFT";
 "Ayu.ProfileExtras.AddNftPrompt" = "Вставьте ссылку на подарок вида t.me/nft/PlushPepe-1 или просто его название с номером";
 "Ayu.ProfileExtras.Pinned" = "Закреплён";
-"Ayu.ProfileExtras.NftsInfo" = "До 30 коллекционных подарков в профиле, во вкладке «Подарки» и в пузырях. Закрепите до 6, чтобы они шли первыми, или поставьте один в статус. По нажатию всегда видна метка «Фейковый NFT»; их нельзя передать, продать или надеть.";
-"Ayu.ProfileExtras.Preview" = "Предпросмотр";
 "Ayu.ProfileExtras.Pin" = "Закрепить";
 "Ayu.ProfileExtras.Unpin" = "Открепить";
-"Ayu.ProfileExtras.MoveUp" = "Выше";
-"Ayu.ProfileExtras.MoveDown" = "Ниже";
 "Ayu.ProfileExtras.Delete" = "Удалить";
-"Ayu.ProfileExtras.UsernamesSection" = "Фейковые юзернеймы";
 "Ayu.ProfileExtras.AddUsername" = "Добавить юзернейм";
 "Ayu.ProfileExtras.AddUsernamePrompt" = "От 4 до 32 латинских букв, цифр или подчёркиваний";
-"Ayu.ProfileExtras.UsernamesInfo" = "До 10 дополнительных юзернеймов рядом с вашим. По нажатию всегда видно, что это фейк; по ним вас нельзя найти или написать вам.";
-"Ayu.ProfileExtras.DeleteAll" = "Удалить все украшения";
-"Ayu.ProfileExtras.DeleteAllConfirm" = "Удалить все украшения профиля, включая анонимный номер?";
-"Ayu.ProfileExtras.Footer" = "Украшения привязаны к этой установке, другие установки не могут их изменить. Изменения применяются после нажатия «Сохранить».";
-"Ayu.ProfileExtras.Saved" = "Украшения профиля сохранены";
-"Ayu.ProfileExtras.UnsavedChanges" = "Сохранить изменения украшений профиля?";
-"Ayu.ProfileExtras.Discard" = "Не сохранять";
-"Ayu.ProfileExtras.Error.Network" = "Не удалось связаться с сервером AyuGram. Попробуйте позже.";
-"Ayu.ProfileExtras.Error.Unavailable" = "Украшения профиля временно недоступны.";
-"Ayu.ProfileExtras.Error.Locked" = "Украшениями этого аккаунта управляет другая установка AyuGram.";
-"Ayu.ProfileExtras.Error.Banned" = "Украшения профиля заблокированы для этого аккаунта.";
-"Ayu.ProfileExtras.Error.RateLimited" = "Слишком много изменений за сегодня. Попробуйте завтра.";
-"Ayu.ProfileExtras.Error.TooLarge" = "Файл слишком большой.";
-"Ayu.ProfileExtras.Error.TooLong" = "Видео длиннее 15 секунд.";
-"Ayu.ProfileExtras.Error.BadMedia" = "Этот файл нельзя использовать как фон.";
-"Ayu.ProfileExtras.Error.Reserved" = "%@ зарезервирован, его нельзя использовать.";
 "Ayu.ProfileExtras.Error.BadUsername" = "Используйте от 4 до 32 латинских букв, цифр или подчёркиваний.";
-"Ayu.ProfileExtras.Error.Invalid" = "Сервер не принял изменение.";
+"Ayu.ProfileExtras.Error.Invalid" = "Это изменение нельзя применить.";
 "Ayu.ProfileExtras.Error.NftNotFound" = "По этой ссылке не найден коллекционный подарок.";
 "Ayu.ProfileExtras.Error.NftExists" = "Этот NFT уже есть в списке.";
-"Ayu.ProfileExtras.Error.NftBurned" = "Этот подарок сожжён.";
 "Ayu.ProfileExtras.Error.PinLimit" = "Можно закрепить до 6 NFT.";
-"Ayu.ProfileExtras.Error.Unverified" = "Сначала подтвердите, что этот аккаунт Telegram ваш.";
-"Ayu.ProfileExtras.Verify.Section" = "Владелец";
-"Ayu.ProfileExtras.Verify.Title" = "Подтверждение владельца";
-"Ayu.ProfileExtras.Verify.Action" = "Подтвердить владельца";
-"Ayu.ProfileExtras.Verify.Again" = "Открыть бота ещё раз";
-"Ayu.ProfileExtras.Verify.Waiting" = "Ждём подтверждения…";
-"Ayu.ProfileExtras.Verify.Info" = "Перед первым изменением подтвердите, что этот аккаунт Telegram ваш, чтобы никто другой не мог добавить фейковые NFT, юзернеймы или фон в ваш профиль. Откроется бот AyuGram: нажмите «Старт», затем «Подтвердить» и вернитесь сюда. Нужно один раз для этой установки.";
-"Ayu.ProfileExtras.Verify.WaitingInfo" = "В чате с ботом нажмите «Старт», затем «Подтвердить». Бот покажет код %@. Вернитесь сюда, и редактирование откроется само. Ссылка работает 10 минут и только с этого аккаунта.";
-"Ayu.ProfileExtras.Verify.Prompt" = "Чтобы менять украшения профиля, подтвердите в боте AyuGram, что этот аккаунт Telegram ваш. Это два нажатия, нужно один раз для этой установки.";
-"Ayu.ProfileExtras.Verify.Done" = "Владелец подтверждён";
-"Ayu.ProfileExtras.CustomOnly" = "Доступно в сборке AyuGram Custom.";
-"Ayu.ProfileExtras.ShowBubbles" = "Пузыри в профилях";
-"Ayu.ProfileExtras.Brightness" = "Яркость";
-"Ayu.ProfileExtras.BrightnessInfo" = "50% — без изменений. Пользователи AyuGram видят фон с той же яркостью; под пузырями добавляется лёгкое затемнение, чтобы имя читалось.";
 "Ayu.ProfileExtras.HideReal" = "Скрыть настоящие подарки";
-"Ayu.ProfileExtras.HideRealInfo" = "Со «Скрыть настоящие подарки» пользователи AyuGram видят в вашем профиле только фейковые NFT. Другие приложения Telegram это не затрагивает.";
 "Ayu.ProfileExtras.Status" = "Статус";
 "Ayu.ProfileExtras.SetStatus" = "Поставить в статус";
 "Ayu.ProfileExtras.RemoveStatus" = "Убрать из статуса";
-"Ayu.ProfileExtras.NumberSection" = "Анонимный номер";
-"Ayu.ProfileExtras.ClaimNumber" = "Занять номер";
-"Ayu.ProfileExtras.ChangeNumber" = "Сменить номер";
-"Ayu.ProfileExtras.ClearNumber" = "Освободить номер";
 "Ayu.ProfileExtras.NumberPrompt" = "+888 и ещё 8 цифр, например +888 1234 5678";
-"Ayu.ProfileExtras.NumberInfo" = "Один фейковый номер +888 на аккаунт. Номер достаётся первому пользователю AyuGram, который его занял. Пользователи AyuGram видят его в вашем профиле с пометкой «фейк» и могут найти вас по нему; позвонить на него нельзя.";
-"Ayu.ProfileExtras.Error.NumberTaken" = "Этот номер уже занял другой пользователь AyuGram.";
 "Ayu.ProfileExtras.Error.BadNumber" = "Нужен +888 и ещё 8 цифр.";
-"Ayu.ProfileExtras.Error.StatusNotOwned" = "Статусом может быть только ваш фейковый NFT, добавленный по ссылке.";
-"Ayu.ProfileExtras.BubblesInfoStandard" = "Пузыри на чужих профилях AyuGram видны и тебе. Включить их у себя и поставить фото или видео на фон можно в сборке AyuGram Custom.";
-"Ayu.ProfileExtras.Reorder" = "Изменить порядок";
-"Ayu.ProfileExtras.ReorderDone" = "Готово";
-"Ayu.ProfileExtras.ReorderInfo" = "Перетаскивай за ручки, чтобы поменять порядок, затем нажми «Сохранить».";
-"Ayu.ProfileExtras.Error.NftLimit" = "Можно добавить не больше %@ NFT.";
-"Ayu.ProfileExtras.EnterNumber" = "Ввести номер";
 "Ayu.ProfileExtras.RandomNumber" = "Случайный номер";
-"Ayu.ProfileExtras.NumberOnlyOne" = "У аккаунта может быть один анонимный номер. Номер достаётся первому пользователю AyuGram, который его занял.";
-"Ayu.ProfileExtras.NumberClaimed" = "Номер %@ теперь твой";
-"Ayu.ProfileExtras.NumberFreed" = "Анонимный номер освобождён";
-"Ayu.ProfileExtras.ClearNumberConfirm" = "Освободить анонимный номер? Его сможет занять другой пользователь AyuGram.";
-"Ayu.ProfileExtras.NumberSaveFirst" = "Чтобы сменить номер, сначала сохрани или отмени остальные изменения.";
-"Ayu.ProfileExtras.FakeGifts" = "Фейковые подарки";
-"Ayu.ProfileExtras.EditFakeGifts" = "Изменить фейковые подарки";
 "Ayu.NftSearch.Title" = "Добавить NFT";
 "Ayu.NftSearch.Placeholder" = "Название коллекции или ссылка t.me/nft";
 "Ayu.NftSearch.OpenSlug" = "Добавить %@";
@@ -712,10 +560,9 @@
 "Ayu.NftSearch.NumberInfo" = "Введи номер любого подарка этой коллекции или выбери ниже.";
 "Ayu.NftSearch.ForSale" = "В продаже";
 "Ayu.NftSearch.LoadMore" = "Показать ещё";
-"Ayu.FakeNft.ShownBy" = "Показывает";
 "Ayu.FakeNumber.Label" = "анонимный номер · фейк";
 "Ayu.FakeNumber.Title" = "Фейковый номер";
-"Ayu.FakeNumber.Text" = "Номер %@ занят в AyuGram. Это не настоящий номер Telegram: на него нельзя позвонить, другие приложения Telegram его не показывают.";
+"Ayu.FakeNumber.Text" = "Номер %@ добавлен в этот профиль на вашем телефоне. Это не настоящий номер Telegram: на него нельзя позвонить.";
 "Ayu.FakeNumber.Plaque" = "Фейк";
 "Ayu.FakeNumber.RealResult" = "Аккаунт Telegram с этим номером";
 "Ayu.FakeNumber.NoRealResult" = "Ни у одного аккаунта Telegram нет этого номера.";
@@ -741,17 +588,20 @@
 "Ayu.Plugins.Title" = "Плагины";
 "Ayu.Plugins.Installed" = "Установленные";
 "Ayu.Plugins.Empty" = "Плагинов пока нет.";
+"Ayu.Plugins.EmptyTitle" = "Плагинов пока нет";
+"Ayu.Plugins.EmptyHint" = "Установите файл .js или .plugin, либо вставьте ссылку ниже.";
 "Ayu.Plugins.FromFile" = "Установить из файла";
 "Ayu.Plugins.FromURL" = "Установить по ссылке";
 "Ayu.Plugins.Footer" = "Плагины — это JavaScript-файлы (.js) или пакеты .plugin. При установке каждый просит разрешения. Зажми .js или .plugin файл в чате, чтобы установить прямо оттуда.";
 "Ayu.Plugins.URLPrompt" = "Ссылка на .js или .plugin файл (https)";
 "Ayu.Plugins.BadFile" = "Это не плагин.";
 "Ayu.Plugins.Log" = "Журнал";
+"Ayu.Plugins.About" = "О плагине";
 "Ayu.Plugins.LogEmpty" = "Журнал пуст.";
 "Ayu.Plugins.Reload" = "Перезапустить";
 "Ayu.Plugins.Delete" = "Удалить";
 "Ayu.Plugins.NoPermissions" = "Разрешений не просит.";
-"Ayu.Plugins.Requests" = "Просит:";
+"Ayu.Plugins.Requests" = "Плагин сможет:";
 "Ayu.Plugins.Domains" = "Доступ в интернет к:";
 "Ayu.Plugins.Warning" = "Ставь плагины только от тех, кому доверяешь: плагин работает внутри AyuGram с разрешениями выше.";
 "Ayu.Plugins.UpdateTitle" = "Обновить плагин?";
@@ -766,8 +616,7 @@
 "Ayu.Plugins.Perm.ui.inject" = "добавлять пункты меню";
 "Ayu.Plugins.Perm.network.client" = "выходить в интернет";
 "Ayu.Plugins.Perm.notifications" = "показывать уведомления";
-"Ayu.Market.Title" = "Маркетплейс плагинов";
-"Ayu.Market.EntryInfo" = "Плагины от других людей. Каждый плагин и каждое обновление проверяются автоматическим сканером и вручную, прежде чем появиться.";
+"Ayu.Market.Title" = "Сторонний каталог плагинов";
 "Ayu.Market.Verdict.clean" = "ничего подозрительного";
 "Ayu.Market.Verdict.warn" = "пройдена с замечаниями";
 "Ayu.Market.Verdict.danger" = "найден опасный код";
@@ -935,3 +784,330 @@
 "Ayu.Guard.ResetTitle" = "Выйти?";
 "Ayu.Guard.ResetText" = "Нужно будет войти заново по коду. Чаты останутся на серверах Telegram. Старый ключ сессии сразу перестанет работать.";
 "Ayu.Guard.ResetConfirm" = "Выйти";
+
+// Settings home and pages
+"Ayu.Hub.On" = "Вкл.";
+"Ayu.Hub.Off" = "Выкл.";
+"Ayu.Hub.SavedMessages" = "Сохранённые сообщения";
+"Ayu.Hub.ChatList" = "Список чатов";
+"Ayu.Hub.Media" = "Медиа";
+"Ayu.Hub.Appearance" = "Оформление";
+"Ayu.Hub.Assistant" = "ИИ-ассистент";
+"Ayu.Hub.Protection" = "Защита";
+"Ayu.Hub.Accounts" = "Аккаунты и резервные копии";
+"Ayu.Hub.AppIcon" = "Иконка приложения";
+"Ayu.AppBadge.Header" = "Бейдж на скриншотах";
+"Ayu.AppBadge.Show" = "Показывать бейдж";
+"Ayu.AppBadge.Style" = "Стиль";
+"Ayu.AppBadge.Style.Black" = "Чёрный";
+"Ayu.AppBadge.Style.Violet" = "Фиолетовый";
+"Ayu.AppBadge.Style.Aurora" = "Аврора";
+"Ayu.AppBadge.Position" = "Положение по вертикали";
+"Ayu.AppBadge.Size" = "Размер";
+"Ayu.AppBadge.Footer" = "Бейдж занимает место Dynamic Island. Остров — вырез в дисплее, поэтому на самом телефоне бейдж не виден, а на скриншотах и записи экрана появляется. Если он не совпадает с вашим островом, подстройте положение и размер.";
+"Ayu.AppBadge.Unsupported" = "Бейдж размещается в Dynamic Island, а в этом iPhone его нет.";
+"Ayu.Hub.Provider" = "ИИ-провайдер";
+"Ayu.Hub.Personal" = "Персонализация";
+"Ayu.Hub.Search" = "Веб-поиск";
+"Ayu.Hub.Links" = "Ссылки";
+"Ayu.Hub.Local" = "На этом устройстве";
+
+// Plugin catalog
+"Ayu.Catalog.Title" = "Каталог плагинов";
+"Ayu.Catalog.Repositories" = "Репозитории";
+"Ayu.Catalog.Add" = "Добавить репозиторий";
+"Ayu.Catalog.AddPrompt" = "Репозиторий GitHub или ссылка на ayugram-plugins.json";
+"Ayu.Catalog.Invalid" = "Это не похоже на адрес репозитория.";
+"Ayu.Catalog.LoadFailed" = "Не удалось загрузить репозиторий.";
+"Ayu.Catalog.Retry" = "Повторить";
+"Ayu.Catalog.Loading" = "Открываем";
+"Ayu.Catalog.Opening" = "Открываем каталог";
+"Ayu.Catalog.OpeningHint" = "Первый раз занимает немного времени. Список появится сам.";
+"Ayu.Catalog.Empty" = "В этом репозитории нет плагинов.";
+"Ayu.Catalog.EmptyTitle" = "Пока пусто";
+"Ayu.Catalog.EmptyHint" = "В этом репозитории нет плагинов.";
+"Ayu.Catalog.FailedHint" = "Проверьте связь и попробуйте ещё раз.";
+"Ayu.Catalog.Footer" = "Плагины берутся из репозиториев, которые вы добавили. Каждый файл сверяется с SHA-256 из индекса, и только потом вам предлагают установку. Запрос видит только хост репозитория.";
+"Ayu.Catalog.Remove" = "Удалить репозиторий";
+"Ayu.Catalog.Downloading" = "Скачивание…";
+"Ayu.Catalog.HashMismatch" = "Файл не скачался или не совпадает с контрольной суммой, поэтому он не установлен.";
+"Ayu.Catalog.Source" = "Источник: %@";
+"Ayu.Catalog.Mismatch" = "⚠︎ Файл просит больше, чем указано в каталоге.";
+"Ayu.Market.Title" = "Сторонний каталог плагинов";
+"Ayu.Market.Footer" = "Каталог ведёт сторонний сервер, а не это приложение. Перед первым открытием вас предупредят.";
+"Ayu.Market.WarnTitle" = "Чужой каталог";
+"Ayu.Market.WarnText" = "Этот каталог ведёт сторонний сервер marketplace.mapixdev.com. Когда вы его открываете, сервер видит ваш IP-адрес и то, какие плагины вы смотрите и скачиваете. Плагины написали другие люди. Перед установкой вы увидите, что плагин запрашивает и что говорит собственная проверка сервера, а файл сверяется с контрольной суммой, но его код здесь никто не проверял. Ставьте только то, чему доверяете.\n\nОткрыть каталог?";
+"Ayu.Market.Open" = "Открыть";
+
+/* Settings redesign: hub, subtitles, search */
+"Ayu.Hub.SectionPrivacy" = "Приватность";
+"Ayu.Hub.SectionChats" = "Чаты и интерфейс";
+"Ayu.Hub.SectionExtras" = "Возможности";
+"Ayu.Hub.SectionData" = "Данные";
+"Ayu.Hub.GhostSub" = "Онлайн, прочтение, набор текста и истории";
+"Ayu.Hub.SavedMessagesSub" = "Что собеседники удалили или изменили";
+"Ayu.Hub.ProtectionSub" = "Ссылки, скриншоты, копирование и подтверждения";
+"Ayu.Hub.Messages" = "Сообщения";
+"Ayu.Hub.MessagesSub" = "Ввод, отображение, меню сообщения и уведомления";
+"Ayu.Hub.ChatListSub" = "Вкладки, папки, свайпы и истории";
+"Ayu.Hub.Profiles" = "Профили";
+"Ayu.Hub.ProfilesSub" = "ID, дата регистрации, дата-центр и номер";
+"Ayu.Hub.MediaSub" = "Фото, стикеры, видео и кружки";
+"Ayu.Hub.Translation" = "Перевод и речь";
+"Ayu.Hub.TranslationSub" = "Перевод сообщений и голос в текст";
+"Ayu.Hub.AppearanceSub" = "Иконка, тема, бейдж на скриншотах и Liquid Glass";
+"Ayu.Hub.AssistantSub" = "Ответы, подсказки в чатах и ваш стиль письма";
+"Ayu.Hub.PluginsSub" = "Свои скрипты, которые меняют приложение";
+"Ayu.Hub.CatalogSub" = "Плагины других авторов: свои репозитории и сторонний каталог";
+"Ayu.Hub.FilterSub" = "Приглушает сообщения с нужными словами";
+"Ayu.Hub.Premium" = "Premium и баланс";
+"Ayu.Hub.PremiumSub" = "Локальный Premium, звёзды и TON на этом телефоне";
+"Ayu.Hub.AccountsSub" = "Аккаунты возвращаются после переустановки";
+"Ayu.Hub.ImportSub" = "Переписка из WhatsApp, LINE и KakaoTalk";
+"Ayu.Hub.VideoCircles" = "Видео и кружки";
+"Ayu.Search.Title" = "Поиск";
+"Ayu.Search.Placeholder" = "Поиск по настройкам";
+"Ayu.Search.HintTitle" = "Найдём любую настройку";
+"Ayu.Search.Hint" = "Введите слово: «онлайн», «папки», «перевод». Переключатели работают прямо в результатах.";
+"Ayu.Search.NothingTitle" = "Ничего не нашлось";
+"Ayu.Search.Nothing" = "Попробуйте другое слово или его часть.";
+"Ayu.Sec.Confirm" = "Подтверждения";
+"Ayu.Sec.Input" = "Ввод";
+"Ayu.Sec.Display" = "Отображение";
+"Ayu.Sec.MessageMenu" = "Меню сообщения";
+"Ayu.Sec.Notifications" = "Уведомления";
+"Ayu.Sec.InProfile" = "Показывать в профиле";
+"Ayu.Sec.Phone" = "Номер телефона";
+"Ayu.Sub.HideRead" = "Собеседник не видит отметку о прочтении";
+"Ayu.Sub.HideOnline" = "Скрывает статус «в сети» и время последнего захода";
+"Ayu.Sub.HideTyping" = "Скрывает «печатает…» в чате";
+"Ayu.Sub.HideRecording" = "Скрывает запись голосового или кружка";
+"Ayu.Sub.HideUploading" = "Скрывает загрузку файлов и медиа";
+"Ayu.Sub.HideStories" = "Автор истории не узнает о просмотре";
+"Ayu.Sub.Silent" = "Сообщения приходят получателю без звука";
+"Ayu.Sub.QuickToggle" = "Долгое нажатие на вкладку «Чаты» переключает режим";
+"Ayu.Sub.LinkWarning" = "Не спрашивать, если адрес ссылки не совпадает с текстом";
+"Ayu.Sub.ConfirmStickers" = "Спрашивать перед отправкой стикера";
+"Ayu.Sub.ConfirmGifs" = "Спрашивать перед отправкой GIF";
+"Ayu.Sub.ConfirmRead" = "Спрашивать перед ручной отправкой отметки о прочтении";
+"Ayu.Sub.ReturnKey" = "Клавиша «Ввод» отправляет сообщение, а не переносит строку";
+"Ayu.Sub.DoubleTapEdit" = "Двойное нажатие на своё сообщение открывает правку";
+"Ayu.Sub.Toolbar" = "Кнопки стилей текста над клавиатурой";
+"Ayu.Sub.Seconds" = "Время отправки с точностью до секунды";
+"Ayu.Sub.HideReactions" = "Реакции не показываются под сообщениями";
+"Ayu.Sub.WideChannel" = "Посты в каналах на всю ширину экрана";
+"Ayu.Sub.DimDeleted" = "Удалённые собеседником сообщения становятся бледнее";
+"Ayu.Sub.Ads" = "Убирает рекламные сообщения в каналах";
+"Ayu.Sub.Greeting" = "Без стикера-приветствия в новом чате";
+"Ayu.Sub.Repeat" = "Пункт «Повторить» отправляет такое же сообщение ещё раз";
+"Ayu.Sub.ContextMenu" = "Какие действия показывать в меню сообщения";
+"Ayu.Sub.Pinned" = "Как оповещать о закреплённых сообщениях";
+"Ayu.Sub.Mentions" = "Как оповещать об упоминаниях и ответах";
+"Ayu.Sub.HideTabBar" = "Убирает нижнюю панель вкладок";
+"Ayu.Sub.ContactsTab" = "Отдельная вкладка с контактами";
+"Ayu.Sub.CallsTab" = "Отдельная вкладка со звонками";
+"Ayu.Sub.TabNames" = "Подписи под значками вкладок";
+"Ayu.Sub.TabSearch" = "Кнопка поиска рядом с панелью вкладок";
+"Ayu.Sub.FoldersBottom" = "Папки внизу экрана вместо верхней панели";
+"Ayu.Sub.AllChatsHidden" = "Убирает общий список из папок";
+"Ayu.Sub.CompactFolders" = "Названия папок ближе друг к другу";
+"Ayu.Sub.RememberFolder" = "При запуске открывается последняя папка";
+"Ayu.Sub.CompactList" = "Больше чатов на экране";
+"Ayu.Sub.CompactPreview" = "Превью сообщения в одну строку";
+"Ayu.Sub.SwipeOptions" = "Быстрые действия при свайпе по чату";
+"Ayu.Sub.SwipeDelete" = "Кнопка удаления чата в свайпе";
+"Ayu.Sub.HideStoriesRow" = "Убирает ряд историй над списком чатов";
+"Ayu.Sub.WarnStories" = "Спрашивает перед открытием истории";
+"Ayu.Sub.SwipeStory" = "Свайп вправо в списке не открывает камеру историй";
+"Ayu.Sub.ProfileId" = "ID пользователя, группы или канала";
+"Ayu.Sub.DC" = "Номер дата-центра, где хранится профиль";
+"Ayu.Sub.RegDate" = "Примерная дата регистрации";
+"Ayu.Sub.CreationDate" = "Когда создан чат, если это известно";
+"Ayu.Sub.HidePhone" = "Прячет номер на экране настроек";
+"Ayu.Sub.LargePhotos" = "Лимит стороны сжатого фото вырастает до 2560 px";
+"Ayu.Sub.StickerTime" = "Время отправки на стикере";
+"Ayu.Sub.VideoSettings" = "Качество, частота кадров и кружки";
+"Ayu.Sub.RearCam" = "Кружок начинает запись с основной камеры";
+"Ayu.Sub.TranslateBackend" = "Чем переводить сообщения";
+"Ayu.Sub.QuickTranslate" = "Перевод сообщения в одно касание";
+"Ayu.Sub.Transcription" = "Чем расшифровывать голосовые";
+"Ayu.Sub.AppIcon" = "Другая иконка на экране «Домой»";
+"Ayu.Sub.Theme" = "Цвета, обои и размер текста";
+"Ayu.Sub.BadgeShow" = "Рисует бейдж AyuGram на месте острова";
+"Ayu.Sub.Copilot" = "Долгое нажатие на аватар в чате: сводка и варианты ответа";
+"Ayu.Sub.PremiumFooter" = "Всё это видно только на этом телефоне. Настоящая подписка и баланс не меняются.";
+"Ayu.Sub.LarpStars" = "Баланс звёзд, который видно только здесь";
+"Ayu.Sub.LarpTon" = "Баланс TON, который видно только здесь";
+
+/* Round two: assistant entry, backups, catalog wording */
+"Ayu.CopilotMenu" = "ИИ: разобрать чат";
+"Ayu.Sub.AssistantWhere" = "Открыть ассистента: строка «ИИ-ассистент» в настройках, рядом с AyuGram.";
+"Ayu.Sub.Background" = "Как приложение ловит сообщения, когда свёрнуто";
+"Ayu.Catalog.Verdict.clean" = "Проверен, проблем нет";
+"Ayu.Catalog.Verdict.warn" = "Есть замечания";
+"Ayu.Catalog.Verdict.danger" = "Опасный код";
+"Ayu.Catalog.Verdict.none" = "Без проверки";
+"Ayu.Catalog.CheckLine" = "Проверка каталога: %@";
+"Ayu.Catalog.Installed" = "Плагин «%@» установлен";
+"SessionBackup.Auto" = "Автоматическая копия";
+"SessionBackup.AutoSub" = "Вход сохраняется в Keychain сам";
+"SessionBackup.AutoFooter" = "Копия лежит в Keychain телефона и никуда не уходит. Если удалить приложение и поставить снова, аккаунты вернутся сами, без кода. Выход из аккаунта удаляет его копию.";
+"SessionBackup.Saved" = "Сохранено в Keychain";
+"SessionBackup.EmptyTitle" = "Копий пока нет";
+"SessionBackup.EmptyHint" = "Они появятся сами, когда вы войдёте в аккаунт.";
+"SessionBackup.InApp" = "В приложении";
+"SessionBackup.OnlyBackup" = "Только в копии";
+"SessionBackup.RestoreOne" = "Вернуть в приложение";
+"SessionBackup.DeleteOne" = "Удалить копию";
+"SessionBackup.BackupNow" = "Обновить копию сейчас";
+"SessionBackup.BackupNowSub" = "Сохраняет все аккаунты из приложения";
+"SessionBackup.Restore" = "Вернуть аккаунты из копии";
+"SessionBackup.RestoreSub" = "Добавляет те, которых сейчас нет в приложении";
+"SessionBackup.DeleteAllCopies" = "Удалить все копии";
+"SessionBackup.DeleteAllSub" = "Автокопия тоже выключится";
+"SessionBackup.DeleteAllText" = "Все копии удалятся из Keychain, автокопия выключится. Аккаунты в приложении останутся.";
+"SessionBackup.Done" = "Копия обновлена";
+"SessionBackup.NothingToRestore" = "Все аккаунты уже в приложении";
+"SessionBackup.Tip" = "Чтобы копия пережила сброс телефона или переезд на новый, включите шифрованную копию iPhone.";
+"Ayu.Look.Font.System" = "Системный";
+"Ayu.Look.Mode.Standard" = "Стандартный";
+"Ayu.Look.Mode.Classic" = "Старый интерфейс";
+"Ayu.Look.Mode.Max" = "MAXимальный интерфейс";
+"Ayu.Look.Mode.StandardSub" = "Стекло, как сейчас рисует Telegram";
+"Ayu.Look.Mode.ClassicSub" = "Классический вид Telegram: плоские панели, без стекла";
+"Ayu.Look.Mode.MaxSub" = "Интерфейс мессенджера MAX: цвета, шапка и папки списка чатов, вкладки, обои, звуки, значок и приветственный тур";
+"Ayu.Look.Interface" = "Интерфейс";
+"Ayu.Look.InterfaceFooter" = "Другой интерфейс включается после перезапуска. «MAXимальный» делает вид плоским, красит списки и вкладки в цвета MAX, задаёт обои и скругление пузырей стандартным темам, включает вкладку звонков и меняет звуки, значки вкладок и несколько слов. «Старый» — классический плоский Telegram. «Стандартный» возвращает жидкое стекло.";
+"Ayu.Look.Font" = "Шрифт приложения";
+"Ayu.Look.Font.Sub" = "Один шрифт на все экраны";
+"Ayu.Look.Font.Footer" = "Шрифт применяется после перезапуска. Код остаётся моноширинным.";
+"Ayu.Look.Font.Use" = "Использовать";
+"Ayu.Look.Font.Delete" = "Удалить %@";
+"Ayu.Look.Font.Import" = "Добавить шрифт из файла";
+"Ayu.Look.Font.ImportSub" = "Файл .ttf или .otf";
+"Ayu.Look.Font.Bad" = "Этот файл не шрифт.";
+"Ayu.Look.Font.Mine" = "Ваши шрифты";
+"Ayu.Look.Avatars" = "Аватарки";
+"Ayu.Look.Square" = "Квадратные аватарки";
+"Ayu.Look.SquareSub" = "Скруглённые квадраты вместо кругов. Применяется после перезапуска";
+"Ayu.Look.Corner" = "Скругление углов";
+"Ayu.Look.Bubbles" = "Сообщения и цвета";
+"Ayu.Look.Colors" = "Тема, цвета, скругление сообщений";
+"Ayu.Look.ColorsSub" = "Экран оформления самого Telegram";
+"Ayu.Look.Reset" = "Вернуть вид Telegram";
+"Ayu.Look.ResetSub" = "Стандартный интерфейс, системный шрифт, круглые аватарки. Плагин остаётся включённым.";
+"Ayu.Look.Offer.Title" = "Доп. кастомизация оформления";
+"Ayu.Look.Offer.Sub" = "Встроен в AyuGram и спит, пока вы его не поставите: шрифт приложения, квадратные аватарки, старый интерфейс и оформление МАКС. Нажмите, чтобы установить.";
+"Ayu.Plugins.Settings" = "Настройки";
+"Ayu.Plugins.Perm.appearance" = "менять вид приложения: шрифт, аватарки, интерфейс";
+"Ayu.Plugins.EnablePrompt" = "Включить «%@»?";
+"Ayu.Plugins.Enable" = "Включить";
+"Ayu.Look.Glass" = "Стекло";
+"Ayu.Look.Glass.Sub" = "Форма, оттенок, обводка и свечение кнопок, панелей и меню";
+"Ayu.Look.Glass.Custom" = "Свой";
+"Ayu.Look.Glass.FlatNote" = "В старом интерфейсе стекла нет. Эти настройки вернутся, когда вы его выключите.";
+"Ayu.Look.Glass.Ready" = "Готовые стили";
+"Ayu.Look.Glass.ReadyFooter" = "Меняет всё стекло приложения сразу: кнопки над чатом, строку ввода, панель вкладок, меню и листы действий. Любой стиль можно подправить ниже.";
+"Ayu.Look.Glass.liquid" = "Жидкое стекло";
+"Ayu.Look.Glass.liquid.Sub" = "Как рисует Telegram";
+"Ayu.Look.Glass.clear" = "Прозрачное";
+"Ayu.Look.Glass.clear.Sub" = "Сквозь стекло больше видно фон";
+"Ayu.Look.Glass.thin" = "Тонкая обводка";
+"Ayu.Look.Glass.thin.Sub" = "Прозрачное стекло с тонкой обводкой";
+"Ayu.Look.Glass.modest" = "Скромные углы";
+"Ayu.Look.Glass.modest.Sub" = "Скромные углы вместо капсул";
+"Ayu.Look.Glass.square" = "Квадратные";
+"Ayu.Look.Glass.square.Sub" = "Почти без скругления";
+"Ayu.Look.Glass.plain" = "Однотонные";
+"Ayu.Look.Glass.plain.Sub" = "Однотонные капсулы с мягкой тенью";
+"Ayu.Look.Glass.seam" = "Шов";
+"Ayu.Look.Glass.seam.Sub" = "Пунктирная обводка, как шов";
+"Ayu.Look.Glass.glowing" = "Неон";
+"Ayu.Look.Glass.glowing.Sub" = "Светящаяся переливающаяся обводка";
+"Ayu.Look.Glass.Shape" = "Форма";
+"Ayu.Look.Glass.Roundness" = "Скругление углов";
+"Ayu.Look.Glass.Tint" = "Оттенок";
+"Ayu.Look.Glass.Tint.Sub" = "Цвет поверх стекла; кнопки, которые цветные намеренно, остаются как были";
+"Ayu.Look.Glass.Tint.None" = "Как у Telegram";
+"Ayu.Look.Glass.Tint.Clear" = "Прозрачное";
+"Ayu.Look.Glass.Tint.Color" = "Цвет";
+"Ayu.Look.Glass.Color" = "Цвет";
+"Ayu.Look.Glass.Strength" = "Сила";
+"Ayu.Look.Glass.Outline" = "Обводка";
+"Ayu.Look.Glass.OutlineWidth" = "Толщина обводки";
+"Ayu.Look.Glass.OutlineFooter" = "С переливанием два цвета бегут по кругу, а с одним цветом по обводке пробегает свет.";
+"Ayu.Look.Glass.Flow" = "Переливание";
+"Ayu.Look.Glass.Flow.Sub" = "Обводка движется";
+"Ayu.Look.Glass.Color2" = "Второй цвет";
+"Ayu.Look.Glass.Color2.None" = "Нет";
+"Ayu.Look.Glass.Dashed" = "Пунктир";
+"Ayu.Look.Glass.Glow" = "Свечение";
+"Ayu.Look.Glass.GlowSize" = "Размер свечения";
+"Ayu.Look.Glass.Reset" = "Сбросить стекло";
+"Ayu.Max.Tour.Skip" = "Пропустить";
+"Ayu.Max.Tour.Next" = "Далее";
+"Ayu.Max.Tour.Start" = "Начать";
+"Ayu.Max.Tour.1.Title" = "Добро пожаловать в MAX";
+"Ayu.Max.Tour.1.Text" = "Чаты, звонки и каналы — в оформлении MAX. Покажем, где что находится.";
+"Ayu.Max.Tour.2.Title" = "Чаты и папки";
+"Ayu.Max.Tour.2.Text" = "Закрепляйте важные чаты, а папки над списком помогут ничего не потерять.";
+"Ayu.Max.Tour.3.Title" = "Сообщения";
+"Ayu.Max.Tour.3.Text" = "Реакции, голосовые и файлы — в пузырях MAX. Удерживайте микрофон, чтобы записать голосовое.";
+"Ayu.Max.Tour.4.Title" = "Кружки";
+"Ayu.Max.Tour.4.Text" = "Удерживайте кнопку камеры, чтобы записать кружок. Потяните вверх — запись продолжится сама.";
+"Ayu.Max.Tour.5.Title" = "Звонки";
+"Ayu.Max.Tour.5.Text" = "Аудио- и видеозвонки в одно касание — во вкладке «Звонки».";
+"Ayu.Max.Tour.6.Title" = "Каналы";
+"Ayu.Max.Tour.6.Text" = "Читайте каналы в своей папке и находите новые через поиск.";
+"Ayu.Max.Tour.7.Title" = "Профиль";
+"Ayu.Max.Tour.7.Text" = "Настройки, приватность и устройства — во вкладке «Профиль».";
+"Ayu.Max.Icon.Title" = "Сменить иконку приложения?";
+"Ayu.Max.Icon.Text" = "Иконка на главном экране станет иконкой MAX. Вернуть прежнюю можно в настройках оформления.";
+"Ayu.Max.Icon.Change" = "Сменить";
+"Ayu.Max.Icon.Keep" = "Оставить";
+"Ayu.Max.IconBack.Title" = "Вернуть прежнюю иконку?";
+"Ayu.Max.IconBack.Text" = "Иконка MAX на главном экране сменится прежней иконкой.";
+"Ayu.Max.IconBack.Change" = "Вернуть";
+"Ayu.Max.Icon.ChangeRestart" = "Сменить иконку и перезапустить";
+"Ayu.Max.IconBack.ChangeRestart" = "Вернуть иконку и перезапустить";
+"Ayu.Max.Icon.KeepRestart" = "Оставить иконку, перезапустить";
+
+// Larp
+"Ayu.Larp.Title" = "Ларп";
+"Ayu.Larp.Offer.Title" = "Ларп";
+"Ayu.Larp.Offer.Sub" = "Украшения профилей, которые видишь только ты: номер +888, юзернеймы, коллекционные подарки, подарок в статусе. Нажми, чтобы поставить";
+"Ayu.Plugins.Perm.larp" = "Локальные украшения профилей (фейковый номер, юзернеймы и подарки) и фейковый баланс звёзд";
+"Ayu.Larp.Profiles" = "Профили";
+"Ayu.Larp.ProfilesFooter" = "Украшения рисуются только на этом телефоне. Их никто не видит, и Telegram о них не знает. Подарки ищутся по ссылке, поэтому в первый раз нужен интернет.";
+"Ayu.Larp.MyProfile" = "Мой профиль";
+"Ayu.Larp.MyProfileSub" = "Украсить свой профиль";
+"Ayu.Larp.AddProfile" = "Добавить профиль";
+"Ayu.Larp.PickTitle" = "Чей профиль";
+"Ayu.Larp.Nothing" = "Пока ничего не задано";
+"Ayu.Larp.Gone" = "Профиль удалён";
+"Ayu.Larp.GoneSub" = "Вернись назад и добавь его снова.";
+"Ayu.Larp.Number" = "Номер";
+"Ayu.Larp.None" = "Нет";
+"Ayu.Larp.NumberFooter" = "Только анонимные номера +888. Номер показывается вместо настоящего, и по нему работает поиск.";
+"Ayu.Larp.Usernames" = "Юзернеймы";
+"Ayu.Larp.UsernamesFooter" = "До 10. Они показываются рядом с настоящим, чат по ним не открывается.";
+"Ayu.Larp.UsernameLimit" = "Не больше 10 юзернеймов.";
+"Ayu.Larp.Nfts" = "Подарки";
+"Ayu.Larp.NftsFooter" = "Коллекционные подарки по ссылке. Закреплённые (до 6) кружат вокруг аватара, один может стать статусом. Нажми на подарок, чтобы изменить его.";
+"Ayu.Larp.NftLimit" = "Не больше 30 подарков.";
+"Ayu.Larp.HideRealInfo" = "Прячет настоящие коллекционные подарки профиля и настоящий подарок в статусе, остаются только те, что выше.";
+"Ayu.Larp.Delete" = "Удалить украшения профиля";
+"Ayu.Larp.DeleteConfirm" = "Удалить все украшения этого профиля?";
+"Ayu.Larp.Balance" = "Баланс";
+"Ayu.Larp.BalanceFooter" = "Показывается только на этом телефоне. Покупки идут с настоящего баланса.";
+"Ayu.Larp.Background" = "Фон профиля";
+"Ayu.Larp.BackgroundShort" = "Фон";
+"Ayu.Larp.BackgroundPhoto" = "Фото";
+"Ayu.Larp.BackgroundVideo" = "Видео";
+"Ayu.Larp.BackgroundPick" = "Выбрать из галереи";
+"Ayu.Larp.BackgroundRemove" = "Убрать фон";
+"Ayu.Larp.BackgroundFooter" = "Фото или видео за шапкой этого профиля вместо его цветов. Видео крутится по кругу без звука, до 15 секунд. Копия лежит только на этом телефоне.";
+"Ayu.Larp.BackgroundFailed" = "Не получилось сохранить фон. Попробуй другой файл.";
+"Ayu.Assistant.Offer.Title" = "ИИ-ассистент";
+"Ayu.Assistant.Offer.Sub" = "ИИ-ассистент с твоим ключом: панель в чатах и строка в настройках рядом с AyuGram. Нажми, чтобы поставить";
+"Ayu.Plugins.Perm.assistant" = "ИИ-ассистент: панель в чатах и строка в настройках";

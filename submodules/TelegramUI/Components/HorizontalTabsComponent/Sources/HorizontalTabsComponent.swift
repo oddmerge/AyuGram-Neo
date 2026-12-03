@@ -306,7 +306,10 @@ public final class HorizontalTabsComponent: Component {
     public let isEditing: Bool
     public let layout: Layout
     public let liftWhileSwitching: Bool
-    
+    /// The titles' colour animates as a layer property through the update's transition (white text, tinted), with no
+    /// cross-fade: for a theme update that must not cross-fade (Profile v2's look switch).
+    public let tintsTitles: Bool
+
     public init(
         context: AccountContext?,
         theme: PresentationTheme,
@@ -314,7 +317,8 @@ public final class HorizontalTabsComponent: Component {
         selectedTab: Tab.Id?,
         isEditing: Bool,
         layout: Layout = .fill,
-        liftWhileSwitching: Bool = true
+        liftWhileSwitching: Bool = true,
+        tintsTitles: Bool = false
     ) {
         self.context = context
         self.theme = theme
@@ -323,6 +327,7 @@ public final class HorizontalTabsComponent: Component {
         self.isEditing = isEditing
         self.layout = layout
         self.liftWhileSwitching = liftWhileSwitching
+        self.tintsTitles = tintsTitles
     }
     
     public static func ==(lhs: HorizontalTabsComponent, rhs: HorizontalTabsComponent) -> Bool {
@@ -342,6 +347,9 @@ public final class HorizontalTabsComponent: Component {
             return false
         }
         if lhs.liftWhileSwitching != rhs.liftWhileSwitching {
+            return false
+        }
+        if lhs.tintsTitles != rhs.tintsTitles {
             return false
         }
         return true
@@ -402,6 +410,7 @@ public final class HorizontalTabsComponent: Component {
             self.didBecomeFocused?()
         }
     }
+    
     
     public final class View: UIView, UIScrollViewDelegate, HeaderPanelContainerChildView {
         private let lensView: LiquidLensView
@@ -469,23 +478,10 @@ public final class HorizontalTabsComponent: Component {
             self.isAccessibilityElement = false
             self.accessibilityTraits = .tabBar
             
-            if self.isLegacy {
-                let legacyContainerView = UIView()
-                legacyContainerView.clipsToBounds = true
-                self.legacyContainerView = legacyContainerView
-                self.addSubview(legacyContainerView)
-                legacyContainerView.addSubview(self.scrollView)
-                
-                let legacySelectionLineView = UIImageView()
-                legacySelectionLineView.isUserInteractionEnabled = false
-                self.legacySelectionLineView = legacySelectionLineView
-                self.scrollView.addSubview(legacySelectionLineView)
-            } else {
-                self.addSubview(self.lensView)
-                
-                self.lensView.contentView.addSubview(self.scrollView)
-                self.lensView.selectedContentView.addSubview(self.selectedScrollView)
-            }
+            self.addSubview(self.lensView)
+            
+            self.lensView.contentView.addSubview(self.scrollView)
+            self.lensView.selectedContentView.addSubview(self.selectedScrollView)
             /*self.lensView.onUpdatedIsAnimating = { [weak self] _ in
                 guard let self else {
                     return
@@ -657,9 +653,6 @@ public final class HorizontalTabsComponent: Component {
         }
         
         public func setOverlayContainerView(overlayContainerView: UIView) {
-            if self.isLegacy {
-                return
-            }
             self.lensView.setLiftedContainer(view: overlayContainerView)
         }
         
@@ -824,28 +817,6 @@ public final class HorizontalTabsComponent: Component {
             guard let component = self.component, let layoutData = self.layoutData else {
                 return
             }
-            if self.isLegacy {
-                guard let legacySelectionLineView = self.legacySelectionLineView else {
-                    return
-                }
-                if self.legacyLineTheme !== component.theme {
-                    self.legacyLineTheme = component.theme
-                    let accentColor = component.theme.list.itemAccentColor
-                    legacySelectionLineView.image = generateImage(CGSize(width: 5.0, height: 3.0), rotatedContext: { size, context in
-                        context.clear(CGRect(origin: CGPoint(), size: size))
-                        context.setFillColor(accentColor.cgColor)
-                        context.fillEllipse(in: CGRect(origin: CGPoint(), size: CGSize(width: 4.0, height: 4.0)))
-                        context.fillEllipse(in: CGRect(origin: CGPoint(x: size.width - 4.0, y: 0.0), size: CGSize(width: 4.0, height: 4.0)))
-                        context.fill(CGRect(x: 2.0, y: 0.0, width: size.width - 4.0, height: 4.0))
-                        context.fill(CGRect(x: 0.0, y: 2.0, width: size.width, height: 2.0))
-                    })?.resizableImage(withCapInsets: UIEdgeInsets(top: 3.0, left: 3.0, bottom: 0.0, right: 3.0), resizingMode: .stretch)
-                }
-                let legacyTitleInset: CGFloat = 16.0 / (SGSimpleSettings.shared.compactFolderNames ? 2.0 : 1.0)
-                let legacyLineFrame = layoutData.selectedItemFrame.insetBy(dx: legacyTitleInset, dy: 0.0)
-                transition.setFrame(view: legacySelectionLineView, frame: CGRect(x: legacyLineFrame.minX, y: layoutData.lensSize.height - 3.0, width: max(0.0, legacyLineFrame.width), height: 3.0))
-                transition.setAlpha(view: legacySelectionLineView, alpha: layoutData.isSelectionHidden ? 0.0 : 1.0)
-                return
-            }
             var isLifted = self.temporaryLiftTimer != nil
             if !component.liftWhileSwitching || layoutData.isSelectionHidden {
                 isLifted = false
@@ -957,8 +928,9 @@ public final class HorizontalTabsComponent: Component {
                         context: component.context,
                         theme: component.theme,
                         tab: tab,
-                        isSelected: self.isLegacy ? (tab.id == component.selectedTab) : false,
-                        editing: itemEditing
+                        isSelected: false,
+                        editing: itemEditing,
+                        tintsTitles: component.tintsTitles
                     )),
                     environment: {},
                     containerSize: CGSize(width: 1000.0, height: sizeHeight - lensInset * 2.0)
@@ -970,7 +942,8 @@ public final class HorizontalTabsComponent: Component {
                         theme: component.theme,
                         tab: tab,
                         isSelected: true,
-                        editing: itemEditing
+                        editing: itemEditing,
+                        tintsTitles: component.tintsTitles
                     )),
                     environment: {},
                     containerSize: CGSize(width: 1000.0, height: sizeHeight - lensInset * 2.0)
@@ -1160,13 +1133,10 @@ public final class HorizontalTabsComponent: Component {
                 transition.setBounds(view: self.scrollView, bounds: scrollViewBounds)
             }
             
-            self.scrollView.layer.cornerRadius = self.isLegacy ? 0.0 : lensSize.height * 0.5
+            self.scrollView.layer.cornerRadius = lensSize.height * 0.5
             self.selectedScrollView.layer.cornerRadius = lensSize.height * 0.5
             
             transition.setFrame(view: self.lensView, frame: CGRect(origin: CGPoint(x: lensInset, y: lensInset), size: lensSize))
-            if let legacyContainerView = self.legacyContainerView {
-                transition.setFrame(view: legacyContainerView, frame: CGRect(origin: CGPoint(x: lensInset, y: lensInset), size: lensSize))
-            }
             self.lensView.clipsToBounds = true
             self.lensView.layer.cornerRadius = lensSize.height * 0.5
             self.ignoreScrolling = false
@@ -1200,17 +1170,22 @@ private final class ItemComponent: Component {
     let tab: HorizontalTabsComponent.Tab
     let isSelected: Bool
     let editing: Editing?
-    
-    init(context: AccountContext?, theme: PresentationTheme, tab: HorizontalTabsComponent.Tab, isSelected: Bool, editing: Editing?) {
+    let tintsTitles: Bool
+
+    init(context: AccountContext?, theme: PresentationTheme, tab: HorizontalTabsComponent.Tab, isSelected: Bool, editing: Editing?, tintsTitles: Bool) {
         self.context = context
         self.theme = theme
         self.tab = tab
         self.isSelected = isSelected
         self.editing = editing
+        self.tintsTitles = tintsTitles
     }
     
     static func ==(lhs: ItemComponent, rhs: ItemComponent) -> Bool {
         if lhs.theme !== rhs.theme {
+            return false
+        }
+        if lhs.tintsTitles != rhs.tintsTitles {
             return false
         }
         if lhs.tab != rhs.tab {
@@ -1369,8 +1344,13 @@ private final class ItemComponent: Component {
                     self.titleContent = titleContent
                 }
                 
-                let font = AyuLegacyUI.isEnabled ? Font.medium(14.0) : Font.medium(15.0)
-                let titleColor: UIColor = AyuLegacyUI.isEnabled ? (component.isSelected ? component.theme.list.itemAccentColor : component.theme.list.itemSecondaryTextColor) : component.theme.chat.inputPanel.panelControlColor
+                var font = AyuLegacyUI.isEnabled ? Font.medium(14.0) : Font.medium(15.0)
+                var titleColor: UIColor = AyuLegacyUI.isEnabled ? (component.isSelected ? component.theme.list.itemAccentColor : component.theme.list.itemSecondaryTextColor) : component.theme.chat.inputPanel.panelControlColor
+                if AyuGramLook.isMax && AyuLegacyUI.isEnabled {
+                    // MAX: larger names, the one open in black and bold, the others grey.
+                    font = component.isSelected ? Font.semibold(17.0) : Font.regular(17.0)
+                    titleColor = component.isSelected ? component.theme.list.itemPrimaryTextColor : component.theme.list.itemSecondaryTextColor
+                }
                 
                 let rawAttributedString = ChatTextInputStateText(text: title.text, attributes: title.entities.compactMap { entity -> ChatTextInputStateTextAttribute? in
                     if case let .CustomEmoji(_, fileId) = entity.type {
@@ -1386,14 +1366,15 @@ private final class ItemComponent: Component {
                 ], range: NSRange(location: 0, length: titleString.length))
                 
                 titleContentSize = titleContent.update(
-                    transition: .immediate,
+                    transition: component.tintsTitles ? transition : .immediate,
                     component: AnyComponent(MultilineTextWithEntitiesComponent(
                         context: component.context,
                         animationCache: component.context?.animationCache,
                         animationRenderer: component.context?.animationRenderer,
                         placeholderColor: titleColor.withMultipliedAlpha(0.1),
                         text: .plain(titleString),
-                        displaysAsynchronously: false
+                        displaysAsynchronously: false,
+                        tintColors: component.tintsTitles ? [titleColor] : nil
                     )),
                     environment: {},
                     containerSize: CGSize(width: 300.0, height: 100.0)
@@ -1445,7 +1426,7 @@ private final class ItemComponent: Component {
                     transition: badgeTransition,
                     component: AnyComponent(TextBadgeComponent(
                         text: badgeData.title,
-                        font: Font.medium(12.0),
+                        font: AyuGramLook.isMax ? Font.medium(13.0) : Font.medium(12.0),
                         background: badgeData.isAccent ? component.theme.list.itemCheckColors.fillColor : component.theme.chatList.unreadBadgeInactiveBackgroundColor,
                         foreground: component.theme.list.itemCheckColors.foregroundColor,
                         insets: UIEdgeInsets(top: 1.0, left: 5.0, bottom: 2.0, right: 5.0)

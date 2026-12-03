@@ -123,6 +123,11 @@ private final class GlassButtonView: UIView {
         }
     }
     
+    /// The source for a context menu this button opens: its glass, which morphs into the menu.
+    var menuSourceView: UIView {
+        return self.backgroundView
+    }
+    
     // MARK: Swiftgram
     var image: UIImage? {
         didSet {
@@ -134,17 +139,13 @@ private final class GlassButtonView: UIView {
     }
     //
     
-    /// The source for a context menu this button opens: its glass, which morphs into the menu.
-    var menuSourceView: UIView {
-        return self.backgroundView
-    }
-    
     override init(frame: CGRect) {
         self.backgroundView = GlassBackgroundView()
         self.backgroundView.morphsIntoContextMenu = true
         if AyuLegacyUI.isEnabled {
             self.backgroundView.hidesBackgroundInLegacyUI = true
         }
+        self.backgroundView.morphsIntoContextMenu = true
         
         self.iconView = GlassBackgroundView.ContentImageView()
         self.backgroundView.contentView.addSubview(self.iconView)
@@ -610,7 +611,7 @@ public final class ChatMessageSelectionInputPanelNode: ChatInputPanelNode {
             tagButton = self.tagEditButton
         }
         
-        var buttons: [GlassButtonView] = []
+        var buttons: [GlassButtonView]
         if self.reportButton.isHidden {
             if let tagButton {
                 buttons = [

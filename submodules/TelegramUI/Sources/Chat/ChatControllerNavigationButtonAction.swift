@@ -439,8 +439,17 @@ extension ChatControllerImpl {
                                 if case .savedMessages = self.currentSideListKind(presentationInterfaceState: self.presentationInterfaceState) {
                                     mode = .chatSideList
                                 }
-                                if let peer = self.presentationInterfaceState.renderedPeer?.chatMainPeer, let infoController = self.context.sharedContext.makePeerInfoController(context: self.context, updatedPresentationData: self.updatedPresentationData, peer: EnginePeer(peer), mode: mode, avatarInitiallyExpanded: false, fromChat: true, requestsContext: nil) {
-                                    self.effectiveNavigationController?.pushViewController(infoController)
+                                if let peer = self.presentationInterfaceState.renderedPeer?.chatMainPeer {
+                                    // The preview is dismissed after the push, in the same turn.
+                                    self.context.sharedContext.pushPeerInfoController(context: self.context, updatedPresentationData: self.updatedPresentationData, peer: EnginePeer(peer), mode: mode, fromChat: true, source: self, push: { [weak self] infoController in
+                                        guard let self else {
+                                            return
+                                        }
+                                        self.effectiveNavigationController?.pushViewController(infoController)
+                                        let _ = self.dismissPreviewing?(false)
+                                    })
+                                } else {
+                                    let _ = self.dismissPreviewing?(false)
                                 }
                             } else {
                                 var expandAvatar = expandAvatar
@@ -459,22 +468,25 @@ extension ChatControllerImpl {
                                 default:
                                     mode = .generic
                                 }
-                                if let infoController = self.context.sharedContext.makePeerInfoController(context: self.context, updatedPresentationData: self.updatedPresentationData, peer: EnginePeer(peer), mode: mode, avatarInitiallyExpanded: expandAvatar, fromChat: true, requestsContext: self.contentData?.inviteRequestsContext) {
+                                // The chat's expansion target, the push and the preview's dismissal, in one main-actor turn.
+                                self.context.sharedContext.pushPeerInfoController(context: self.context, updatedPresentationData: self.updatedPresentationData, peer: EnginePeer(peer), mode: mode, avatarInitiallyExpanded: expandAvatar, fromChat: true, requestsContext: self.contentData?.inviteRequestsContext, source: self, push: { [weak self] infoController in
+                                    guard let self else {
+                                        return
+                                    }
                                     if fromHeader {
                                         self.expansionProfileToPush = infoController
                                     }
                                     self.effectiveNavigationController?.pushViewController(infoController)
-                                }
+                                    let _ = self.dismissPreviewing?(false)
+                                })
                             }
-
-                            let _ = self.dismissPreviewing?(false)
                         }
                     }))
                 case .replyThread:
                     if let peer = self.presentationInterfaceState.renderedPeer?.peer, case let .replyThread(replyThreadMessage) = self.chatLocation, replyThreadMessage.peerId == self.context.account.peerId {
-                        if let infoController = self.context.sharedContext.makePeerInfoController(context: self.context, updatedPresentationData: self.updatedPresentationData, peer: EnginePeer(peer), mode: .forumTopic(thread: replyThreadMessage), avatarInitiallyExpanded: false, fromChat: true, requestsContext: nil) {
-                            self.effectiveNavigationController?.pushViewController(infoController)
-                        }
+                        self.context.sharedContext.pushPeerInfoController(context: self.context, updatedPresentationData: self.updatedPresentationData, peer: EnginePeer(peer), mode: .forumTopic(thread: replyThreadMessage), fromChat: true, source: self, push: { [weak self] infoController in
+                            self?.effectiveNavigationController?.pushViewController(infoController)
+                        })
                     } else if let monoforumPeer = self.presentationInterfaceState.renderedPeer?.peer, case let .replyThread(replyThreadMessage) = self.chatLocation, monoforumPeer.isMonoForum {
                         let context = self.context
                         if #available(iOS 13.0, *) {
@@ -487,15 +499,15 @@ extension ChatControllerImpl {
                                 guard let self else {
                                     return
                                 }
-                                if let infoController = self.context.sharedContext.makePeerInfoController(context: self.context, updatedPresentationData: self.updatedPresentationData, peer: peer, mode: .monoforum(monoforumPeer.id), avatarInitiallyExpanded: false, fromChat: true, requestsContext: nil) {
-                                    self.effectiveNavigationController?.pushViewController(infoController)
-                                }
+                                self.context.sharedContext.pushPeerInfoController(context: self.context, updatedPresentationData: self.updatedPresentationData, peer: peer, mode: .monoforum(monoforumPeer.id), fromChat: true, source: self, push: { [weak self] infoController in
+                                    self?.effectiveNavigationController?.pushViewController(infoController)
+                                })
                             }
                         }
                     } else if let channel = self.presentationInterfaceState.renderedPeer?.peer as? TelegramChannel, channel.isForumOrMonoForum, case let .replyThread(message) = self.chatLocation {
-                        if let infoController = self.context.sharedContext.makePeerInfoController(context: self.context, updatedPresentationData: self.updatedPresentationData, peer: EnginePeer(channel), mode: .forumTopic(thread: message), avatarInitiallyExpanded: false, fromChat: true, requestsContext: self.contentData?.inviteRequestsContext) {
-                            self.effectiveNavigationController?.pushViewController(infoController)
-                        }
+                        self.context.sharedContext.pushPeerInfoController(context: self.context, updatedPresentationData: self.updatedPresentationData, peer: EnginePeer(channel), mode: .forumTopic(thread: message), avatarInitiallyExpanded: false, fromChat: true, requestsContext: self.contentData?.inviteRequestsContext, source: self, push: { [weak self] infoController in
+                            self?.effectiveNavigationController?.pushViewController(infoController)
+                        })
                     }
                 case .customChatContents:
                     break
@@ -724,6 +736,50 @@ extension ChatControllerImpl {
             }
         case .edit:
             self.editChat()
+        case .maxCall:
+            if case let .peer(peerId) = self.chatLocation {
+                self.context.requestCall(peerId: peerId, isVideo: false, completion: {})
+            }
+        case .maxVideo:
+            if case let .peer(peerId) = self.chatLocation {
+                self.context.requestCall(peerId: peerId, isVideo: true, completion: {})
+            }
+        case .maxMore:
+            self.presentMaxChatMenu()
         }
+    }
+
+    func presentMaxChatMenu() {
+        guard case let .peer(peerId) = self.chatLocation else {
+            return
+        }
+        let presentationData = self.presentationData
+        let isRussian = presentationData.strings.baseLanguageCode.hasPrefix("ru")
+        let actionSheet = ActionSheetController(presentationData: presentationData)
+        var items: [ActionSheetItem] = []
+        items.append(ActionSheetButtonItem(title: isRussian ? "Профиль" : "Profile", color: .accent, action: { [weak self, weak actionSheet] in
+            actionSheet?.dismissAnimated()
+            self?.openChatInfoFromHeader = true
+            self?.navigationButtonAction(.openChatInfo(expandAvatar: false, section: nil))
+        }))
+        items.append(ActionSheetButtonItem(title: presentationData.strings.Conversation_Search, color: .accent, action: { [weak self, weak actionSheet] in
+            actionSheet?.dismissAnimated()
+            self?.navigationButtonAction(.search(hasTags: false))
+        }))
+        if let user = self.presentationInterfaceState.renderedPeer?.peer as? TelegramUser, user.botInfo == nil, peerId.namespace == Namespaces.Peer.CloudUser, peerId != self.context.account.peerId {
+            items.append(ActionSheetButtonItem(title: isRussian ? "Видеозвонок" : "Video call", color: .accent, action: { [weak self, weak actionSheet] in
+                actionSheet?.dismissAnimated()
+                self?.context.requestCall(peerId: peerId, isVideo: true, completion: {})
+            }))
+        }
+        actionSheet.setItemGroups([
+            ActionSheetItemGroup(items: items),
+            ActionSheetItemGroup(items: [
+                ActionSheetButtonItem(title: presentationData.strings.Common_Cancel, color: .accent, font: .bold, action: { [weak actionSheet] in
+                    actionSheet?.dismissAnimated()
+                })
+            ])
+        ])
+        self.present(actionSheet, in: .window(.root))
     }
 }
