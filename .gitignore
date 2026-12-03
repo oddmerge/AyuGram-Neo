@@ -5,7 +5,8 @@ build-output/
 xcodeproj.bazelrc
 
 # Local-only. Not published: internal notes, icon workshop, keys, build logs.
-/docs/
+# README images live in docs/images and are published. The notes next to them are not.
+/docs/*.md
 /branding/
 
 # AI assistant notes and editor state

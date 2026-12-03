@@ -94,7 +94,7 @@ def write_configuration(arguments: argparse.Namespace) -> Path:
         sys.exit("--bundle-id must look like com.example.ayugram")
     configuration = {
         "sg_config": "", "bundle_id": arguments.bundle_id, "api_id": arguments.api_id, "api_hash": arguments.api_hash,
-        "team_id": arguments.team_id, "is_internal_build": "true", "is_appstore_build": "false", "appstore_id": "0",
+        "team_id": arguments.team_id, "is_internal_build": "false" if arguments.public else "true", "is_appstore_build": "false", "appstore_id": "0",
         "app_specific_url_scheme": "tg", "premium_iap_product_id": "", "enable_siri": False, "enable_icloud": False,
     }
     path = BUILD_INPUT / "configuration.json"
@@ -135,6 +135,7 @@ def main() -> None:
     parser.add_argument("--bundle-id", default=os.environ.get("APP_BUNDLE_ID"))
     parser.add_argument("--team-id", default=os.environ.get("APPLE_TEAM_ID", "0000000000"))
     parser.add_argument("--configuration", choices=["release_arm64", "debug_arm64"], default="release_arm64")
+    parser.add_argument("--public", action="store_true", help="public release: no internal file logging and no internal-only icons")
     parser.add_argument("--build-number", type=int, default=100000)
     parser.add_argument("--cache-dir", default=str(Path.home() / "telegram-bazel-cache"))
     parser.add_argument("--jobs", type=int, default=max(2, (os.cpu_count() or 4) - 2))
