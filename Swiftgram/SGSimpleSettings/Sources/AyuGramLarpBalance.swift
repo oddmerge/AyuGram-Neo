@@ -5,8 +5,17 @@ public enum AyuGramLarpBalance {
     private static let starsKey = "ayugram.larp.stars"
     private static let tonKey = "ayugram.larp.ton"
 
+    /// The balance belongs to the Larp plugin: with the plugin off or removed the real balance shows. The plugin manager keeps the
+    /// flag (`AyuGramLarp.isActive`); what was typed stays and comes back with the plugin.
+    private static var isPluginOn: Bool {
+        return UserDefaults.standard.bool(forKey: "ayuGram.larp.active")
+    }
+
     public static var stars: Int64? {
         get {
+            guard isPluginOn else {
+                return nil
+            }
             return (UserDefaults.standard.object(forKey: starsKey) as? NSNumber)?.int64Value
         }
         set {
@@ -21,6 +30,9 @@ public enum AyuGramLarpBalance {
 
     public static var tonNano: Int64? {
         get {
+            guard isPluginOn else {
+                return nil
+            }
             return (UserDefaults.standard.object(forKey: tonKey) as? NSNumber)?.int64Value
         }
         set {

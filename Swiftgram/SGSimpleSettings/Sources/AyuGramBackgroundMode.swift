@@ -14,7 +14,9 @@ public enum AyuGramBackgroundMode: String, CaseIterable {
             if let raw = UserDefaults.standard.string(forKey: AyuGramBackgroundMode.key), let value = AyuGramBackgroundMode(rawValue: raw) {
                 return value
             }
-            return .audio
+            // Like the original app: in the background it sleeps. The modes that keep it awake cost battery
+            // all day and only matter to someone who wants notifications without push.
+            return .off
         }
         set {
             UserDefaults.standard.set(newValue.rawValue, forKey: AyuGramBackgroundMode.key)

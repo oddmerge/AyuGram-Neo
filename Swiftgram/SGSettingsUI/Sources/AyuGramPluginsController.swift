@@ -86,8 +86,7 @@ private enum AyuGramPluginsEntry: ItemListNodeEntry {
             return ItemListSectionHeaderItem(presentationData: presentationData, text: text, sectionId: self.section)
         case let .plugin(_, info):
             let detail = ([info.version] + (info.author.isEmpty ? [] : [info.author])).joined(separator: " · ")
-            let isLook = info.permissions.contains("appearance")
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, icon: isLook ? ayuGramRowIcon("sparkles", color: UIColor(red: 0.50, green: 0.30, blue: 0.95, alpha: 1.0)) : (info.permissions.contains("larp") ? ayuGramRowIcon("theatermasks.fill", color: UIColor(red: 0.95, green: 0.35, blue: 0.55, alpha: 1.0)) : ayuGramRowIcon("puzzlepiece.extension.fill", color: UIColor(red: 0.18, green: 0.62, blue: 0.38, alpha: 1.0))), title: info.displayName(presentationData.strings.baseLanguageCode), text: detail, value: info.enabled, maximumNumberOfLines: 1, sectionId: self.section, style: .blocks, updated: { value in
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, icon: ayuGramPluginIcon(permissions: info.permissions), title: info.displayName(presentationData.strings.baseLanguageCode), text: detail, value: info.enabled, maximumNumberOfLines: 1, sectionId: self.section, style: .blocks, updated: { value in
                 args.toggle(info.id, value)
             }, action: {
                 args.open(info)
@@ -105,7 +104,7 @@ private enum AyuGramPluginsEntry: ItemListNodeEntry {
         case let .footer(_, text):
             return ItemListTextItem(presentationData: presentationData, text: .markdown(text), sectionId: self.section)
         case let .offer(_, packId, title, subtitle):
-            let offerIcon = packId == ayuGramLarpPackId ? ayuGramRowIcon("theatermasks.fill", color: UIColor(red: 0.95, green: 0.35, blue: 0.55, alpha: 1.0)) : ayuGramRowIcon("sparkles", color: UIColor(red: 0.50, green: 0.30, blue: 0.95, alpha: 1.0))
+            let offerIcon = ayuGramBuiltInPack(id: packId).map { ayuGramRowIcon($0.symbol, color: $0.color) } ?? ayuGramPluginDefaultIcon()
             return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, icon: offerIcon, title: title, label: "", sgDetailMaximumNumberOfLines: 4, additionalDetailLabel: subtitle, sectionId: self.section, style: .blocks, action: {
                 args.installBuiltIn(packId)
             })
@@ -259,12 +258,8 @@ public func ayuGramPluginsController(context: AccountContext) -> ViewController 
         ayuGramInstallBuiltIn(context: context, id: packId, present: { next in
             presentImpl?(next)
         }, completion: {
-            if packId == ayuGramLarpPackId {
-                pushImpl?(ayuGramLarpController(context: context))
-            } else if packId == ayuGramAssistantPackId {
-                pushImpl?(ayuGramAssistantPackController(context: context))
-            } else {
-                pushImpl?(ayuGramAppearancePackController(context: context))
+            if let pack = ayuGramBuiltInPack(id: packId) {
+                pushImpl?(pack.settings(context))
             }
         })
     })
@@ -289,14 +284,8 @@ public func ayuGramPluginsController(context: AccountContext) -> ViewController 
         for (index, plugin) in plugins.enumerated() {
             entries.append(.plugin(10 + index, plugin))
         }
-        if !AyuGramAppearancePack.isInstalled {
-            entries.append(.offer(998, ayuGramAppearancePackId, i18n("Ayu.Look.Offer.Title", locale), i18n("Ayu.Look.Offer.Sub", locale)))
-        }
-        if !AyuGramLarpPack.isInstalled {
-            entries.append(.offer(999, ayuGramLarpPackId, i18n("Ayu.Larp.Offer.Title", locale), i18n("Ayu.Larp.Offer.Sub", locale)))
-        }
-        if !AyuGramAssistantPack.isInstalled {
-            entries.append(.offer(997, ayuGramAssistantPackId, i18n("Ayu.Assistant.Offer.Title", locale), i18n("Ayu.Assistant.Offer.Sub", locale)))
+        for (index, pack) in ayuGramBuiltInPacks.enumerated() where !pack.isInstalled() {
+            entries.append(.offer(900 + index, pack.id, i18n(pack.offerTitle, locale), i18n(pack.offerSubtitle, locale)))
         }
         entries.append(.installFile(1000, i18n("Ayu.Plugins.FromFile", locale)))
         entries.append(.installURL(1001, i18n("Ayu.Plugins.FromURL", locale)))
@@ -346,19 +335,9 @@ public func ayuGramPluginsController(context: AccountContext) -> ViewController 
         let presentationData = context.sharedContext.currentPresentationData.with { $0 }
         let locale = presentationData.strings.baseLanguageCode
         var actions: [AyuMenuAction] = []
-        if info.enabled && info.permissions.contains("appearance") {
+        if info.enabled, let pack = ayuGramBuiltInPack(permissions: info.permissions) {
             actions.append(AyuMenuAction(i18n("Ayu.Plugins.Settings", locale), symbol: "slider.horizontal.3", apply: {
-                pushImpl?(ayuGramAppearancePackController(context: context))
-            }))
-        }
-        if info.enabled && info.permissions.contains("larp") {
-            actions.append(AyuMenuAction(i18n("Ayu.Plugins.Settings", locale), symbol: "slider.horizontal.3", apply: {
-                pushImpl?(ayuGramLarpController(context: context))
-            }))
-        }
-        if info.enabled && info.permissions.contains("assistant") {
-            actions.append(AyuMenuAction(i18n("Ayu.Plugins.Settings", locale), symbol: "slider.horizontal.3", apply: {
-                pushImpl?(ayuGramAssistantPackController(context: context))
+                pushImpl?(pack.settings(context))
             }))
         }
         actions.append(AyuMenuAction(i18n("Ayu.Plugins.About", locale), symbol: "info.circle", apply: {

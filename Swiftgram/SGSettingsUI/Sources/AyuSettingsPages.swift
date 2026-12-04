@@ -303,7 +303,7 @@ private func ayuMessagesPage(_ e: AyuSettingsEnvironment) -> AyuSettingsPage {
         ]),
         AyuSettingsSection(e.s("Ayu.Sec.Notifications"), footer: e.s("Ayu.BackgroundMode.Notice"), [
             .link("background", iconSymbol("moon.zzz.fill", .indigo), e.s("Ayu.BackgroundMode"), subtitle: e.s("Ayu.Sub.Background"), label: e.s(AyuGramBackgroundMode.current.titleKey)) {
-                let modes = AyuGramBackgroundMode.allCases
+                let modes: [AyuGramBackgroundMode] = [.off, .audio, .location, .audioAndLocation]
                 e.choose(options: modes.map { mode in
                     (title: e.s(mode.titleKey), selected: mode == AyuGramBackgroundMode.current, apply: {
                         AyuGramBackgroundMode.current = mode
@@ -656,20 +656,6 @@ private func ayuPremiumPage(_ e: AyuSettingsEnvironment) -> AyuSettingsPage {
             .toggle("localPremium", iconSymbol("star.fill", .purple), e.s("Ayu.LocalPremium"), subtitle: e.s("Ayu.LocalPremiumInfo"), value: client.localPremium) { value in
                 settings.updateClient { $0.localPremium = value }
             }
-        ]),
-        AyuSettingsSection(e.s("Ayu.Hub.Local"), [
-            .link("larpStars", iconSymbol("star.circle.fill", .orange), e.s("Ayu.LarpStars"), subtitle: e.s("Ayu.Sub.LarpStars"), label: AyuGramLarpBalance.stars.map { "\($0)" } ?? e.s("Ayu.LarpOff")) {
-                e.prompt(text: e.s("Ayu.LarpStarsInfo"), value: AyuGramLarpBalance.stars.map { "\($0)" } ?? "", placeholder: "1000000", characterLimit: 15) { value in
-                    AyuGramLarpBalance.stars = AyuGramLarpBalance.parseStars(value)
-                    NotificationCenter.default.post(name: AyuGramSettings.didChange, object: nil)
-                }
-            },
-            .link("larpTon", iconSymbol("diamond.fill", .blue), e.s("Ayu.LarpTon"), subtitle: e.s("Ayu.Sub.LarpTon"), label: AyuGramLarpBalance.tonNano.map { AyuGramLarpBalance.formatTon($0) } ?? e.s("Ayu.LarpOff")) {
-                e.prompt(text: e.s("Ayu.LarpTonInfo"), value: AyuGramLarpBalance.tonNano.map { AyuGramLarpBalance.formatTon($0) } ?? "", placeholder: "12.5", characterLimit: 20) { value in
-                    AyuGramLarpBalance.tonNano = AyuGramLarpBalance.parseTon(value)
-                    NotificationCenter.default.post(name: AyuGramSettings.didChange, object: nil)
-                }
-            }
         ])
     ])
 }
@@ -678,7 +664,7 @@ private func ayuPremiumPage(_ e: AyuSettingsEnvironment) -> AyuSettingsPage {
 
 /// Opens `ayugram://settings`, `ayugram://ghost`, `ayugram://history`, `ayugram://assistant` and
 /// `ayugram://set/<ghost|hideread|hideonline|hidetyping|hiderecording|hideuploading|hidestories>/<on|off>`.
-/// `ayugram://plugin`, `ayugram://plugin/appearance` and `ayugram://plugin?url=https://…` open or install plugins.
+/// `ayugram://plugin`, `ayugram://plugin/<appearance|larp|assistant>` and `ayugram://plugin?url=https://…` open or install plugins.
 public func ayuGramHandleDeepLink(context: AccountContext, url: URL, navigationController: NavigationController) -> Bool {
     guard url.scheme?.lowercased() == "ayugram" else {
         return false
@@ -705,17 +691,17 @@ public func ayuGramHandleDeepLink(context: AccountContext, url: URL, navigationC
             navigationController.pushViewController(ayuGramAssistantController(context: context))
         }
     case "plugin", "plugins":
-        // ayugram://plugin opens the plugin list; ayugram://plugin/appearance installs or opens the extra appearance
-        // plugin; ayugram://plugin?url=https://… installs a plugin from that address.
+        // ayugram://plugin opens the plugin list; ayugram://plugin/<name> installs or opens one of the plugins that come
+        // with the app (the table `ayuGramBuiltInPacks`); ayugram://plugin?url=https://… installs a plugin from that address.
         let present: (ViewController) -> Void = { context.sharedContext.mainWindow?.present($0, on: .root) }
         let query = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
         if let address = query.first(where: { $0.name == "url" })?.value, let target = URL(string: address) {
             ayuGramInstallPluginFromURL(context: context, url: target, present: present)
-        } else if parts.count >= 2, ["appearance", "look", ayuGramAppearancePackId].contains(parts[1]) {
+        } else if parts.count >= 2, let pack = ayuGramBuiltInPack(link: parts[1]) {
             let openSettings = {
-                navigationController.pushViewController(ayuGramAppearancePackController(context: context))
+                navigationController.pushViewController(pack.settings(context))
             }
-            if let plugin = AyuGramPluginManager.shared.plugins.first(where: { $0.id == ayuGramAppearancePackId }) {
+            if let plugin = AyuGramPluginManager.shared.plugins.first(where: { $0.id == pack.id }) {
                 if plugin.enabled {
                     openSettings()
                 } else {
@@ -728,26 +714,7 @@ public func ayuGramHandleDeepLink(context: AccountContext, url: URL, navigationC
                     ]))
                 }
             } else {
-                ayuGramInstallBuiltIn(context: context, id: ayuGramAppearancePackId, present: present, completion: openSettings)
-            }
-        } else if parts.count >= 2, ["larp", ayuGramLarpPackId].contains(parts[1]) {
-            let openSettings = {
-                navigationController.pushViewController(ayuGramLarpController(context: context))
-            }
-            if let plugin = AyuGramPluginManager.shared.plugins.first(where: { $0.id == ayuGramLarpPackId }) {
-                if plugin.enabled {
-                    openSettings()
-                } else {
-                    present(textAlertController(context: context, title: nil, text: i18n("Ayu.Plugins.EnablePrompt", locale, plugin.displayName(locale)), actions: [
-                        TextAlertAction(type: .genericAction, title: presentationData.strings.Common_Cancel, action: {}),
-                        TextAlertAction(type: .defaultAction, title: i18n("Ayu.Plugins.Enable", locale), action: {
-                            AyuGramPluginManager.shared.setEnabled(plugin.id, true)
-                            openSettings()
-                        })
-                    ]))
-                }
-            } else {
-                ayuGramInstallBuiltIn(context: context, id: ayuGramLarpPackId, present: present, completion: openSettings)
+                ayuGramInstallBuiltIn(context: context, id: pack.id, present: present, completion: openSettings)
             }
         } else {
             navigationController.pushViewController(ayuGramPluginsController(context: context))

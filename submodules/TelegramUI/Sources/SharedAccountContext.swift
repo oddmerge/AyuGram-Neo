@@ -5632,13 +5632,16 @@ private enum ProfileScreenRoute {
     case v2IfBotWidgetPage
 }
 
-/// Profile v2 is off unless Debug Settings ▸ "Profile v2" turns it on, or a bot's profile is its widget page; the
-/// server's killswitch still switches it off.
+/// Profile v2 is the profile of the glass look, so it follows the interface: the old interface (no glass: the Disable
+/// Liquid Glass switch, or the plugin's old and MAX looks) keeps today's screen. Otherwise it is on unless Debug Settings
+/// ▸ "Profile v2" turns it off. A bot whose profile is its widget page still opens v2 (the page lives there), and the
+/// server's killswitch switches it off.
 private func profileScreenRoute(context: AccountContext, peer: EnginePeer) -> ProfileScreenRoute {
     let appConfigurationValue: (String) -> Any? = { key in
         return context.getAppConfigValue(key)
     }
-    if ProfileV2Killswitch.opensProfileV2(debugFlag: context.sharedContext.immediateExperimentalUISettings.profileV2, botHasProfileWidget: false, appConfigurationValue: appConfigurationValue) {
+    let wantsV2 = context.sharedContext.immediateExperimentalUISettings.profileV2 && !AyuLegacyUI.isEnabled
+    if ProfileV2Killswitch.opensProfileV2(debugFlag: wantsV2, botHasProfileWidget: false, appConfigurationValue: appConfigurationValue) {
         return .v2
     }
     if case let .user(user) = peer, user.botInfo != nil, ProfileV2Killswitch.opensProfileV2(debugFlag: false, botHasProfileWidget: true, appConfigurationValue: appConfigurationValue) {

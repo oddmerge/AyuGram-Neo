@@ -421,7 +421,7 @@
 "Ayu.BackgroundMode.Location" = "Location";
 "Ayu.BackgroundMode.AudioLocation" = "Audio + location";
 "Ayu.BackgroundMode.Off" = "Off";
-"Ayu.BackgroundMode.Notice" = "How AyuGram stays connected in the background. All accounts stay online; rendering stops and only incoming messages are processed. Location uses the lowest accuracy and needs location access (\"Always\" is best).";
+"Ayu.BackgroundMode.Notice" = "Off works like the original Telegram: the app sleeps in the background and loads everything when you open it. The other modes keep the app awake for notifications without push and use much more battery. Other accounts stay online in them only if \"Show Notifications From: All Accounts\" is on. Location uses the lowest accuracy and needs location access (\"Always\" is best).";
 "Ayu.NotificationPicture" = "Download picture";
 "Ayu.AISection" = "Search and AI";
 "Ayu.SearchEngine" = "Search engine";
@@ -815,7 +815,6 @@
 "Ayu.Hub.Personal" = "Personalization";
 "Ayu.Hub.Search" = "Web search";
 "Ayu.Hub.Links" = "Links";
-"Ayu.Hub.Local" = "On this device";
 
 // Plugin catalog
 "Ayu.Catalog.Title" = "Plugin catalog";
@@ -865,8 +864,8 @@
 "Ayu.Hub.PluginsSub" = "Your own scripts that change the app";
 "Ayu.Hub.CatalogSub" = "Plugins from other authors: your repositories and a third-party catalog";
 "Ayu.Hub.FilterSub" = "Mutes messages that contain chosen words";
-"Ayu.Hub.Premium" = "Premium and balance";
-"Ayu.Hub.PremiumSub" = "Local Premium, stars and TON on this phone";
+"Ayu.Hub.Premium" = "Premium";
+"Ayu.Hub.PremiumSub" = "Local Premium on this phone";
 "Ayu.Hub.AccountsSub" = "Accounts come back after a reinstall";
 "Ayu.Hub.ImportSub" = "A chat from WhatsApp, LINE or KakaoTalk";
 "Ayu.Hub.VideoCircles" = "Video and round videos";
@@ -940,14 +939,14 @@
 "Ayu.Sub.Theme" = "Colors, wallpapers and text size";
 "Ayu.Sub.BadgeShow" = "Draws the AyuGram badge over the island";
 "Ayu.Sub.Copilot" = "Long-press the avatar in a chat: summary and reply ideas";
-"Ayu.Sub.PremiumFooter" = "All of this shows only on this phone. Your real subscription and balance don't change.";
+"Ayu.Sub.PremiumFooter" = "This shows only on this phone. Your real subscription doesn't change.";
 "Ayu.Sub.LarpStars" = "A stars balance that only shows here";
 "Ayu.Sub.LarpTon" = "A TON balance that only shows here";
 
 /* Round two: assistant entry, backups, catalog wording */
 "Ayu.CopilotMenu" = "AI: analyze this chat";
 "Ayu.Sub.AssistantWhere" = "To open the assistant, use the AI assistant row in Settings, next to AyuGram.";
-"Ayu.Sub.Background" = "How the app catches messages while it is minimized";
+"Ayu.Sub.Background" = "Keep the app awake in the background (uses battery)";
 "Ayu.Catalog.Verdict.clean" = "Checked, nothing suspicious";
 "Ayu.Catalog.Verdict.warn" = "Has warnings";
 "Ayu.Catalog.Verdict.danger" = "Dangerous code";
@@ -979,7 +978,7 @@
 "Ayu.Look.Mode.Classic" = "Old interface";
 "Ayu.Look.Mode.Max" = "MAXimal interface";
 "Ayu.Look.Mode.StandardSub" = "Liquid glass, the way Telegram draws it now";
-"Ayu.Look.Mode.ClassicSub" = "The classic Telegram look: flat bars, no glass";
+"Ayu.Look.Mode.ClassicSub" = "The classic Telegram look: flat bars, no glass, the old profile screen";
 "Ayu.Look.Mode.MaxSub" = "The MAX messenger's interface: its colours, the header and folders of the chat list, tabs, wallpaper, sounds, icon and a welcome tour";
 "Ayu.Look.Interface" = "Interface";
 "Ayu.Look.InterfaceFooter" = "Another interface takes effect after a restart. MAXimal makes the look flat, paints lists and tabs in the colours of MAX, sets the wallpaper and bubble corners of the standard themes, turns on the Calls tab and changes the sounds, tab icons and a few words. The old interface is the classic flat Telegram. Standard puts the liquid glass back.";

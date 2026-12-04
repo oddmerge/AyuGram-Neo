@@ -442,6 +442,9 @@ final class AyuGramBackgroundNotifier {
     }
 
     func notifyTerminated() {
+        if AyuGramBackgroundMode.current == .off {
+            return
+        }
         let locale = self.presentationData()?.strings.baseLanguageCode ?? "en"
         let content = UNMutableNotificationContent()
         content.title = "AyuGram"
@@ -455,6 +458,9 @@ final class AyuGramBackgroundNotifier {
     }
 
     private var primaryId: AccountRecordId?
+
+    /// The "show notifications from all accounts" setting; set by the wakeup manager.
+    var notifyAllAccounts: Bool = true
 
     func update(primary: AccountRecordId?, accounts: [(AccountRecordId, Account)]) {
         self.primaryId = primary
@@ -473,6 +479,15 @@ final class AyuGramBackgroundNotifier {
             self.disposables.set((account.stateManager.notificationMessages
             |> deliverOnMainQueue).startStrict(next: { [weak self, weak account] list in
                 guard let self, let account else {
+                    return
+                }
+                // The notifier belongs to the opt-in background mode. With it off the app behaves like the original:
+                // no local notifications, and no avatar or picture work for messages the user is about to see anyway.
+                if AyuGramBackgroundMode.current == .off {
+                    return
+                }
+                // "Show notifications from all accounts" is off: only the active account notifies.
+                if id != self.primaryId && !self.notifyAllAccounts {
                     return
                 }
                 let enabled = AyuGramBackgroundNotifier.isEnabled || id != self.primaryId

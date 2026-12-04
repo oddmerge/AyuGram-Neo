@@ -24,18 +24,6 @@ import SGStrings
 /// The id of the plugin that switches the look on.
 public let ayuGramAppearancePackId = "appearance-pack"
 
-/// The plugins that come with the app and can be installed from the plugin list or by a link, read from the files the build
-/// copied in, so they install without a network.
-public func ayuGramBuiltInPackages() -> [AyuGramPluginPackage] {
-    var result: [AyuGramPluginPackage] = []
-    for (id, fallbackName) in [(ayuGramAppearancePackId, "Extra appearance"), (ayuGramLarpPackId, "Larp"), (ayuGramAssistantPackId, "AI assistant")] {
-        if let path = Bundle.main.path(forResource: id, ofType: "js"), let source = try? String(contentsOfFile: path, encoding: .utf8), !source.isEmpty {
-            result.append(AyuGramPluginPackage(info: ayuGramParsePluginSource(source, fallbackName: fallbackName), source: source, files: nil))
-        }
-    }
-    return result
-}
-
 public enum AyuGramAppearancePack {
     /// The look follows the plugin: on while the plugin is installed and enabled, off otherwise.
     public static func sync() {

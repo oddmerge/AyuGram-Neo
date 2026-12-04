@@ -246,7 +246,6 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
     var mainWindow: Window1!
     private var statusBarHost: ApplicationStatusBarHost?
     private var dataImportSplash: LegacyDataImportSplash?
-    private var memoryUsageOverlayView: UILabel?
     
     private let crashReportPromptDisposable = MetaDisposable()
     private var buildConfig: BuildConfig?
@@ -283,7 +282,8 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
     private let quickActionsDisposable = MetaDisposable()
     
     private var pushRegistry: PKPushRegistry?
-    
+    private var ayuBackgroundRefresh: AyuGramBackgroundRefresh?
+
     private let notificationAuthorizationDisposable = MetaDisposable()
     
     private var replyFromNotificationsDisposables = DisposableSet()
@@ -1392,7 +1392,12 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
                 return applicationBindings.pushIdleTimerExtension()
             }, activeAccounts: earlyValuesUntilPublished(early: launchPrimaryWakeupAccounts, published: publishedWakeupAccounts), liveLocationPolling: liveLocationPolling, watchTasks: .single(nil), inForeground: applicationBindings.applicationInForeground, hasActiveAudioSession: self.hasActiveAudioSession.get(), notificationManager: notificationManager, mediaManager: sharedContext.mediaManager, callManager: sharedContext.callManager, accountUserInterfaceInUse: { id in
                 return sharedContext.accountUserInterfaceInUse(id)
-            }, presentationData: {
+            }, notifyAllAccounts: sharedContext.accountManager.sharedData(keys: [ApplicationSpecificSharedDataKeys.inAppNotificationSettings])
+            |> map { sharedData -> Bool in
+                let settings = sharedData.entries[ApplicationSpecificSharedDataKeys.inAppNotificationSettings]?.get(InAppNotificationSettings.self) ?? InAppNotificationSettings.defaultSettings
+                return settings.displayNotificationsFromAllAccounts
+            }
+            |> distinctUntilChanged, presentationData: {
                 return sharedContext.currentPresentationData.with({ $0 })
             })
             let sharedApplicationContext = SharedApplicationContext(sharedContext: sharedContext, notificationManager: notificationManager, wakeupManager: wakeupManager)
@@ -1867,8 +1872,14 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
                     Logger.shared.log("App \(self.episodeId)", "Error submitting background task request: \(e)")
                 }
             })
+
+            // No push in this build: iOS wakes the app now and then, and it syncs so that the chats are current on open.
+            let ayuBackgroundRefresh = AyuGramBackgroundRefresh(episodeId: self.episodeId, sharedContext: self.sharedContextPromise.get())
+            self.ayuBackgroundRefresh = ayuBackgroundRefresh
+            ayuBackgroundRefresh.register()
+            ayuBackgroundRefresh.schedule()
         }
-        
+
         let timestamp = Int(CFAbsoluteTimeGetCurrent())
         let minReindexTimestamp = timestamp - 2 * 24 * 60 * 60
         if let indexTimestamp = UserDefaults.standard.object(forKey: "TelegramCacheIndexTimestamp_v2") as? NSNumber, indexTimestamp.intValue >= minReindexTimestamp {
@@ -1886,50 +1897,6 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
         }
         
         let _ = self.urlSession(identifier: "\(baseAppBundleId).backroundSession")
-        
-        var previousReportedMemoryConsumption = 0
-        let _ = Foundation.Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true, block: { _ in
-            let value = getMemoryConsumption()
-            if abs(value - previousReportedMemoryConsumption) > 1 * 1024 * 1024 {
-                previousReportedMemoryConsumption = value
-                Logger.shared.log("App \(self.episodeId)", "Memory consumption: \(value / (1024 * 1024)) MB")
-                
-                if self.contextValue?.context.sharedContext.immediateExperimentalUISettings.crashOnMemoryPressure == true {
-                    let memoryUsageOverlayView: UILabel
-                    if let current = self.memoryUsageOverlayView {
-                        memoryUsageOverlayView = current
-                    } else {
-                        memoryUsageOverlayView = UILabel()
-                        if #available(iOS 13.0, *) {
-                            memoryUsageOverlayView.textColor = .label
-                        } else {
-                            memoryUsageOverlayView.textColor = .black
-                        }
-                        memoryUsageOverlayView.font = Font.regular(11.0)
-                        memoryUsageOverlayView.layer.zPosition = 1000.0
-                        self.memoryUsageOverlayView = memoryUsageOverlayView
-                        self.window?.addSubview(memoryUsageOverlayView)
-                        
-                        memoryUsageOverlayView.center = CGPoint(x: 5.0, y: 36.0)
-                    }
-                    
-                    memoryUsageOverlayView.text = "\(value / (1024 * 1024)) MB"
-                    memoryUsageOverlayView.sizeToFit()
-                } else {
-                    if let memoryUsageOverlayView = self.memoryUsageOverlayView {
-                        self.memoryUsageOverlayView = nil
-                        memoryUsageOverlayView.removeFromSuperview()
-                    }
-                }
-                
-                if !buildConfig.isAppStoreBuild {
-                    if value >= 2000 * 1024 * 1024 {
-                        if self.contextValue?.context.sharedContext.immediateExperimentalUISettings.crashOnMemoryPressure == true {
-                        }
-                    }
-                }
-            }
-        })
         
         //self.addBackgroundDownloadTask()
         
@@ -2295,7 +2262,8 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
         self.isActiveValue = false
         self.isActivePromise.set(false)
         self.chatReadHold.didEnterBackground()
-        
+        self.ayuBackgroundRefresh?.schedule()
+
         final class TaskIdHolder {
             var taskId: UIBackgroundTaskIdentifier?
         }
@@ -3928,25 +3896,6 @@ private func downloadHTTPData(url: URL) -> Signal<Data, DownloadFileError> {
             }
         }
     }
-}
-
-private func getMemoryConsumption() -> Int {
-    guard let memory_offset = MemoryLayout.offset(of: \task_vm_info_data_t.min_address) else {
-        return 0
-    }
-    let TASK_VM_INFO_COUNT = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<integer_t>.size)
-    let TASK_VM_INFO_REV1_COUNT = mach_msg_type_number_t(memory_offset / MemoryLayout<integer_t>.size)
-    var info = task_vm_info_data_t()
-    var count = TASK_VM_INFO_COUNT
-    let kr = withUnsafeMutablePointer(to: &info) { infoPtr in
-        infoPtr.withMemoryRebound(to: integer_t.self, capacity: Int(count)) { intPtr in
-            task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), intPtr, &count)
-        }
-    }
-    guard kr == KERN_SUCCESS, count >= TASK_VM_INFO_REV1_COUNT else {
-        return 0
-    }
-    return Int(info.phys_footprint)
 }
 
 final class UpdateSettings: Codable, Equatable {

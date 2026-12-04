@@ -939,10 +939,8 @@ public final class AyuGramPluginManager {
     public func start(context: AccountContext) {
         self.context = context
         self.refreshBuiltInInfo()
-        AyuGramAppearancePack.sync()
-        AyuGramLarpPack.sync()
-        AyuGramAssistantPack.sync()
-        ayuGramPresentMaxTourIfNeeded(locale: context.sharedContext.currentPresentationData.with { $0 }.strings.baseLanguageCode)
+        ayuGramSyncBuiltInPacks()
+        ayuGramStartBuiltInPacks(locale: context.sharedContext.currentPresentationData.with { $0 }.strings.baseLanguageCode)
         if !self.started {
             self.started = true
             self.observers = [
@@ -1015,9 +1013,7 @@ public final class AyuGramPluginManager {
     }
 
     private func saveIndex() {
-        AyuGramAppearancePack.sync()
-        AyuGramLarpPack.sync()
-        AyuGramAssistantPack.sync()
+        ayuGramSyncBuiltInPacks()
         try? FileManager.default.createDirectory(at: AyuGramPluginManager.baseDirectory, withIntermediateDirectories: true)
         if let data = try? JSONEncoder().encode(self.plugins) {
             try? data.write(to: AyuGramPluginManager.indexURL, options: .atomic)

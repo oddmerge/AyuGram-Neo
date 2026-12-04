@@ -20,9 +20,14 @@ private struct AccountTasks {
     let activeCalls: Bool
     let watchTasks: Bool
     let userInterfaceInUse: Bool
-    
+    /// The account is being brought up to date once after the app opened (`AyuGramCatchUp`).
+    let catchUp: Bool
+
     var isEmpty: Bool {
         if self.stateSynchronization {
+            return false
+        }
+        if self.catchUp {
             return false
         }
         if !self.importantTasks.isEmpty {
@@ -77,6 +82,13 @@ public final class SharedWakeupManager {
     private var ayuKeepAliveActive: Bool = false
     private var ayuNotifier: AyuGramBackgroundNotifier?
     private var ayuNotifierDisposable: Disposable?
+    private let ayuCatchUp = AyuGramCatchUp()
+    private var ayuNotifyAllAccounts: Bool = true
+    private var ayuNotifyAllAccountsDisposable: Disposable?
+    /// A background refresh of the system (BGAppRefreshTask) is running: every account is connected until it is current.
+    private var ayuRefreshActive: Bool = false
+    private let ayuRefreshDisposable = MetaDisposable()
+    private var ayuRefreshCompletion: (() -> Void)?
     private var activeExplicitExtensionTimer: SwiftSignalKit.Timer?
     private var activeExplicitExtensionTask: UIBackgroundTaskIdentifier?
     private var allowBackgroundTimeExtensionDeadline: Double?
@@ -116,9 +128,9 @@ public final class SharedWakeupManager {
     private var backgroundStoryProcessingTaskCancellationRequestedByApp: Bool = false
     private var pendingBackgroundStoryProcessingTaskTimer: SwiftSignalKit.Timer?
 
-    public init(beginBackgroundTask: @escaping (String, @escaping () -> Void) -> UIBackgroundTaskIdentifier?, endBackgroundTask: @escaping (UIBackgroundTaskIdentifier) -> Void, backgroundTimeRemaining: @escaping () -> Double, acquireIdleExtension: @escaping () -> Disposable?, activeAccounts: Signal<(primary: Account?, accounts: [(AccountRecordId, Account)]), NoError>, liveLocationPolling: Signal<AccountRecordId?, NoError>, watchTasks: Signal<AccountRecordId?, NoError>, inForeground: Signal<Bool, NoError>, hasActiveAudioSession: Signal<Bool, NoError>, notificationManager: SharedNotificationManager?, mediaManager: MediaManager, callManager: PresentationCallManager?, accountUserInterfaceInUse: @escaping (AccountRecordId) -> Signal<Bool, NoError>, presentationData: @escaping () -> PresentationData?) {
+    public init(beginBackgroundTask: @escaping (String, @escaping () -> Void) -> UIBackgroundTaskIdentifier?, endBackgroundTask: @escaping (UIBackgroundTaskIdentifier) -> Void, backgroundTimeRemaining: @escaping () -> Double, acquireIdleExtension: @escaping () -> Disposable?, activeAccounts: Signal<(primary: Account?, accounts: [(AccountRecordId, Account)]), NoError>, liveLocationPolling: Signal<AccountRecordId?, NoError>, watchTasks: Signal<AccountRecordId?, NoError>, inForeground: Signal<Bool, NoError>, hasActiveAudioSession: Signal<Bool, NoError>, notificationManager: SharedNotificationManager?, mediaManager: MediaManager, callManager: PresentationCallManager?, accountUserInterfaceInUse: @escaping (AccountRecordId) -> Signal<Bool, NoError>, notifyAllAccounts: Signal<Bool, NoError>, presentationData: @escaping () -> PresentationData?) {
         assert(Queue.mainQueue().isCurrent())
-        
+
         self.beginBackgroundTask = beginBackgroundTask
         self.endBackgroundTask = endBackgroundTask
         self.backgroundTimeRemaining = backgroundTimeRemaining
@@ -138,7 +150,16 @@ public final class SharedWakeupManager {
         |> deliverOnMainQueue).startStrict(next: { [weak ayuNotifier] primary, accounts in
             ayuNotifier?.update(primary: primary?.id, accounts: accounts)
         })
-        
+        self.ayuNotifyAllAccountsDisposable = (notifyAllAccounts
+        |> deliverOnMainQueue).startStrict(next: { [weak self] value in
+            guard let self else {
+                return
+            }
+            self.ayuNotifyAllAccounts = value
+            self.ayuNotifier?.notifyAllAccounts = value
+            self.checkTasks()
+        })
+
         #if !targetEnvironment(macCatalyst)
         self.accountSettingsDisposable = (activeAccounts
         |> mapToSignal { activeAccounts -> Signal<Bool, NoError> in
@@ -172,6 +193,7 @@ public final class SharedWakeupManager {
             strongSelf.inForeground = value
             AyuGramBackgroundLean.update(isActive: !value)
             strongSelf.ayuKeepAlive?.update(inForeground: value)
+            strongSelf.ayuCatchUp.update(accounts: strongSelf.accountsAndTasks.map { (account: $0.0, isPrimary: $0.1) }, inForeground: value)
             if value {
                 strongSelf.activeExplicitExtensionTimer?.invalidate()
                 strongSelf.activeExplicitExtensionTimer = nil
@@ -220,6 +242,7 @@ public final class SharedWakeupManager {
             mediaManager.audioSession.dropAll()
         })
         
+        let ayuCatchUp = self.ayuCatchUp
         self.tasksDisposable = (activeAccounts
         |> deliverOnMainQueue
         |> mapToSignal { primary, accounts -> Signal<[(Account, Bool, AccountTasks)], NoError> in
@@ -290,10 +313,16 @@ public final class SharedWakeupManager {
                 |> distinctUntilChanged
                 
                 let userInterfaceInUse = accountUserInterfaceInUse(account.id)
-                
-                return combineLatest(queue: .mainQueue(), account.importantTasksRunning, notificationManager?.isPollingState(accountId: account.id) ?? .single(false), hasActiveAudio, keepUpdatesForCalls, hasActiveLiveLocationPolling, hasWatchTasks, userInterfaceInUse)
-                |> map { importantTasksRunning, isPollingState, hasActiveAudio, keepUpdatesForCalls, hasActiveLiveLocationPolling, hasWatchTasks, userInterfaceInUse -> (Account, Bool, AccountTasks) in
-                    return (account, primary?.id == account.id, AccountTasks(stateSynchronization: isPollingState, importantTasks: importantTasksRunning, backgroundLocation: hasActiveLiveLocationPolling, backgroundDownloads: false, backgroundAudio: hasActiveAudio, activeCalls: keepUpdatesForCalls, watchTasks: hasWatchTasks, userInterfaceInUse: userInterfaceInUse))
+
+                let isCatchingUp = ayuCatchUp.accountIds
+                |> map { ids -> Bool in
+                    return ids.contains(account.id)
+                }
+                |> distinctUntilChanged
+
+                return combineLatest(queue: .mainQueue(), account.importantTasksRunning, notificationManager?.isPollingState(accountId: account.id) ?? .single(false), hasActiveAudio, keepUpdatesForCalls, hasActiveLiveLocationPolling, hasWatchTasks, userInterfaceInUse, isCatchingUp)
+                |> map { importantTasksRunning, isPollingState, hasActiveAudio, keepUpdatesForCalls, hasActiveLiveLocationPolling, hasWatchTasks, userInterfaceInUse, isCatchingUp -> (Account, Bool, AccountTasks) in
+                    return (account, primary?.id == account.id, AccountTasks(stateSynchronization: isPollingState, importantTasks: importantTasksRunning, backgroundLocation: hasActiveLiveLocationPolling, backgroundDownloads: false, backgroundAudio: hasActiveAudio, activeCalls: keepUpdatesForCalls, watchTasks: hasWatchTasks, userInterfaceInUse: userInterfaceInUse, catchUp: isCatchingUp))
                 }
             }
             return combineLatest(signals)
@@ -303,6 +332,7 @@ public final class SharedWakeupManager {
                 return
             }
             strongSelf.accountsAndTasks = accountsAndTasks
+            strongSelf.ayuCatchUp.update(accounts: accountsAndTasks.map { (account: $0.0, isPrimary: $0.1) }, inForeground: strongSelf.inForeground)
             strongSelf.checkTasks()
         })
         
@@ -395,6 +425,8 @@ public final class SharedWakeupManager {
         self.inForegroundDisposable?.dispose()
         self.hasActiveAudioSessionDisposable?.dispose()
         self.ayuNotifierDisposable?.dispose()
+        self.ayuNotifyAllAccountsDisposable?.dispose()
+        self.ayuRefreshDisposable.dispose()
         self.tasksDisposable?.dispose()
         self.pendingMediaUploadsDisposable?.dispose()
         self.pendingStoryUploadsDisposable?.dispose()
@@ -930,6 +962,49 @@ public final class SharedWakeupManager {
     }
     #endif
     
+    /// The system's background refresh (BGAppRefreshTask): every account connects, applies the updates it missed and goes
+    /// back to sleep, so the chats are already current when the user opens the app. `accounts` is the list of every
+    /// account once they are all open. `completion` is called once, when that is done or after `timeout` seconds.
+    func ayuRunRefresh(accounts: Signal<[Account], NoError>, timeout limit: Double, completion: @escaping () -> Void) {
+        assert(Queue.mainQueue().isCurrent())
+
+        if self.ayuRefreshActive {
+            self.ayuFinishRefresh()
+        }
+        self.ayuRefreshCompletion = completion
+        self.ayuRefreshActive = true
+        self.checkTasks()
+
+        let settled = accounts
+        |> filter { list -> Bool in
+            return !list.isEmpty
+        }
+        |> mapToSignal { list -> Signal<Void, NoError> in
+            return combineLatest(list.map { AyuGramCatchUp.settled(account: $0, hold: 1.5) })
+            |> map { _ -> Void in
+                return Void()
+            }
+        }
+        |> take(1)
+        |> timeout(limit, queue: Queue.mainQueue(), alternate: Signal<Void, NoError>.single(Void()))
+        |> take(1)
+        |> deliverOnMainQueue
+        self.ayuRefreshDisposable.set(settled.start(next: { [weak self] _ in
+            self?.ayuFinishRefresh()
+        }))
+    }
+
+    private func ayuFinishRefresh() {
+        self.ayuRefreshDisposable.set(nil)
+        self.ayuRefreshActive = false
+        self.checkTasks()
+        // If the app is in the foreground again, the pass above did not take the completion: report it here.
+        if let completion = self.ayuRefreshCompletion {
+            self.ayuRefreshCompletion = nil
+            completion()
+        }
+    }
+
     func allowBackgroundTimeExtension(timeout: Double, extendNow: Bool = false) {
         let shouldCheckTasks = self.allowBackgroundTimeExtensionDeadline == nil
         self.allowBackgroundTimeExtensionDeadline = CFAbsoluteTimeGetCurrent() + timeout
@@ -1033,7 +1108,7 @@ public final class SharedWakeupManager {
         
         var endTaskAfterTransactionsComplete: UIBackgroundTaskIdentifier?
         
-        if self.inForeground || self.hasActiveAudioSession || hasActiveCalls || self.ayuKeepAliveActive {
+        if self.inForeground || self.hasActiveAudioSession || hasActiveCalls || self.ayuKeepAliveActive || self.ayuRefreshActive {
             if let (completion, timer) = self.currentExternalCompletion {
                 self.currentExternalCompletion = nil
                 completion()
@@ -1175,13 +1250,15 @@ public final class SharedWakeupManager {
     private func updateAccounts(hasTasks: Bool, endTaskAfterTransactionsComplete: UIBackgroundTaskIdentifier?) {
         let hasBackgroundLocationTask = self.accountsAndTasks.contains(where: { $0.2.backgroundLocation })
         
-        if self.inForeground || self.hasActiveAudioSession || self.isInBackgroundExtension || self.backgroundProcessingTaskId != nil || self.backgroundStoryProcessingTaskId != nil || hasBackgroundLocationTask || (hasTasks && self.currentExternalCompletion != nil) || self.activeExplicitExtensionTimer != nil || self.silenceAudioRenderer != nil || self.ayuKeepAliveActive {
+        if self.inForeground || self.hasActiveAudioSession || self.isInBackgroundExtension || self.backgroundProcessingTaskId != nil || self.backgroundStoryProcessingTaskId != nil || hasBackgroundLocationTask || (hasTasks && self.currentExternalCompletion != nil) || self.activeExplicitExtensionTimer != nil || self.silenceAudioRenderer != nil || self.ayuKeepAliveActive || self.ayuRefreshActive {
             Logger.shared.log("Wakeup", "enableBeginTransactions: true (active)")
-            
+
             for (account, primary, tasks) in self.accountsAndTasks {
                 account.postbox.setCanBeginTransactions(true)
-                
-                if (self.inForeground && primary) || !tasks.isEmpty || (self.activeExplicitExtensionTimer != nil && primary) || self.ayuKeepAliveActive {
+
+                // The opt-in background mode keeps the active account connected, and the others only when the user wants
+                // notifications from all accounts. A refresh of the system connects every account for a short while.
+                if (self.inForeground && primary) || !tasks.isEmpty || (self.activeExplicitExtensionTimer != nil && primary) || (self.ayuKeepAliveActive && (primary || self.ayuNotifyAllAccounts)) || self.ayuRefreshActive {
                     account.shouldBeServiceTaskMaster.set(.single(.always))
                 } else {
                     account.shouldBeServiceTaskMaster.set(.single(.never))
@@ -1211,6 +1288,9 @@ public final class SharedWakeupManager {
                 }
             }
             let completionState = Atomic<CompletionObservationState>(value: CompletionObservationState(remainingAccounts: self.accountsAndTasks.map(\.0.id)))
+            // A background refresh that has finished reports it once the accounts' running transactions are done.
+            let ayuRefreshCompletion = self.ayuRefreshCompletion
+            self.ayuRefreshCompletion = nil
             let checkCompletionState: (AccountRecordId?) -> Void = { id in
                 Queue.mainQueue().async {
                     var shouldComplete = false
@@ -1223,8 +1303,11 @@ public final class SharedWakeupManager {
                             shouldComplete = true
                         }
                     }
-                    if shouldComplete, let endTaskAfterTransactionsComplete {
-                        self.endBackgroundTask(endTaskAfterTransactionsComplete)
+                    if shouldComplete {
+                        if let endTaskAfterTransactionsComplete {
+                            self.endBackgroundTask(endTaskAfterTransactionsComplete)
+                        }
+                        ayuRefreshCompletion?()
                     }
                 }
             }

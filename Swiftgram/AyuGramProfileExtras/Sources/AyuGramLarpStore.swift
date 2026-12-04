@@ -25,6 +25,10 @@ public enum AyuGramLarp {
         set {
             UserDefaults.standard.set(newValue, forKey: AyuGramLarp.activeKey)
             AyuGramLarp.announceChange()
+            // The fake Stars and TON balance goes with the plugin too.
+            DispatchQueue.main.async {
+                NotificationCenter.default.post(name: AyuGramLarpBalance.didChange, object: nil)
+            }
         }
     }
 
