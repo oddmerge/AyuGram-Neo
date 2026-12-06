@@ -85,10 +85,6 @@ public final class SharedWakeupManager {
     private let ayuCatchUp = AyuGramCatchUp()
     private var ayuNotifyAllAccounts: Bool = true
     private var ayuNotifyAllAccountsDisposable: Disposable?
-    /// A background refresh of the system (BGAppRefreshTask) is running: every account is connected until it is current.
-    private var ayuRefreshActive: Bool = false
-    private let ayuRefreshDisposable = MetaDisposable()
-    private var ayuRefreshCompletion: (() -> Void)?
     private var activeExplicitExtensionTimer: SwiftSignalKit.Timer?
     private var activeExplicitExtensionTask: UIBackgroundTaskIdentifier?
     private var allowBackgroundTimeExtensionDeadline: Double?
@@ -426,7 +422,6 @@ public final class SharedWakeupManager {
         self.hasActiveAudioSessionDisposable?.dispose()
         self.ayuNotifierDisposable?.dispose()
         self.ayuNotifyAllAccountsDisposable?.dispose()
-        self.ayuRefreshDisposable.dispose()
         self.tasksDisposable?.dispose()
         self.pendingMediaUploadsDisposable?.dispose()
         self.pendingStoryUploadsDisposable?.dispose()
@@ -962,49 +957,6 @@ public final class SharedWakeupManager {
     }
     #endif
     
-    /// The system's background refresh (BGAppRefreshTask): every account connects, applies the updates it missed and goes
-    /// back to sleep, so the chats are already current when the user opens the app. `accounts` is the list of every
-    /// account once they are all open. `completion` is called once, when that is done or after `timeout` seconds.
-    func ayuRunRefresh(accounts: Signal<[Account], NoError>, timeout limit: Double, completion: @escaping () -> Void) {
-        assert(Queue.mainQueue().isCurrent())
-
-        if self.ayuRefreshActive {
-            self.ayuFinishRefresh()
-        }
-        self.ayuRefreshCompletion = completion
-        self.ayuRefreshActive = true
-        self.checkTasks()
-
-        let settled = accounts
-        |> filter { list -> Bool in
-            return !list.isEmpty
-        }
-        |> mapToSignal { list -> Signal<Void, NoError> in
-            return combineLatest(list.map { AyuGramCatchUp.settled(account: $0, hold: 1.5) })
-            |> map { _ -> Void in
-                return Void()
-            }
-        }
-        |> take(1)
-        |> timeout(limit, queue: Queue.mainQueue(), alternate: Signal<Void, NoError>.single(Void()))
-        |> take(1)
-        |> deliverOnMainQueue
-        self.ayuRefreshDisposable.set(settled.start(next: { [weak self] _ in
-            self?.ayuFinishRefresh()
-        }))
-    }
-
-    private func ayuFinishRefresh() {
-        self.ayuRefreshDisposable.set(nil)
-        self.ayuRefreshActive = false
-        self.checkTasks()
-        // If the app is in the foreground again, the pass above did not take the completion: report it here.
-        if let completion = self.ayuRefreshCompletion {
-            self.ayuRefreshCompletion = nil
-            completion()
-        }
-    }
-
     func allowBackgroundTimeExtension(timeout: Double, extendNow: Bool = false) {
         let shouldCheckTasks = self.allowBackgroundTimeExtensionDeadline == nil
         self.allowBackgroundTimeExtensionDeadline = CFAbsoluteTimeGetCurrent() + timeout
@@ -1108,7 +1060,7 @@ public final class SharedWakeupManager {
         
         var endTaskAfterTransactionsComplete: UIBackgroundTaskIdentifier?
         
-        if self.inForeground || self.hasActiveAudioSession || hasActiveCalls || self.ayuKeepAliveActive || self.ayuRefreshActive {
+        if self.inForeground || self.hasActiveAudioSession || hasActiveCalls || self.ayuKeepAliveActive {
             if let (completion, timer) = self.currentExternalCompletion {
                 self.currentExternalCompletion = nil
                 completion()
@@ -1250,15 +1202,15 @@ public final class SharedWakeupManager {
     private func updateAccounts(hasTasks: Bool, endTaskAfterTransactionsComplete: UIBackgroundTaskIdentifier?) {
         let hasBackgroundLocationTask = self.accountsAndTasks.contains(where: { $0.2.backgroundLocation })
         
-        if self.inForeground || self.hasActiveAudioSession || self.isInBackgroundExtension || self.backgroundProcessingTaskId != nil || self.backgroundStoryProcessingTaskId != nil || hasBackgroundLocationTask || (hasTasks && self.currentExternalCompletion != nil) || self.activeExplicitExtensionTimer != nil || self.silenceAudioRenderer != nil || self.ayuKeepAliveActive || self.ayuRefreshActive {
+        if self.inForeground || self.hasActiveAudioSession || self.isInBackgroundExtension || self.backgroundProcessingTaskId != nil || self.backgroundStoryProcessingTaskId != nil || hasBackgroundLocationTask || (hasTasks && self.currentExternalCompletion != nil) || self.activeExplicitExtensionTimer != nil || self.silenceAudioRenderer != nil || self.ayuKeepAliveActive {
             Logger.shared.log("Wakeup", "enableBeginTransactions: true (active)")
 
             for (account, primary, tasks) in self.accountsAndTasks {
                 account.postbox.setCanBeginTransactions(true)
 
-                // The opt-in background mode keeps the active account connected, and the others only when the user wants
-                // notifications from all accounts. A refresh of the system connects every account for a short while.
-                if (self.inForeground && primary) || !tasks.isEmpty || (self.activeExplicitExtensionTimer != nil && primary) || (self.ayuKeepAliveActive && (primary || self.ayuNotifyAllAccounts)) || self.ayuRefreshActive {
+                // The background mode keeps the active account connected, and the others only when the user wants
+                // notifications from all accounts. The rest catch up once when the app is opened (`AyuGramCatchUp`).
+                if (self.inForeground && primary) || !tasks.isEmpty || (self.activeExplicitExtensionTimer != nil && primary) || (self.ayuKeepAliveActive && (primary || self.ayuNotifyAllAccounts)) {
                     account.shouldBeServiceTaskMaster.set(.single(.always))
                 } else {
                     account.shouldBeServiceTaskMaster.set(.single(.never))
@@ -1288,9 +1240,6 @@ public final class SharedWakeupManager {
                 }
             }
             let completionState = Atomic<CompletionObservationState>(value: CompletionObservationState(remainingAccounts: self.accountsAndTasks.map(\.0.id)))
-            // A background refresh that has finished reports it once the accounts' running transactions are done.
-            let ayuRefreshCompletion = self.ayuRefreshCompletion
-            self.ayuRefreshCompletion = nil
             let checkCompletionState: (AccountRecordId?) -> Void = { id in
                 Queue.mainQueue().async {
                     var shouldComplete = false
@@ -1307,7 +1256,6 @@ public final class SharedWakeupManager {
                         if let endTaskAfterTransactionsComplete {
                             self.endBackgroundTask(endTaskAfterTransactionsComplete)
                         }
-                        ayuRefreshCompletion?()
                     }
                 }
             }

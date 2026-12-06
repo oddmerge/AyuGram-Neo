@@ -282,7 +282,6 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
     private let quickActionsDisposable = MetaDisposable()
     
     private var pushRegistry: PKPushRegistry?
-    private var ayuBackgroundRefresh: AyuGramBackgroundRefresh?
 
     private let notificationAuthorizationDisposable = MetaDisposable()
     
@@ -1873,11 +1872,11 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
                 }
             })
 
-            // No push in this build: iOS wakes the app now and then, and it syncs so that the chats are current on open.
-            let ayuBackgroundRefresh = AyuGramBackgroundRefresh(episodeId: self.episodeId, sharedContext: self.sharedContextPromise.get())
-            self.ayuBackgroundRefresh = ayuBackgroundRefresh
-            ayuBackgroundRefresh.register()
-            ayuBackgroundRefresh.schedule()
+            // Build 300029 asked iOS to wake the app now and then. That is gone (the background mode holds the connection and the
+            // chats are brought up to date on open), and a request left over from it would only launch the app for nothing.
+            if let identifier = (Bundle.main.object(forInfoDictionaryKey: "BGTaskSchedulerPermittedIdentifiers") as? [String])?.first(where: { $0.hasSuffix(".refresh") && !$0.contains("*") }) {
+                BGTaskScheduler.shared.cancel(taskRequestWithIdentifier: identifier)
+            }
         }
 
         let timestamp = Int(CFAbsoluteTimeGetCurrent())
@@ -2262,7 +2261,6 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
         self.isActiveValue = false
         self.isActivePromise.set(false)
         self.chatReadHold.didEnterBackground()
-        self.ayuBackgroundRefresh?.schedule()
 
         final class TaskIdHolder {
             var taskId: UIBackgroundTaskIdentifier?

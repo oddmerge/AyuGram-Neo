@@ -346,6 +346,12 @@ final class CameraOutput: NSObject {
         self.currentMode = mode
         self.lastSampleTimestamp = nil
         self.captureOrientation = orientation
+        if case .roundVideo = mode, let position {
+            // Which camera feeds the circle is decided by this position; it starts as the front camera and only a flip changed it,
+            // so a recording that began on the rear camera was made of the front one.
+            self.currentPosition = position
+            self.lastSwitchTimestamp = 0.0
+        }
         
         var orientation = orientation
         let dimensions: CGSize

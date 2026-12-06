@@ -70,14 +70,10 @@
 "Ayu.DeletedChatSave" = "Save as Archive";
 "Ayu.DeletedChatRemove" = "Remove from List";
 "Ayu.DeletedChatDelete" = "Delete Kept Messages";
-"Ayu.HistorySubtitle" = "Deleted and edited messages from your chosen chats, kept only on this device.";
-"Ayu.HistoryAll" = "All";
 "Ayu.HistoryEdited" = "Edited";
 "Ayu.HistoryNow" = "Now";
 "Ayu.HistoryShowMessage" = "Show in chat";
 "Ayu.HistoryOpenChat" = "Open chat";
-"Ayu.HistoryStopSaving" = "Stop saving this chat";
-"Ayu.HistoryNoChats" = "Deleted and edited messages are kept only from chats you add here. Until you add one, nothing is saved.";
 "Ayu.HistoryEmptyInfo" = "Deleted and edited messages will appear here.";
 "Ayu.AddAccountHelp" = "You can add up to 500 accounts with different phone numbers.";
 "Ayu.GhostSubtitle" = "Online, reading, typing, recording, uploading and stories";
@@ -336,7 +332,6 @@
 "Ayu.History" = "Message history";
 "Ayu.SaveDeleted" = "Save deleted messages";
 "Ayu.SavePhotos" = "Save photos";
-"Ayu.ClearHistory" = "Clear history";
 "Ayu.EmptyHistory" = "Nothing to show yet";
 "Ayu.SaveMedia" = "Save cached media";
 "Ayu.BeforeEdit" = "Before edit";
@@ -353,7 +348,6 @@
 "Ayu.LocalPremium" = "Local Premium";
 "Ayu.Pins" = "Maximum pinned chats";
 "Ayu.LocalOnly" = "Only on this device";
-"Ayu.HistoryInfo" = "Selected chats only. Cached photos and text, 30 days, up to 200 entries. Secret chats and one-time media are excluded.";
 "Ayu.ReadWarning" = "Send a read receipt for this chat up to this message?";
 "Ayu.ViewWarning" = "Send a view receipt and start the disappearing media timer?";
 "Ayu.SilentSending" = "Send without sound";
@@ -421,7 +415,16 @@
 "Ayu.BackgroundMode.Location" = "Location";
 "Ayu.BackgroundMode.AudioLocation" = "Audio + location";
 "Ayu.BackgroundMode.Off" = "Off";
-"Ayu.BackgroundMode.Notice" = "Off works like the original Telegram: the app sleeps in the background and loads everything when you open it. The other modes keep the app awake for notifications without push and use much more battery. Other accounts stay online in them only if \"Show Notifications From: All Accounts\" is on. Location uses the lowest accuracy and needs location access (\"Always\" is best).";
+"Ayu.BackgroundMode.Notice" = "The app stays connected in the background: deleted and edited messages are saved while it is closed, and notifications arrive without push. Location uses less battery, but needs location access (\"Always\" is best) and shows an icon in the status bar; until access is given, silent audio takes over. Silent audio uses more battery, but needs no permissions and shows no icon. Off works like the original Telegram: the app sleeps in the background and loads everything when you open it. Other accounts stay online only if \"Show Notifications From: All Accounts\" is on.";
+"Ayu.BackgroundChoice.Intro" = "**How should the app stay connected?**\nTo catch deleted messages and show notifications while the app is closed, it has to stay connected in the background. That costs battery, in different ways. Pick one.";
+"Ayu.BackgroundChoice.Location.Tag" = "Uses less battery";
+"Ayu.BackgroundChoice.Location.Text" = "More economical, but a location icon shows in the status bar. You need to allow location access, \"Always\" is best. The app does not use your location and sends it nowhere.";
+"Ayu.BackgroundChoice.Audio.Tag" = "Uses more battery";
+"Ayu.BackgroundChoice.Audio.Text" = "No icons and no permissions, but the battery drains faster. The app quietly plays silence, so iOS does not let it sleep.";
+"Ayu.BackgroundChoice.Off" = "Turn off";
+"Ayu.BackgroundChoice.Off.Tag" = "No battery use";
+"Ayu.BackgroundChoice.Off.Text" = "Like regular Telegram: the app sleeps in the background. Deleted messages are not caught and there are no notifications in the background.";
+"Ayu.BackgroundChoice.Note" = "You can change this any time: AyuGram settings, Messages, Background mode. To see how much battery the app uses, open iOS Settings, Battery.";
 "Ayu.NotificationPicture" = "Download picture";
 "Ayu.AISection" = "Search and AI";
 "Ayu.SearchEngine" = "Search engine";
@@ -946,7 +949,7 @@
 /* Round two: assistant entry, backups, catalog wording */
 "Ayu.CopilotMenu" = "AI: analyze this chat";
 "Ayu.Sub.AssistantWhere" = "To open the assistant, use the AI assistant row in Settings, next to AyuGram.";
-"Ayu.Sub.Background" = "Keep the app awake in the background (uses battery)";
+"Ayu.Sub.Background" = "Keeps the app connected in the background so deleted messages are not missed";
 "Ayu.Catalog.Verdict.clean" = "Checked, nothing suspicious";
 "Ayu.Catalog.Verdict.warn" = "Has warnings";
 "Ayu.Catalog.Verdict.danger" = "Dangerous code";

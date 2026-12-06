@@ -112,6 +112,11 @@ public func chatMessageGalleryControllerData(
     if message.id.peerId.namespace == Namespaces.Peer.CloudUser && message.id.namespace != Namespaces.Message.Cloud {
         standalone = true
     }
+    // The kept copy of a deleted message is not in the media index of its chat, so the gallery of the chat cannot find it
+    // and would open another photo: show the message on its own.
+    if message.ayuHistory?.deletedAt != nil {
+        standalone = true
+    }
     var candidateMedia = message.effectiveMedia
     if case let .richTextMedia(mediaId) = mediaSubject {
         standalone = true

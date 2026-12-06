@@ -14,9 +14,10 @@ public enum AyuGramBackgroundMode: String, CaseIterable {
             if let raw = UserDefaults.standard.string(forKey: AyuGramBackgroundMode.key), let value = AyuGramBackgroundMode(rawValue: raw) {
                 return value
             }
-            // Like the original app: in the background it sleeps. The modes that keep it awake cost battery
-            // all day and only matter to someone who wants notifications without push.
-            return .off
+            // The app stays connected in the background, so deleted and edited messages are caught while it is not open.
+            // Silent audio needs no permission. Location was the default in build 300030 and was dropped: its status bar
+            // icon bothered the owner. It is still in the picker.
+            return .audio
         }
         set {
             UserDefaults.standard.set(newValue.rawValue, forKey: AyuGramBackgroundMode.key)

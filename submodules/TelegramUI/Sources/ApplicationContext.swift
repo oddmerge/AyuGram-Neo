@@ -1,5 +1,6 @@
 // MARK: Swiftgram
 import SGSimpleSettings
+import SGSettingsUI
 import Foundation
 import UIKit
 import Intents
@@ -132,6 +133,10 @@ final class AuthorizedApplicationContext {
     private var currentTermsOfServiceUpdate: TermsOfServiceUpdate?
     private var currentPermissionsController: PermissionController?
     private var currentPermissionsState: PermissionState?
+    
+    // MARK: Swiftgram
+    private var didOfferBackgroundChoice = false
+    private let backgroundChoiceDisposable = MetaDisposable()
     
     private let unlockedStatePromise = Promise<Bool>()
     var unlockedState: Signal<Bool, NoError> {
@@ -758,6 +763,8 @@ final class AuthorizedApplicationContext {
                         controller.dismiss(completion: {})
                     }
                     strongSelf.currentPermissionsState = nil
+                    // MARK: Swiftgram
+                    strongSelf.offerBackgroundChoice()
                 }
             }))
         }
@@ -890,7 +897,37 @@ final class AuthorizedApplicationContext {
         self.termsOfServiceProceedToBotDisposable.dispose()
         self.watchNavigateToMessageDisposable.dispose()
         self.permissionsDisposable.dispose()
+        self.backgroundChoiceDisposable.dispose()
         self.scheduledCallPeerDisposable.dispose()
+    }
+    
+    // MARK: Swiftgram
+    /// The first time the app opens after the choice appeared, asks how it should stay connected while it is closed (see
+    /// `AyuGramBackgroundChoice`). It waits until Telegram's own permission questions are done, the app is on screen and the chat list is ready.
+    private func offerBackgroundChoice() {
+        if self.didOfferBackgroundChoice || !AyuGramBackgroundChoice.needsAsking {
+            return
+        }
+        self.didOfferBackgroundChoice = true
+        let ready = combineLatest(queue: .mainQueue(), self.isReady.get(), self.context.sharedContext.applicationBindings.applicationInForeground)
+        |> filter { isReady, inForeground in
+            return isReady && inForeground
+        }
+        |> take(1)
+        |> delay(1.5, queue: Queue.mainQueue())
+        self.backgroundChoiceDisposable.set((ready
+        |> deliverOnMainQueue).start(next: { [weak self] _ in
+            guard let self, AyuGramBackgroundChoice.needsAsking else {
+                return
+            }
+            let controller = ayuGramBackgroundChoiceController(context: self.context, completion: { mode in
+                // The sheet is closing. Applying the mode a moment later keeps the system's own location question from opening on top of it.
+                Queue.mainQueue().after(0.4, {
+                    AyuGramBackgroundMode.current = mode
+                })
+            })
+            self.rootController.pushViewController(controller)
+        }))
     }
     
     func openNotificationSettings() {

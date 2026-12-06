@@ -306,6 +306,7 @@ private func ayuMessagesPage(_ e: AyuSettingsEnvironment) -> AyuSettingsPage {
                 let modes: [AyuGramBackgroundMode] = [.off, .audio, .location, .audioAndLocation]
                 e.choose(options: modes.map { mode in
                     (title: e.s(mode.titleKey), selected: mode == AyuGramBackgroundMode.current, apply: {
+                        AyuGramBackgroundChoice.markAsked()
                         AyuGramBackgroundMode.current = mode
                         e.refresh()
                     })

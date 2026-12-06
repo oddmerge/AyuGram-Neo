@@ -109,7 +109,7 @@ private typealias DeletedChatsItem = (chat: AyuGramDeletedChat, peer: EnginePeer
 /// open a chat to read it, save it as an archive, or remove it from the list. The list of
 /// kept messages is grouped into private chats, groups and channels and can be searched
 /// by chat name, username, author or text.
-func ayuGramDeletedChatsController(context: AccountContext, onlyPeers: Set<Int64>? = nil, keptMessages: Bool = false) -> ViewController {
+func ayuGramDeletedChatsController(context: AccountContext, onlyPeers: Set<Int64>? = nil, keptMessages: Bool = false, titleKey: String? = nil) -> ViewController {
     var openImpl: ((AyuGramDeletedChat, EnginePeer?) -> Void)?
     let query = ValuePromise<String>("", ignoreRepeated: true)
     let arguments = DeletedChatsArguments(context: context, open: { chat, peer in openImpl?(chat, peer) }, search: { value in query.set(value) })
@@ -183,7 +183,7 @@ func ayuGramDeletedChatsController(context: AccountContext, onlyPeers: Set<Int64
         } else {
             entries.append(.info(900000, infoSection, i18n("Ayu.DeletedChatsInfo", locale)))
         }
-        let state = ItemListControllerState(presentationData: ItemListPresentationData(presentationData), title: .text(i18n(keptMessages ? "Ayu.ViewDeleted" : "Ayu.DeletedChats", locale)), leftNavigationButton: nil, rightNavigationButton: nil, backNavigationButton: ItemListBackButton(title: presentationData.strings.Common_Back))
+        let state = ItemListControllerState(presentationData: ItemListPresentationData(presentationData), title: .text(i18n(titleKey ?? (keptMessages ? "Ayu.ViewDeleted" : "Ayu.DeletedChats"), locale)), leftNavigationButton: nil, rightNavigationButton: nil, backNavigationButton: ItemListBackButton(title: presentationData.strings.Common_Back))
         return (state, (ItemListNodeState(presentationData: ItemListPresentationData(presentationData), entries: entries, style: .blocks), arguments))
     }
     let controller = ItemListController(context: context, state: signal)
