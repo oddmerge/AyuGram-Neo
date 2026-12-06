@@ -82,6 +82,6 @@ python3 tools/build_ipa.py --api-id <id> --api-hash <hash> --bundle-id com.examp
 
 ## Благодарности и лицензия
 
-Спасибо авторам [AyuGram for iOS](https://github.com/mapix3/AyuGram-iOS) (mapix3), [Swiftgram](https://github.com/Swiftgram/Telegram-iOS) и [Telegram for iOS](https://github.com/TelegramMessenger/Telegram-iOS). Лицензия GPL-2.0, как у них, текст в [LICENSE](LICENSE).
+Спасибо авторам [Swiftgram](https://github.com/Swiftgram/Telegram-iOS) и [Telegram for iOS](https://github.com/TelegramMessenger/Telegram-iOS). Лицензия GPL-2.0, как у них, текст в [LICENSE](LICENSE).
 
 К Telegram, Swiftgram и авторам AyuGram проект отношения не имеет.
