@@ -978,6 +978,9 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
             guard let self, self.isNodeLoaded, let message = self.chatDisplayNode.historyNode.messageInCurrentHistoryView(message.id)?._asMessage() else {
                 return false
             }
+            if message.hasMediaViewTimer || message.media.first is TelegramMediaExpiredContent {
+                self.context.engine.ayuGramPrefetchDisappearingMediaIfNeeded(messageId: message.id)
+            }
             if let request = walletTonConnectRequestRoute(message: EngineMessage(message), accountPeerId: self.context.account.peerId) {
                 guard WalletConfiguration.with(appConfiguration: self.context.currentAppConfiguration.with { $0 }).isAvailable else {
                     self.refreshWalletAvailability(available: { [weak self] in

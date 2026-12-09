@@ -97,6 +97,38 @@ func ayuGramDeleteReceivedCloudMessages(transaction: Transaction, mediaBox: Medi
     }
 }
 
+/// Retain the stored part of a private chat or basic group before clearing its history.
+func ayuGramRetainClearedHistory(transaction: Transaction, mediaBox: MediaBox, peerId: PeerId, through maxId: MessageId.Id) {
+    guard maxId > 0 else {
+        return
+    }
+    let ids = transaction.messageIdsInRange(peerId: peerId, namespace: Namespaces.Message.Cloud, range: 1 ... maxId, limit: 0)
+    ayuGramDeleteReceivedCloudMessages(transaction: transaction, mediaBox: mediaBox, ids: ids)
+    transaction.recordMessageHistoryDeletion(peerId: peerId, namespace: Namespaces.Message.Cloud, range: 1 ... maxId)
+    transaction.removeHole(peerId: peerId, threadId: nil, namespace: Namespaces.Message.Cloud, space: .everywhere, range: 1 ... min(maxId, Int32.max - 1))
+    raiseHistoryAnchor(transaction: transaction, peerId: peerId, to: maxId)
+}
+
+/// A clear can be sent as a service message at the same id as the old last message.
+/// Keep that message under its original id when there is a local copy of it.
+func ayuGramRetainServerClearedHistory(transaction: Transaction, mediaBox: MediaBox, message: StoreMessage) -> Bool {
+    guard AyuGramSettings.shared.snapshot.messageHistory, case let .Id(id) = message.id,
+          id.namespace == Namespaces.Message.Cloud, id.peerId != (transaction.getState() as? AuthorizedAccountState)?.peerId,
+          id.peerId.namespace == Namespaces.Peer.CloudUser || id.peerId.namespace == Namespaces.Peer.CloudGroup,
+          ayuGramIsHistoryClear(message) else {
+        return false
+    }
+    ayuGramRetainClearedHistory(transaction: transaction, mediaBox: mediaBox, peerId: id.peerId, through: id.id)
+    return transaction.getMessage(id)?.flags.contains(.AyuLocallyDeleted) == true
+}
+
+func ayuGramIsHistoryClear(_ message: StoreMessage) -> Bool {
+    return message.media.contains {
+        guard let action = $0 as? TelegramMediaAction, case .historyCleared = action.action else { return false }
+        return true
+    }
+}
+
 func ayuGramRecordEdit(transaction: Transaction, mediaBox: MediaBox, id: MessageId, updated: StoreMessage) -> AyuHistoryMessageAttribute? {
     guard let previous = transaction.getMessage(id), previous.ayuHistory?.deletedAt == nil else { return nil }
     // Reactions, view counters and refreshed file references also arrive as

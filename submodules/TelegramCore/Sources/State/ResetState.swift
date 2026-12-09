@@ -285,8 +285,10 @@ private func writeAccountReset(postbox: Postbox, network: Network, accountPeerId
             var unconfirmedTops: [StoreMessage] = []
             for message in topMessages {
                 if accountPastTheAnswer, case let .Id(id) = message.id, id.peerId.namespace == Namespaces.Peer.CloudUser || id.peerId.namespace == Namespaces.Peer.CloudGroup {
-                    unconfirmedTops.append(message)
-                } else {
+                    if !ayuGramIsHistoryClear(message) {
+                        unconfirmedTops.append(message)
+                    }
+                } else if !ayuGramRetainServerClearedHistory(transaction: transaction, mediaBox: postbox.mediaBox, message: message) {
                     confirmedTops.append(message)
                 }
             }

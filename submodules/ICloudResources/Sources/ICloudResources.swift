@@ -123,22 +123,15 @@ private func audioArtworkData(from asset: AVURLAsset) -> Data? {
 
 private func descriptionWithUrl(_ url: URL) -> ICloudFileDescription? {
     if #available(iOSApplicationExtension 9.0, iOS 9.0, *) {
-        guard url.startAccessingSecurityScopedResource() else {
-            return nil
-        }
-        
         guard let urlData = try? url.bookmarkData(options: URL.BookmarkCreationOptions.suitableForBookmarkFile, includingResourceValuesForKeys: nil, relativeTo: nil) else {
             return nil
         }
         
-        guard let values = try? url.resourceValues(forKeys: Set([.fileSizeKey])), let fileSize = values.fileSize else {
+        guard let values = try? url.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey]), values.isRegularFile == true, let fileSize = values.fileSize else {
             return nil
         }
-        
-        guard let fileName = (url.lastPathComponent as NSString).removingPercentEncoding else {
-            return nil
-        }
-        
+
+        let fileName = url.lastPathComponent
         var audioMetadata: ICloudFileDescription.AudioMetadata?
         let fileExtension = url.pathExtension.lowercased()
         var hasAudioArtwork = false
@@ -185,8 +178,6 @@ private func descriptionWithUrl(_ url: URL) -> ICloudFileDescription? {
             audioMetadata: audioMetadata
         )
         
-        url.stopAccessingSecurityScopedResource()
-        
         return result
     } else {
         return nil
@@ -195,81 +186,41 @@ private func descriptionWithUrl(_ url: URL) -> ICloudFileDescription? {
 
 public func iCloudFileDescription(_ url: URL) -> Signal<ICloudFileDescription?, NoError> {
     return Signal { subscriber in
-        var isRemote = false
-        var isCurrent = true
-        
-        if let values = try? url.resourceValues(forKeys: Set([URLResourceKey.ubiquitousItemDownloadingStatusKey])), let status = values.ubiquitousItemDownloadingStatus {
-            isRemote = true
-            if status != URLUbiquitousItemDownloadingStatus.current {
-                isCurrent = false
-            }
-        }
-        
-        if !isRemote || isCurrent {
-            subscriber.putNext(descriptionWithUrl(url))
+        let access = ICloudFileAccess(url: url)
+        let coordinator = NSFileCoordinator(filePresenter: nil)
+        let intent = NSFileAccessIntent.readingIntent(with: url, options: [.withoutChanges])
+        coordinator.coordinate(with: [intent], queue: iCloudFileAccessQueue, byAccessor: { error in
+            defer { withExtendedLifetime(access) {} }
+            let description = error == nil ? descriptionWithUrl(intent.url) : nil
+            subscriber.putNext(description)
             subscriber.putCompletion()
-            return EmptyDisposable
-        } else {
-            final class WrappedQuery {
-                let query = NSMetadataQuery()
-            }
-            
-            let query = WrappedQuery()
-            query.query.searchScopes = [NSMetadataQueryUbiquitousDocumentsScope, NSMetadataQueryAccessibleUbiquitousExternalDocumentsScope]
-            query.query.predicate = NSPredicate(format: "%K.lastPathComponent == %@", NSMetadataItemFSNameKey, url.lastPathComponent)
-            query.query.valueListAttributes = [NSMetadataItemFSSizeKey]
-            
-            let observer = NotificationCenter.default.addObserver(forName: NSNotification.Name.NSMetadataQueryDidFinishGathering, object: query, queue: OperationQueue.main, using: { notification in
-                query.query.disableUpdates()
-                
-                guard let metadataItem = query.query.results.first as? NSMetadataItem else {
-                    query.query.enableUpdates()
-                    return
-                }
-                
-                query.query.stop()
-                
-                guard let fileSize = metadataItem.value(forAttribute: NSMetadataItemFSSizeKey) as? NSNumber, fileSize != 0 else {
-                    subscriber.putNext(nil)
-                    subscriber.putCompletion()
-                    return
-                }
-                
-                subscriber.putNext(descriptionWithUrl(url))
-                subscriber.putCompletion()
-            })
-            
-            query.query.start()
-            
-            return ActionDisposable {
-                Queue.mainQueue().async {
-                    query.query.stop()
-                    NotificationCenter.default.removeObserver(observer)
-                }
-            }
+        })
+        return ActionDisposable {
+            coordinator.cancel()
         }
     }
+    |> timeout(60.0, queue: .concurrentDefaultQueue(), alternate: .single(nil))
 }
 
-private final class ICloudFileResourceCopyItem: EngineRawMediaResourceDataFetchCopyLocalItem {
+private let iCloudFileAccessQueue: OperationQueue = {
+    let queue = OperationQueue()
+    queue.qualityOfService = .userInitiated
+    return queue
+}()
+
+private final class ICloudFileAccess {
     private let url: URL
+    private let hasSecurityScope: Bool
     
     init(url: URL) {
         self.url = url
+        self.hasSecurityScope = url.startAccessingSecurityScopedResource()
     }
     
     deinit {
-        self.url.stopAccessingSecurityScopedResource()
-    }
-    
-    func copyTo(url: URL) -> Bool {
-        var success = true
-        do {
-            try FileManager.default.copyItem(at: self.url, to: url)
-        } catch {
-            success = false
+        if self.hasSecurityScope {
+            self.url.stopAccessingSecurityScopedResource()
         }
-        return success
     }
 }
 
@@ -288,22 +239,16 @@ public func fetchICloudFileResource(resource: ICloudFileResource) -> Signal<Engi
             return EmptyDisposable
         }
         
-        var isRemote = false
-        var isCurrent = true
-        
-        if let values = try? url.resourceValues(forKeys: Set([URLResourceKey.ubiquitousItemDownloadingStatusKey])), let status = values.ubiquitousItemDownloadingStatus {
-            isRemote = true
-            if status != URLUbiquitousItemDownloadingStatus.current {
-                isCurrent = false
+        let access = ICloudFileAccess(url: url)
+        let fileCoordinator = NSFileCoordinator(filePresenter: nil)
+        let fileAccessIntent = NSFileAccessIntent.readingIntent(with: url, options: [.withoutChanges])
+        fileCoordinator.coordinate(with: [fileAccessIntent], queue: iCloudFileAccessQueue, byAccessor: { error in
+            defer { withExtendedLifetime(access) {} }
+            guard error == nil else {
+                subscriber.putError(.generic)
+                return
             }
-        }
-        
-        guard url.startAccessingSecurityScopedResource() else {
-            subscriber.putCompletion()
-            return EmptyDisposable
-        }
-        
-        let complete = {
+            let url = fileAccessIntent.url
             if resource.thumbnail {
                 let tempFile = EngineTempBox.shared.tempFile(fileName: "thumb.jpg")
                 var data = Data()
@@ -323,26 +268,17 @@ public func fetchICloudFileResource(resource: ICloudFileResource) -> Signal<Engi
                     subscriber.putNext(.moveTempFile(file: tempFile))
                 }
             } else {
-                subscriber.putNext(.copyLocalItem(ICloudFileResourceCopyItem(url: url)))
+                let tempFile = EngineTempBox.shared.tempFile(fileName: "document")
+                do {
+                    try FileManager.default.copyItem(atPath: url.path, toPath: tempFile.path)
+                    subscriber.putNext(.moveTempFile(file: tempFile))
+                } catch {
+                    EngineTempBox.shared.dispose(tempFile)
+                    subscriber.putError(.generic)
+                    return
+                }
             }
             subscriber.putCompletion()
-        }
-        
-        if !isRemote || isCurrent {
-            //url.stopAccessingSecurityScopedResource()
-            complete()
-            return EmptyDisposable
-        }
-        
-        let fileCoordinator = NSFileCoordinator(filePresenter: nil)
-        let fileAccessIntent = NSFileAccessIntent.readingIntent(with: url, options: [.withoutChanges])
-        fileCoordinator.coordinate(with: [fileAccessIntent], queue: OperationQueue.main, byAccessor: { error in
-            if error == nil {
-                //url.stopAccessingSecurityScopedResource()
-                complete()
-            } else {
-                subscriber.putCompletion()
-            }
         })
         
         return ActionDisposable {

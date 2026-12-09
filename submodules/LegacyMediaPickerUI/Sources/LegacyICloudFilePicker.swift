@@ -9,6 +9,8 @@ import TelegramCore
 private class DocumentPickerViewController: UIDocumentPickerViewController {
     var forceDarkTheme = false
     var didDisappear: (() -> Void)?
+    // UIKit's delegate is weak and the host can be dismissed before the selection is delivered.
+    var pickerDelegate: UIDocumentPickerDelegate?
     
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -21,7 +23,9 @@ private class DocumentPickerViewController: UIDocumentPickerViewController {
     override func viewDidDisappear(_ animated: Bool) {
         super.viewDidDisappear(animated)
         
-        self.didDisappear?()
+        if self.isBeingDismissed || self.presentingViewController == nil {
+            self.didDisappear?()
+        }
     }
 }
 
@@ -185,14 +189,20 @@ public func legacyICloudFilePicker(theme: PresentationTheme, mode: LegacyICloudF
             if let window = legacyController.view.window {
                 controller.popoverPresentationController?.sourceView = window
                 controller.popoverPresentationController?.sourceRect = CGRect(origin: CGPoint(x: window.bounds.width / 2.0, y: window.bounds.size.height - 1.0), size: CGSize(width: 1.0, height: 1.0))
-                window.rootViewController?.present(controller, animated: true)
                 legacyController.presentationCompleted = nil
                 legacyController.pickerPresentationRequested(controller)
+                controller.pickerDelegate = legacyController
+                window.rootViewController?.present(controller, animated: true)
             }
         }
     }
     
+    var didDismiss = false
     dismissImpl = { [weak legacyController] in
+        guard !didDismiss else {
+            return
+        }
+        didDismiss = true
         if let legacyController = legacyController {
             legacyController.dismiss()
         }

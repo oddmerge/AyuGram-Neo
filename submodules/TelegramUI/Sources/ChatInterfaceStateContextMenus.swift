@@ -1700,23 +1700,28 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
             }
         }
         
+        if !isCopyProtected, let expired = ayuGramExpiredMediaForSaving(context: context, message: message) {
+            actions.append(.action(ContextMenuActionItem(text: expired.isVideo ? chatPresentationInterfaceState.strings.Gallery_SaveVideo : chatPresentationInterfaceState.strings.Gallery_SaveImage, icon: { theme in
+                return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Save"), color: theme.actionSheet.primaryTextColor)
+            }, action: { _, f in
+                f(.default)
+                ayuGramSaveExpiredMedia(context: context, path: expired.path, isVideo: expired.isVideo, present: { controller in
+                    controllerInteraction.presentControllerInCurrent(controller, nil)
+                })
+            })))
+        }
+
         if !isCopyProtected, let disappearing = ayuGramDisappearingMedia(EngineMessage(message)) {
-            var alreadyOffered = false
-            if case .image = disappearing, ayuPrivateMediaDisplayMessage(message) != nil {
-                alreadyOffered = true
-            }
-            if !alreadyOffered {
-                actions.append(.action(ContextMenuActionItem(text: ayuGramDisappearingMediaSaveTitle(disappearing, strings: chatPresentationInterfaceState.strings), icon: { theme in
-                    return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Save"), color: theme.actionSheet.primaryTextColor)
-                }, action: { _, f in
-                    f(.default)
-                    ayuGramSaveDisappearingMedia(context: context, message: EngineMessage(message), presentOverlay: { c in
-                        controllerInteraction.presentControllerInCurrent(c, nil)
-                    }, presentShare: { c in
-                        controllerInteraction.navigationController()?.present(c, animated: true)
-                    })
-                })))
-            }
+            actions.append(.action(ContextMenuActionItem(text: ayuGramDisappearingMediaSaveTitle(disappearing, strings: chatPresentationInterfaceState.strings), icon: { theme in
+                return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Save"), color: theme.actionSheet.primaryTextColor)
+            }, action: { _, f in
+                f(.default)
+                ayuGramSaveDisappearingMedia(context: context, message: EngineMessage(message), presentOverlay: { c in
+                    controllerInteraction.presentControllerInCurrent(c, nil)
+                }, presentShare: { c in
+                    controllerInteraction.navigationController()?.present(c, animated: true)
+                })
+            })))
         }
         
         var downloadableMediaResourceInfos: [String] = []

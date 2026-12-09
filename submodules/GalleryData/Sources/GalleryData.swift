@@ -98,17 +98,32 @@ public func chatMessageGalleryControllerData(
     chatLocation: ChatLocation?,
     chatFilterTag: EngineMemoryBuffer?,
     chatLocationContextHolder: Atomic<ChatLocationContextHolder?>?,
-    message: EngineRawMessage,
+    message originalMessage: EngineRawMessage,
     mediaSubject: GalleryMediaSubject? = nil,
     navigationController: NavigationController?,
     standalone: Bool,
     reverseMessageGalleryOrder: Bool,
     mode: ChatControllerInteractionOpenMessageMode,
-    source: GalleryControllerItemSource?,
+    source originalSource: GalleryControllerItemSource?,
     synchronousLoad: Bool,
-    actionInteraction: GalleryControllerActionInteraction?
+    actionInteraction originalActionInteraction: GalleryControllerActionInteraction?
 ) -> ChatMessageGalleryControllerData? {
     var standalone = standalone
+    let message: EngineRawMessage
+    let source: GalleryControllerItemSource?
+    let actionInteraction: GalleryControllerActionInteraction?
+    if let archivedMedia = originalMessage.ayuArchivedExpiredMedia {
+        message = originalMessage.withUpdatedMedia([archivedMedia]).withUpdatedAttributes(originalMessage.attributes.filter {
+            !($0 is AutoremoveTimeoutMessageAttribute) && !($0 is AutoclearTimeoutMessageAttribute)
+        })
+        standalone = true
+        source = nil
+        actionInteraction = nil
+    } else {
+        message = originalMessage
+        source = originalSource
+        actionInteraction = originalActionInteraction
+    }
     if message.id.peerId.namespace == Namespaces.Peer.CloudUser && message.id.namespace != Namespaces.Message.Cloud {
         standalone = true
     }

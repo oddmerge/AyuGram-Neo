@@ -46,6 +46,7 @@ import WalletSendScreen
 import ChatMediaEditorScreen
 import ChatMediaSend
 import BrowserUI
+import SGStrings
 
 extension ChatControllerImpl {
     enum AttachMenuSubject {
@@ -1471,6 +1472,12 @@ extension ChatControllerImpl {
                     strongSelf.enqueueMediaMessageDisposable.set((combineLatest(signals)
                     |> deliverOnMainQueue).startStrict(next: { results in
                         if let strongSelf = self {
+                            if results.allSatisfy({ $0 == nil }) {
+                                let strings = strongSelf.presentationData.strings
+                                let controller = textAlertController(context: strongSelf.context, title: nil, text: i18n("Ayu.AttachmentFileReadError", strings.baseLanguageCode), actions: [TextAlertAction(type: .defaultAction, title: strings.Common_OK, action: {})])
+                                strongSelf.present(controller, in: .window(.root))
+                                return
+                            }
                             let replyMessageSubject = strongSelf.presentationInterfaceState.interfaceState.replyMessageSubject
 
                             for item in results {

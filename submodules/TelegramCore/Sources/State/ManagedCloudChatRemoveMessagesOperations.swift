@@ -359,7 +359,9 @@ private func removeChat(transaction: Transaction, postbox: Postbox, network: Net
         |> then(deleteUser)
         |> then(reportSignal)
         |> then(postbox.transaction { transaction -> Void in
-            _internal_clearHistory(transaction: transaction, mediaBox: postbox.mediaBox, peerId: peer.id, threadId: nil, namespaces: .all)
+            if let topMessageId = operation.topMessageId {
+                ayuGramRetainClearedHistory(transaction: transaction, mediaBox: postbox.mediaBox, peerId: peer.id, through: topMessageId.id)
+            }
         })
     } else if peer.id.namespace == Namespaces.Peer.CloudUser {
         if let inputPeer = apiInputPeer(peer) {
@@ -378,7 +380,9 @@ private func removeChat(transaction: Transaction, postbox: Postbox, network: Net
             return requestClearHistory(postbox: postbox, network: network, stateManager: stateManager, inputPeer: inputPeer, maxId: operation.topMessageId?.id ?? Int32.max - 1, justClear: false, minTimestamp: nil, maxTimestamp: nil, type: operation.deleteGloballyIfPossible ? .forEveryone : .forLocalPeer, once: once)
             |> then(reportSignal)
             |> then(postbox.transaction { transaction -> Void in
-                _internal_clearHistory(transaction: transaction, mediaBox: postbox.mediaBox, peerId: peer.id, threadId: nil, namespaces: .not(Namespaces.Message.allNonRegular))
+                if let topMessageId = operation.topMessageId {
+                    ayuGramRetainClearedHistory(transaction: transaction, mediaBox: postbox.mediaBox, peerId: peer.id, through: topMessageId.id)
+                }
             })
         } else {
             return .complete()

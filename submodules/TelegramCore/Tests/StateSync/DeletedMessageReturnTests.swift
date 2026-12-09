@@ -75,6 +75,29 @@ final class DeletedMessageReturnTests: StateSyncTestCase {
 
         XCTAssertNil(self.fixture.message(self.messageId(peerId, 12)), "the fill wrote a message back under the cleared top")
         XCTAssertNil(self.fixture.message(self.messageId(peerId, 10)), "the fill wrote a message back under the cleared top")
+        XCTAssertEqual(self.fixture.message(self.messageId(peerId, 20))?.flags.contains(.AyuLocallyDeleted), true)
+    }
+
+    func testServerHistoryClearKeepsTheLastMessageAndLeavesNewerMessagesAlone() {
+        self.fixture.seedAccount(state: self.state(pts: 100))
+        let peerId = self.seedUserChat(500)
+        let oldId = self.messageId(peerId, 20)
+        let newId = self.messageId(peerId, 21)
+        self.fixture.storeMessage(peerId: peerId, id: oldId.id, timestamp: self.baseDate, authorId: peerId, text: "original")
+        self.fixture.storeMessage(peerId: peerId, id: newId.id, timestamp: self.baseDate + 1, authorId: peerId, text: "new")
+        let cleared = StoreMessage(id: oldId, customStableId: nil, globallyUniqueId: nil, groupingKey: nil, threadId: nil, timestamp: self.baseDate, flags: [], tags: [], globalTags: [], localTags: [], forwardInfo: nil, authorId: nil, text: "", attributes: [], media: [TelegramMediaAction(action: .historyCleared)])
+
+        self.fixture.transaction { transaction -> Void in
+            let mediaBox = self.fixture.postbox.mediaBox
+            XCTAssertTrue(ayuGramRetainServerClearedHistory(transaction: transaction, mediaBox: mediaBox, message: cleared))
+            XCTAssertTrue(ayuGramRetainServerClearedHistory(transaction: transaction, mediaBox: mediaBox, message: cleared))
+            XCTAssertFalse(ayuGramDeletedChatPeers(transaction: transaction).contains(peerId.toInt64()))
+        }
+
+        XCTAssertEqual(self.fixture.message(oldId)?.text, "original")
+        XCTAssertEqual(self.fixture.message(oldId)?.flags.contains(.AyuLocallyDeleted), true)
+        XCTAssertEqual(self.fixture.message(newId)?.text, "new")
+        XCTAssertEqual(self.fixture.message(newId)?.flags.contains(.AyuLocallyDeleted), false)
     }
 
     // MARK: - P3: fills skip the ids of queued deletions

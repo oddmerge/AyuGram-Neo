@@ -50,6 +50,7 @@ public final class SeedConfiguration {
     public let getGlobalNotificationSettings: (Transaction) -> PostboxGlobalNotificationSettings?
     public let defaultGlobalNotificationSettings: PostboxGlobalNotificationSettings
     public let mergeMessageAttributes: ([MessageAttribute], inout [MessageAttribute]) -> Void
+    let mergeMessageMedia: (MessageId, () -> [Media], [Media]) -> [Media]
     public let decodeMessageThreadInfo: (CodableEntry) -> Message.AssociatedThreadInfo?
     public let decodeAutoremoveTimeout: (CachedPeerData) -> Int32?
     public let decodeDisplayPeerAsRegularChat: (CachedPeerData) -> Bool
@@ -123,7 +124,8 @@ public final class SeedConfiguration {
         messageCounterKeptOutVersion: @escaping (MessageCounterKind, [MessageAttribute], [Media]) -> ([MessageAttribute], [Media]) = { _, attributes, media in (attributes, media) },
         messageHistoryAnchoredNamespaces: [PeerId.Namespace: Set<MessageId.Namespace>] = [:],
         initialMessageHistoryAnchor: @escaping (Transaction, PeerId, MessageId.Namespace) -> MessageHistoryAnchor = { _, _, _ in .none },
-        storedMessageHistoryAnchor: @escaping (Transaction, PeerId, MessageId.Namespace, MessageHistoryAnchor) -> MessageHistoryAnchor = { _, _, _, anchor in anchor }
+        storedMessageHistoryAnchor: @escaping (Transaction, PeerId, MessageId.Namespace, MessageHistoryAnchor) -> MessageHistoryAnchor = { _, _, _, anchor in anchor },
+        mergeMessageMedia: @escaping (MessageId, () -> [Media], [Media]) -> [Media] = { _, _, media in media }
     ) {
         self.globalMessageIdsPeerIdNamespaces = globalMessageIdsPeerIdNamespaces
         self.initializeChatListWithHole = initializeChatListWithHole
@@ -142,6 +144,7 @@ public final class SeedConfiguration {
         self.getGlobalNotificationSettings = getGlobalNotificationSettings
         self.defaultGlobalNotificationSettings = defaultGlobalNotificationSettings
         self.mergeMessageAttributes = mergeMessageAttributes
+        self.mergeMessageMedia = mergeMessageMedia
         self.decodeMessageThreadInfo = decodeMessageThreadInfo
         self.decodeAutoremoveTimeout = decodeAutoremoveTimeout
         self.decodeDisplayPeerAsRegularChat = decodeDisplayPeerAsRegularChat

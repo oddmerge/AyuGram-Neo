@@ -1655,7 +1655,7 @@ func fetchChatListHole(postbox: Postbox, network: Network, accountPeerId: PeerId
                 Logger.shared.log("State", "chat list hole fill: the answers are \(Int(FetchedAnswerAge.now() - fetchStartedAt)) s old, older than the record of recent deletions keeps one; writing nothing, fetching the page again")
                 return false
             }
-            writeFetchedChatListPage(transaction: transaction, accountPeerId: accountPeerId, groupId: groupId, hole: hole, fetchedChats: fetchedChats, additionalPeers: additionalPeers, additionalMessages: additionalMessages, fetchStartedAt: fetchStartedAt, folderChangeMark: answer.folderChangeMark, pinnedWriteMark: answer.pinnedWriteMark, writesChannelStates: true, counterMark: answer.counterMark)
+            writeFetchedChatListPage(transaction: transaction, mediaBox: postbox.mediaBox, accountPeerId: accountPeerId, groupId: groupId, hole: hole, fetchedChats: fetchedChats, additionalPeers: additionalPeers, additionalMessages: additionalMessages, fetchStartedAt: fetchStartedAt, folderChangeMark: answer.folderChangeMark, pinnedWriteMark: answer.pinnedWriteMark, writesChannelStates: true, counterMark: answer.counterMark)
             return true
         })
         |> mapToSignal { written -> Signal<Never, NoError> in
@@ -1694,7 +1694,7 @@ private func queuedGroupedPeersPeerIds(transaction: Transaction) -> Set<PeerId> 
 }
 
 /// `counterMark`: the counter changes noted before the page's request went out (a key changed since takes nothing).
-func writeFetchedChatListPage(transaction: Transaction, accountPeerId: PeerId, groupId: PeerGroupId, hole: ChatListHole, fetchedChats: FetchedChatList, additionalPeers: AccumulatedPeers, additionalMessages: [StoreMessage], fetchStartedAt: Double, folderChangeMark: Int64, pinnedWriteMark: Int64?, writesChannelStates: Bool, counterMark: Int64? = nil) {
+func writeFetchedChatListPage(transaction: Transaction, mediaBox: MediaBox, accountPeerId: PeerId, groupId: PeerGroupId, hole: ChatListHole, fetchedChats: FetchedChatList, additionalPeers: AccumulatedPeers, additionalMessages: [StoreMessage], fetchStartedAt: Double, folderChangeMark: Int64, pinnedWriteMark: Int64?, writesChannelStates: Bool, counterMark: Int64? = nil) {
     updatePeers(transaction: transaction, accountPeerId: accountPeerId, peers: fetchedChats.peers.union(with: additionalPeers))
     _internal_applyFetchedChatInputStates(transaction: transaction, accountPeerId: accountPeerId, inputStates: fetchedChats.inputStates)
     for (thread, draft) in fetchedChats.threadInputStates {
@@ -1717,7 +1717,10 @@ func writeFetchedChatListPage(transaction: Transaction, accountPeerId: PeerId, g
     // stored, as after a deletion that lands once the top message is stored. One edited while the answers
     // were in flight is stored as its edit (owner decision 2026-10-25).
     let topMessages = fetchedMessagesWithRecentEdits(transaction: transaction, messages: fetchedMessagesWithoutRecentDeletions(transaction: transaction, messages: fetchedChats.storeMessages, logTag: "State", logPrefix: "chat list hole fill, top messages"), since: fetchStartedAt, logTag: "State", logPrefix: "chat list hole fill, top messages")
-    let _ = transaction.addMessages(topMessages, location: .UpperHistoryBlock)
+    let remainingTopMessages = topMessages.filter {
+        !ayuGramRetainServerClearedHistory(transaction: transaction, mediaBox: mediaBox, message: $0)
+    }
+    let _ = transaction.addMessages(remainingTopMessages, location: .UpperHistoryBlock)
     // A forum's topic tops are not its top: stored apart, under R2's hole, they clear none (R3).
     let topicTopMessages = fetchedMessagesWithRecentEdits(transaction: transaction, messages: fetchedMessagesWithoutRecentDeletions(transaction: transaction, messages: fetchedChats.topicTopMessages, logTag: "State", logPrefix: "chat list hole fill, topic tops"), since: fetchStartedAt, logTag: "State", logPrefix: "chat list hole fill, topic tops")
     let _ = transaction.addMessages(topicTopMessages, location: .Random)

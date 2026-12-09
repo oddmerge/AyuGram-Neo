@@ -227,8 +227,9 @@ func ayuGramCompleteEditSnapshot(transaction: Transaction, id: MessageId, update
 
 private let ayuGramKeptMediaLimit: Int64 = 50 * 1024 * 1024
 
-private func ayuGramKeptCopy(mediaBox: MediaBox, resource: MediaResource, fallbackExtension: String) -> LocalFileReferenceMediaResource? {
-    guard let path = mediaBox.completedResourcePath(resource), let size = (try? FileManager.default.attributesOfItem(atPath: path)[.size]) as? NSNumber, size.int64Value > 0, size.int64Value <= ayuGramKeptMediaLimit else { return nil }
+private func ayuGramKeptCopy(mediaBox: MediaBox, resource: MediaResource, fallbackExtension: String, sizeLimit: Int64?) -> LocalFileReferenceMediaResource? {
+    guard let path = mediaBox.completedResourceStoragePath(resource),
+          let size = MediaBoxContent.contentSize(path: path), size > 0, size <= (sizeLimit ?? Int64.max) else { return nil }
     let directory = URL(fileURLWithPath: mediaBox.basePath, isDirectory: true).appendingPathComponent("ayu-kept-media", isDirectory: true)
     do {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -237,19 +238,21 @@ private func ayuGramKeptCopy(mediaBox: MediaBox, resource: MediaResource, fallba
         values.isExcludedFromBackup = true
         try? excluded.setResourceValues(values)
         let destination = directory.appendingPathComponent(UUID().uuidString + "." + fallbackExtension)
-        try FileManager.default.copyItem(at: URL(fileURLWithPath: path), to: destination)
-        return LocalFileReferenceMediaResource(localFilePath: destination.path, randomId: Int64.random(in: Int64.min ... Int64.max), size: size.int64Value)
+        try MediaBoxContent.copyItem(atPath: path, toPath: destination.path)
+        return LocalFileReferenceMediaResource(localFilePath: destination.path, randomId: Int64.random(in: Int64.min ... Int64.max), size: size)
     } catch {
         return nil
     }
 }
 
 /// Copies the cached photos and files of a kept message out of the cache, so they stay after it is cleared.
-func ayuGramKeptMedia(mediaBox: MediaBox, media: [Media]) -> [Media] {
+func ayuGramKeptMedia(mediaBox: MediaBox, media: [Media], fullSize: Bool = false) -> [Media] {
+    let sizeLimit = fullSize ? nil : ayuGramKeptMediaLimit
     return media.map { item -> Media in
         if let image = item as? TelegramMediaImage, !(largestImageRepresentation(image.representations)?.resource is LocalFileReferenceMediaResource) {
-            for representation in image.representations.sorted(by: { $0.dimensions.width * $0.dimensions.height > $1.dimensions.width * $1.dimensions.height }) {
-                if let resource = ayuGramKeptCopy(mediaBox: mediaBox, resource: representation.resource, fallbackExtension: "jpg") {
+            let representations = fullSize ? largestImageRepresentation(image.representations).map { [$0] } ?? [] : image.representations.sorted(by: { $0.dimensions.width * $0.dimensions.height > $1.dimensions.width * $1.dimensions.height })
+            for representation in representations {
+                if let resource = ayuGramKeptCopy(mediaBox: mediaBox, resource: representation.resource, fallbackExtension: "jpg", sizeLimit: sizeLimit) {
                     let local = TelegramMediaImageRepresentation(dimensions: representation.dimensions, resource: resource, progressiveSizes: [], immediateThumbnailData: representation.immediateThumbnailData)
                     return TelegramMediaImage(imageId: MediaId(namespace: Namespaces.Media.LocalImage, id: resource.randomId), representations: [local], immediateThumbnailData: image.immediateThumbnailData, emojiMarkup: image.emojiMarkup, reference: nil, partialReference: nil, flags: image.flags)
                 }
@@ -257,7 +260,7 @@ func ayuGramKeptMedia(mediaBox: MediaBox, media: [Media]) -> [Media] {
             return item
         }
         if let file = item as? TelegramMediaFile, !(file.resource is LocalFileReferenceMediaResource), !file.isSticker, !file.isAnimatedSticker, !file.isVideoSticker, !file.isCustomEmoji {
-            if let resource = ayuGramKeptCopy(mediaBox: mediaBox, resource: file.resource, fallbackExtension: ayuGramFileExtension(file)) {
+            if let resource = ayuGramKeptCopy(mediaBox: mediaBox, resource: file.resource, fallbackExtension: ayuGramFileExtension(file), sizeLimit: sizeLimit) {
                 return TelegramMediaFile(fileId: MediaId(namespace: Namespaces.Media.LocalFile, id: resource.randomId), partialReference: nil, resource: resource, previewRepresentations: file.previewRepresentations, videoThumbnails: file.videoThumbnails, videoCover: file.videoCover, immediateThumbnailData: file.immediateThumbnailData, mimeType: file.mimeType, size: file.size, attributes: file.attributes, alternativeRepresentations: [])
             }
         }

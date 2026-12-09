@@ -1,6 +1,7 @@
 import Foundation
 import Postbox
 import SwiftSignalKit
+import SGSimpleSettings
 internal import TelegramApi
 import MtProtoKit
 
@@ -224,6 +225,14 @@ func _internal_clearHistoryInteractively(postbox: Postbox, peerId: PeerId, threa
                 var topIndex: MessageIndex?
                 if let topMessageId = transaction.getTopPeerMessageId(peerId: peerId, namespace: Namespaces.Message.Cloud), let topMessage = transaction.getMessage(topMessageId) {
                     topIndex = topMessage.index
+                }
+
+                if threadId == nil, peerId != (transaction.getState() as? AuthorizedAccountState)?.peerId,
+                   peerId.namespace == Namespaces.Peer.CloudUser || peerId.namespace == Namespaces.Peer.CloudGroup,
+                   let topIndex, AyuGramSettings.shared.snapshot.messageHistory {
+                    ayuGramRetainClearedHistory(transaction: transaction, mediaBox: postbox.mediaBox, peerId: peerId, through: topIndex.id.id)
+                    _internal_clearHistory(transaction: transaction, mediaBox: postbox.mediaBox, peerId: peerId, threadId: nil, namespaces: .not(Namespaces.Message.allNonRegular.union([Namespaces.Message.Cloud])))
+                    return
                 }
             
                 _internal_clearHistory(transaction: transaction, mediaBox: postbox.mediaBox, peerId: peerId, threadId: threadId, namespaces: .not(Namespaces.Message.allNonRegular))

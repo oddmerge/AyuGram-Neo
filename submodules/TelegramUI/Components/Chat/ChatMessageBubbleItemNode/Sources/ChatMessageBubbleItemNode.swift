@@ -7215,6 +7215,11 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                         })
                     case .openMessage:
                         if let item = self.item {
+                            if item.message.ayuArchivedExpiredMedia != nil {
+                                return .action(InternalBubbleTapAction.Action({
+                                    let _ = item.controllerInteraction.openMessage(item.message, OpenMessageParams(mode: .default))
+                                }, contextMenuOnLongPress: true))
+                            }
                             if let type = self.backgroundNode.type, case .none = type {
                                 return .optionalAction({
                                     let _ = item.controllerInteraction.openMessage(item.message, OpenMessageParams(mode: .default))

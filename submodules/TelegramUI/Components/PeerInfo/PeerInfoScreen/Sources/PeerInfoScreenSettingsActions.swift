@@ -86,15 +86,7 @@ extension PeerInfoScreenNode {
         case .stories:
             push(PeerInfoStoryGridScreen(context: self.context, peerId: self.context.account.peerId, scope: .saved))
         case .savedMessages:
-            let _ = (self.context.engine.data.get(TelegramEngine.EngineData.Item.Peer.Peer(id: self.context.account.peerId))
-            |> deliverOnMainQueue).startStandalone(next: { [weak self] peer in
-                guard let self, let peer = peer else {
-                    return
-                }
-                if let controller = self.controller, let navigationController = controller.navigationController as? NavigationController {
-                    self.context.sharedContext.navigateToChatController(NavigateToChatControllerParams(navigationController: navigationController, context: self.context, chatLocation: .peer(peer)))
-                }
-            })
+            self.controller?.push(context.sharedContext.makeChatController(context: context, chatLocation: .peer(id: context.account.peerId), subject: nil, botStart: nil, mode: .standard(.default), params: nil))
         case .recentCalls:
             push(CallListController(context: context, mode: .navigation))
         case .contacts:

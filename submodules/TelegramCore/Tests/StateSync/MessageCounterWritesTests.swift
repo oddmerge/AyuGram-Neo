@@ -228,7 +228,7 @@ final class MessageCounterWritesTests: StateSyncTestCase {
         let threadInfo = StoreMessageHistoryThreadData(data: self.topicData(top: 12), topMessageId: 12, unreadMentionCount: 1, unreadReactionCount: 0, unreadPollVoteCount: 0)
         let fetchedChats = FetchedChatList(chatPeerIds: [], peers: AccumulatedPeers(), notificationSettings: [:], ttlPeriods: [:], viewForumAsMessages: [:], readStates: [:], mentionTagSummaries: [:], reactionTagSummaries: [:], pollVoteTagSummaries: [:], channelStates: [:], storeMessages: [topicMention(false)], topMessageIds: [:], lowerNonPinnedIndex: nil, pinnedItemIds: nil, folderSummaries: [:], peerGroupIds: [:], threadInfos: [PeerAndBoundThreadId(peerId: forum, threadId: 3): threadInfo], inputStates: [])
         self.fixture.transaction { transaction -> Void in
-            writeFetchedChatListPage(transaction: transaction, accountPeerId: StateSyncFixture.accountPeerId, groupId: .root, hole: self.rootHole, fetchedChats: fetchedChats, additionalPeers: AccumulatedPeers(), additionalMessages: [], fetchStartedAt: FetchedAnswerAge.now(), folderChangeMark: transaction.chatListFolderChangeMark(), pinnedWriteMark: nil, writesChannelStates: true)
+            writeFetchedChatListPage(transaction: transaction, mediaBox: self.fixture.postbox.mediaBox, accountPeerId: StateSyncFixture.accountPeerId, groupId: .root, hole: self.rootHole, fetchedChats: fetchedChats, additionalPeers: AccumulatedPeers(), additionalMessages: [], fetchStartedAt: FetchedAnswerAge.now(), folderChangeMark: transaction.chatListFolderChangeMark(), pinnedWriteMark: nil, writesChannelStates: true)
         }
 
         XCTAssertEqual(self.stats(self.key(forum, 3, .mention)), MessageCounterStats(count: 1, knownMembers: 0, lowest: nil, confirmed: true))

@@ -128,7 +128,23 @@ extension ReplayContext {
             }
         }
 
-        let _ = transaction.addMessages(messages, location: location)
+        var pendingMessages: [StoreMessage] = []
+        for message in messages {
+            if ayuGramIsHistoryClear(message) {
+                // Earlier messages in this batch belong to the history being cleared.
+                if !pendingMessages.isEmpty {
+                    let _ = transaction.addMessages(pendingMessages, location: location)
+                    pendingMessages.removeAll(keepingCapacity: true)
+                }
+                if ayuGramRetainServerClearedHistory(transaction: transaction, mediaBox: mediaBox, message: message) {
+                    continue
+                }
+            }
+            pendingMessages.append(message)
+        }
+        if !pendingMessages.isEmpty {
+            let _ = transaction.addMessages(pendingMessages, location: location)
+        }
         if atTheTop {
             // AyuGram: a ghost-mode message the server has published replaces its local mirror, and the media of the new
             // messages of Message history chats is fetched right away, so a later deletion keeps it.
@@ -150,6 +166,7 @@ extension ReplayContext {
             }
             if !mediaIds.isEmpty {
                 ayuGramPrefetchHistoryMedia(postbox: postbox, ids: mediaIds)
+                ayuGramPrefetchDisappearingMedia(postbox: postbox, ids: mediaIds)
             }
             for message in messages {
                 let chatPeerId = message.id.peerId
@@ -387,6 +404,9 @@ extension ReplayContext {
     }
     
     func applyEditMessage(_ id: MessageId, _ message: StoreMessage) {
+        if ayuGramRetainServerClearedHistory(transaction: transaction, mediaBox: mediaBox, message: message) {
+            return
+        }
         var generatedEvent: (reactionAuthor: Peer, reaction: MessageReaction.Reaction, message: Message, timestamp: Int32)?
         // AyuGram: the version before the edit is kept (in Message history, or on the message itself).
         let ayuEdit = ayuGramRecordEdit(transaction: transaction, mediaBox: mediaBox, id: id, updated: message)

@@ -172,7 +172,7 @@ final class ForumTopicReadFixesTests: StateSyncTestCase {
         let fetchedChats = FetchedChatList(chatPeerIds: [], peers: AccumulatedPeers(), notificationSettings: [:], ttlPeriods: [:], viewForumAsMessages: [:], readStates: [:], mentionTagSummaries: [:], reactionTagSummaries: [:], pollVoteTagSummaries: [:], channelStates: [:], storeMessages: [], topMessageIds: [:], lowerNonPinnedIndex: nil, pinnedItemIds: nil, folderSummaries: [:], peerGroupIds: [:], threadInfos: [PeerAndBoundThreadId(peerId: self.forum, threadId: 12): threadInfo], inputStates: [])
         let hole = ChatListHole(index: MessageIndex(id: MessageId(peerId: PeerId(namespace: Namespaces.Peer.Empty, id: PeerId.Id._internalFromInt64Value(0)), namespace: Namespaces.Message.Cloud, id: 1), timestamp: Int32.max - 1))
         self.fixture.transaction { transaction -> Void in
-            writeFetchedChatListPage(transaction: transaction, accountPeerId: StateSyncFixture.accountPeerId, groupId: .root, hole: hole, fetchedChats: fetchedChats, additionalPeers: AccumulatedPeers(), additionalMessages: [], fetchStartedAt: FetchedAnswerAge.now(), folderChangeMark: transaction.chatListFolderChangeMark(), pinnedWriteMark: nil, writesChannelStates: true)
+            writeFetchedChatListPage(transaction: transaction, mediaBox: self.fixture.postbox.mediaBox, accountPeerId: StateSyncFixture.accountPeerId, groupId: .root, hole: hole, fetchedChats: fetchedChats, additionalPeers: AccumulatedPeers(), additionalMessages: [], fetchStartedAt: FetchedAnswerAge.now(), folderChangeMark: transaction.chatListFolderChangeMark(), pinnedWriteMark: nil, writesChannelStates: true)
         }
 
         self.assertTopic(12, read: 12, unread: 0, title: "server", "the chat-list page lowered the local read")

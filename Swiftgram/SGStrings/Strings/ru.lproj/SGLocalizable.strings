@@ -64,6 +64,8 @@
 "Ayu.ImportChatFooter" = "Импортируйте в один из своих чатов чат, экспортированный из WhatsApp, LINE, KakaoTalk или через «Экспорт чата» в AyuGram (файл ZIP или TXT).";
 "Ayu.ImportChatInvalid" = "Этот файл не является поддерживаемым экспортом чата.";
 "Ayu.HistorySaveAudio" = "Сохранить аудио";
+"Ayu.ExpiredMediaSaveError" = "Не удалось сохранить файл в «Фото».";
+"Ayu.AttachmentFileReadError" = "Не удалось открыть выбранные файлы.";
 "Ayu.HistoryDeleteEntry" = "Удалить из истории";
 "Ayu.DeletedChats" = "Удалённые чаты";
 "Ayu.DeletedChatsInfo" = "Чаты, история которых была удалена целиком. То, что AyuGram успел сохранить, автоматически не удаляется.";

@@ -325,6 +325,13 @@ func applyStoredMessageConfirmation(transaction: Transaction, accountPeerId: Pee
     let deletedIds = deleteStoredMessagesAsReceivedDeletion(transaction: transaction, mediaBox: mediaBox, ids: missingIds)
     if !refreshed.isEmpty {
         updatePeers(transaction: transaction, accountPeerId: accountPeerId, peers: confirmation.peers)
+        refreshed.removeAll(where: {
+            ayuGramRetainServerClearedHistory(transaction: transaction, mediaBox: mediaBox, message: $0)
+        })
+        refreshed.removeAll(where: {
+            guard case let .Id(id) = $0.id, !ayuGramIsHistoryClear($0) else { return false }
+            return !isUnchanged(id)
+        })
         let _ = transaction.addMessages(refreshed, location: .Random)
     }
 

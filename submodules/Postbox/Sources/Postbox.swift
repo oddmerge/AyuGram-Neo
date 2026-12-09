@@ -354,6 +354,13 @@ public final class Transaction {
         self.postbox?.messageHistoryTable.recentlyDeletedMessages.forget(peerId: peerId)
     }
 
+    /// Marks a cleared range so a fetch already in flight cannot overwrite locally retained copies.
+    public func recordMessageHistoryDeletion(peerId: PeerId, namespace: MessageId.Namespace, range: ClosedRange<MessageId.Id>) {
+        assert(self.queue.isCurrent())
+        assert(!self.disposed)
+        self.postbox?.messageHistoryTable.recentlyDeletedMessages.add(peerId: peerId, namespace: namespace, range: range)
+    }
+
     /// Records an edit the update replay received, whether a stored message took it or none was stored (in memory, per
     /// process; RecentlyEditedMessages.swift). `message` is the edited message as the edit carried it. A fetch whose
     /// request went out before it may be bringing the message with its old content, and stores this edit in its place
@@ -5376,7 +5383,7 @@ final class PostboxImpl {
             for message in messages {
                 let attributes = MessageHistoryTable.renderMessageAttributes(message)
                 if !f(message.id, attributes) {
-                    break
+                    return
                 }
             }
             remainingLimit -= messages.count

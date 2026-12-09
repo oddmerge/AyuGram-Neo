@@ -19,16 +19,14 @@ public struct AyuGramDeletedChat: Codable, Equatable {
 
 private struct AyuGramDeletedChats: Codable { var chats: [AyuGramDeletedChat] }
 private let ayuGramDeletedChatsKey = applicationSpecificPreferencesKey(0x415957)
-/// A deletion of fewer messages than this is never taken for a deleted chat.
-private let ayuGramDeletedChatMinimum = 3
-/// How many of the newest messages must all be deleted copies.
-private let ayuGramDeletedChatScanLimit = 200
-
 private func ayuGramLoadDeletedChats(transaction: Transaction) -> AyuGramDeletedChats {
     return transaction.getPreferencesEntry(key: ayuGramDeletedChatsKey)?.get(AyuGramDeletedChats.self) ?? AyuGramDeletedChats(chats: [])
 }
 
-private struct AyuGramKeptPeers: Codable { var peers: [Int64] }
+private struct AyuGramKeptPeers: Codable {
+    var peers: [Int64]
+    var revision: Int?
+}
 private let ayuGramKeptPeersKey = applicationSpecificPreferencesKey(0x415958)
 
 private func ayuGramLoadKeptPeers(transaction: Transaction) -> [Int64] {
@@ -37,15 +35,10 @@ private func ayuGramLoadKeptPeers(transaction: Transaction) -> [Int64] {
 
 func ayuGramNoteKeptPeers(transaction: Transaction, peerIds: Set<PeerId>) {
     guard !peerIds.isEmpty else { return }
-    var peers = ayuGramLoadKeptPeers(transaction: transaction)
-    var changed = false
-    for peerId in peerIds where !peers.contains(peerId.toInt64()) {
-        peers.append(peerId.toInt64())
-        changed = true
-    }
-    if changed {
-        transaction.setPreferencesEntry(key: ayuGramKeptPeersKey, value: PreferencesEntry(AyuGramKeptPeers(peers: peers)))
-    }
+    var stored = transaction.getPreferencesEntry(key: ayuGramKeptPeersKey)?.get(AyuGramKeptPeers.self) ?? AyuGramKeptPeers(peers: [])
+    stored.peers = Set(stored.peers).union(peerIds.map { $0.toInt64() }).sorted()
+    stored.revision = (stored.revision ?? 0) &+ 1
+    transaction.setPreferencesEntry(key: ayuGramKeptPeersKey, value: PreferencesEntry(stored))
 }
 
 func ayuGramDeletedChatPeers(transaction: Transaction) -> Set<Int64> {
@@ -59,12 +52,13 @@ func ayuGramFlagDeletedChats(transaction: Transaction, retained: [MessageId]) {
     var list = ayuGramLoadDeletedChats(transaction: transaction)
     var changed = false
     let now = Int32(Date().timeIntervalSince1970)
-    for (peerId, ids) in Dictionary(grouping: retained, by: { $0.peerId }) where ids.count >= ayuGramDeletedChatMinimum {
+    for (peerId, ids) in Dictionary(grouping: retained, by: { $0.peerId }) {
+        if peerId.namespace != Namespaces.Peer.CloudUser && peerId.namespace != Namespaces.Peer.CloudGroup && ids.count < 3 {
+            continue
+        }
         var hasLiveMessage = false
-        transaction.scanTopMessages(peerId: peerId, namespace: Namespaces.Message.Cloud, limit: ayuGramDeletedChatScanLimit) { message in
-            if !message.flags.contains(.AyuLocallyDeleted) {
-                hasLiveMessage = true
-            }
+        transaction.scanMessageAttributes(peerId: peerId, namespace: Namespaces.Message.Cloud, limit: Int.max) { _, attributes in
+            hasLiveMessage = !attributes.contains { ($0 as? AyuHistoryMessageAttribute)?.deletedAt != nil }
             return !hasLiveMessage
         }
         guard !hasLiveMessage else { continue }
@@ -116,32 +110,35 @@ public extension TelegramEngine {
     /// Chats that hold kept deleted messages, most recently deleted first, with the texts
     /// of their kept messages ("Author: text") and a lowercased search key per message.
     func ayuGramKeptDeletedChats() -> Signal<[(peerId: EnginePeer.Id, peer: EnginePeer?, count: Int, deletedAt: Int32, texts: [(text: String, key: String)])], NoError> {
-        return self.account.postbox.transaction { transaction -> [(peerId: EnginePeer.Id, peer: EnginePeer?, count: Int, deletedAt: Int32, texts: [(text: String, key: String)])] in
-            var ids = ayuGramLoadKeptPeers(transaction: transaction)
-            for chat in ayuGramLoadDeletedChats(transaction: transaction).chats where !ids.contains(chat.peerId) {
-                ids.append(chat.peerId)
-            }
-            var result: [(peerId: EnginePeer.Id, peer: EnginePeer?, count: Int, deletedAt: Int32, texts: [(text: String, key: String)])] = []
-            var remaining: [Int64] = []
-            for id in ids {
-                let peerId = PeerId(id)
-                let copies = ayuGramDeletedCopies(transaction: transaction, peerId: peerId)
-                guard !copies.isEmpty else { continue }
-                remaining.append(id)
-                let deletedAt = copies.compactMap { $0.ayuHistory?.deletedAt }.max() ?? copies.last?.timestamp ?? 0
-                let texts = copies.reversed().map { message -> (text: String, key: String) in
-                    let author = message.author?.debugDisplayTitle ?? ""
-                    let username = message.author?.addressName ?? ""
-                    let body = String(ayuGramContentText(text: message.text, attributes: message.attributes).prefix(300))
-                    let text = author.isEmpty ? body : author + ": " + body
-                    return (text, (author + " @" + username + " " + body).lowercased())
+        return self.account.postbox.preferencesView(keys: [ayuGramKeptPeersKey, ayuGramDeletedChatsKey])
+        |> mapToSignal { _ in
+            return self.account.postbox.transaction { transaction in
+                var ids = ayuGramLoadKeptPeers(transaction: transaction)
+                for chat in ayuGramLoadDeletedChats(transaction: transaction).chats where !ids.contains(chat.peerId) {
+                    ids.append(chat.peerId)
                 }
-                result.append((peerId, transaction.getPeer(peerId).map(EnginePeer.init), copies.count, deletedAt, texts))
+                var result: [(peerId: EnginePeer.Id, peer: EnginePeer?, count: Int, deletedAt: Int32, texts: [(text: String, key: String)])] = []
+                var remaining: [Int64] = []
+                for id in ids {
+                    let peerId = PeerId(id)
+                    let copies = ayuGramDeletedCopies(transaction: transaction, peerId: peerId)
+                    guard !copies.isEmpty else { continue }
+                    remaining.append(id)
+                    let deletedAt = copies.compactMap { $0.ayuHistory?.deletedAt }.max() ?? copies.last?.timestamp ?? 0
+                    let texts = copies.reversed().map { message -> (text: String, key: String) in
+                        let author = message.author?.debugDisplayTitle ?? ""
+                        let username = message.author?.addressName ?? ""
+                        let body = String(ayuGramContentText(text: message.text, attributes: message.attributes).prefix(300))
+                        let text = author.isEmpty ? body : author + ": " + body
+                        return (text, (author + " @" + username + " " + body).lowercased())
+                    }
+                    result.append((peerId, transaction.getPeer(peerId).map(EnginePeer.init), copies.count, deletedAt, texts))
+                }
+                if let stored = transaction.getPreferencesEntry(key: ayuGramKeptPeersKey)?.get(AyuGramKeptPeers.self), remaining.count != stored.peers.count {
+                    transaction.setPreferencesEntry(key: ayuGramKeptPeersKey, value: remaining.isEmpty ? nil : PreferencesEntry(AyuGramKeptPeers(peers: remaining, revision: stored.revision)))
+                }
+                return result.sorted(by: { $0.deletedAt > $1.deletedAt })
             }
-            if remaining.count != ayuGramLoadKeptPeers(transaction: transaction).count {
-                transaction.setPreferencesEntry(key: ayuGramKeptPeersKey, value: remaining.isEmpty ? nil : PreferencesEntry(AyuGramKeptPeers(peers: remaining)))
-            }
-            return result.sorted(by: { $0.deletedAt > $1.deletedAt })
         }
     }
 

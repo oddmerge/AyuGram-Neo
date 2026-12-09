@@ -157,6 +157,7 @@ public class ChatMessageActionBubbleContentNode: ChatMessageBubbleContentNode {
         var mediaHidden = false
         var currentMedia: EngineRawMedia?
         if let item = item {
+            currentMedia = item.message.ayuArchivedExpiredMedia
             mediaLoop: for media in item.message.media {
                 if let media = media as? TelegramMediaAction {
                     switch media.action {
@@ -219,7 +220,8 @@ public class ChatMessageActionBubbleContentNode: ChatMessageBubbleContentNode {
                 
                 let attributedString = attributedServiceMessageString(theme: item.presentationData.theme, strings: item.presentationData.strings, nameDisplayOrder: item.presentationData.nameDisplayOrder, dateTimeFormat: item.presentationData.dateTimeFormat, message: item.message, messageCount: messageCount, accountPeerId: item.context.account.peerId, forForumOverview: forForumOverview)
             
-                var image: TelegramMediaImage?
+                let archivedMedia = item.message.ayuArchivedExpiredMedia
+                var image = archivedMedia as? TelegramMediaImage
                 var suggestedPost: TelegramMediaActionType.SuggestedPostApprovalStatus?
                 
                 var leadingIcon: UIImage?
@@ -246,6 +248,9 @@ public class ChatMessageActionBubbleContentNode: ChatMessageBubbleContentNode {
                         leadingIcon = PresentationResourcesChat.chatExpiredStoryIndicatorIcon(item.presentationData.theme.theme, type: .free)
                         isStory = true
                     }
+                }
+                if archivedMedia is TelegramMediaFile {
+                    leadingIcon = generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Play"), color: serviceMessageColorComponents(theme: item.presentationData.theme.theme, wallpaper: item.presentationData.theme.wallpaper).primaryText)
                 }
                 
                 var isUser = true
@@ -991,7 +996,8 @@ public class ChatMessageActionBubbleContentNode: ChatMessageBubbleContentNode {
         }
         
         if let backgroundNode = self.backgroundNode, backgroundNode.frame.contains(point) {
-            if let item = self.item, item.message.media.contains(where: { $0 is TelegramMediaStory }) {
+            if item.message.media.contains(where: { $0 is TelegramMediaStory })
+                || (item.message.media.first is TelegramMediaExpiredContent && item.message.ayuArchivedExpiredMedia == nil) {
                 return ChatMessageBubbleContentTapAction(content: .none)
             } else {
                 return ChatMessageBubbleContentTapAction(content: .openMessage)

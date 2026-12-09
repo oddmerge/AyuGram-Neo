@@ -143,13 +143,7 @@ extension SettingsScreen {
         case .stories:
             self.trimPush(PeerInfoStoryGridScreen(context: context, peerId: context.account.peerId, scope: .saved))
         case .savedMessages:
-            let _ = (context.engine.data.get(TelegramEngine.EngineData.Item.Peer.Peer(id: context.account.peerId))
-            |> deliverOnMainQueue).startStandalone(next: { [weak self] peer in
-                guard let self, let peer, let navigationController = self.navigationController as? NavigationController else {
-                    return
-                }
-                context.sharedContext.navigateToChatController(NavigateToChatControllerParams(navigationController: navigationController, context: context, chatLocation: .peer(peer)))
-            })
+            self.push(context.sharedContext.makeChatController(context: context, chatLocation: .peer(id: context.account.peerId), subject: nil, botStart: nil, mode: .standard(.default), params: nil))
         case .recentCalls:
             self.trimPush(CallListController(context: context, mode: .navigation))
         case .contacts:

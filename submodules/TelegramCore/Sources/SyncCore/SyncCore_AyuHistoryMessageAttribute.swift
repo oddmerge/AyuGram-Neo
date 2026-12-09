@@ -29,9 +29,57 @@ public final class AyuHistoryMessageAttribute: MessageAttribute {
     }
 }
 
+final class AyuArchivedDisappearingMediaAttribute: MessageAttribute {
+    let sourceId: MediaId
+    let media: Media?
+
+    var retainedOnServerRefresh: Bool { true }
+
+    init(sourceId: MediaId, media: Media) {
+        self.sourceId = sourceId
+        self.media = media
+    }
+
+    init(decoder: PostboxDecoder) {
+        self.sourceId = MediaId(namespace: decoder.decodeInt32ForKey("n", orElse: 0), id: decoder.decodeInt64ForKey("i", orElse: 0))
+        self.media = decoder.decodeObjectForKey("m") as? Media
+    }
+
+    func encode(_ encoder: PostboxEncoder) {
+        encoder.encodeInt32(self.sourceId.namespace, forKey: "n")
+        encoder.encodeInt64(self.sourceId.id, forKey: "i")
+        if let media = self.media {
+            encoder.encodeObject(media, forKey: "m")
+        }
+    }
+}
+
 public extension Message {
     var ayuHistory: AyuHistoryMessageAttribute? {
         guard let marker = self.attributes.first(where: { $0 is AyuHistoryMessageAttribute }) as? AyuHistoryMessageAttribute, marker.editedAt != nil || marker.deletedAt != nil else { return nil }
         return marker
+    }
+
+    var ayuArchivedExpiredMedia: Media? {
+        guard !self.isCopyProtected(), let current = self.media.first, let archive = self.attributes.first(where: { $0 is AyuArchivedDisappearingMediaAttribute }) as? AyuArchivedDisappearingMediaAttribute else {
+            return nil
+        }
+        if let expired = current as? TelegramMediaExpiredContent {
+            if let sourceId = expired.locallyRetainedMedia?.id, sourceId != archive.sourceId {
+                return nil
+            }
+            switch expired.data {
+            case .image:
+                return archive.media as? TelegramMediaImage
+            case .file, .videoMessage:
+                return archive.media as? TelegramMediaFile
+            case .voiceMessage:
+                return nil
+            }
+        }
+        if !self.hasMediaViewTimer, current.id == archive.sourceId {
+            return archive.media
+        }
+        return nil
     }
 }
