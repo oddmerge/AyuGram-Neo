@@ -9,7 +9,6 @@ import ConvertOpusToAAC
 import UndoUI
 import TelegramPresentationData
 import SGStrings
-import Postbox
 import Photos
 import DeviceAccess
 import PresentationDataUtils
@@ -72,7 +71,7 @@ func ayuGramExpiredMediaForSaving(context: AccountContext, message: EngineRawMes
     if let local = resource as? LocalFileReferenceMediaResource {
         return (local.localFilePath, isVideo)
     }
-    guard let path = context.account.postbox.mediaBox.completedResourceStoragePath(id: resource.id) else {
+    guard let path = context.engine.resources.completedResourceStoragePath(id: EngineMediaResource.Id(resource.id)) else {
         return nil
     }
     return (path, isVideo)
@@ -98,7 +97,7 @@ func ayuGramSaveExpiredMedia(context: AccountContext, path: String, isVideo: Boo
             return
         }
         Queue.concurrentDefaultQueue().async {
-            guard let lease = MediaBoxContent.lease(path: path, fileName: isVideo ? "video.mp4" : "photo.jpg") else {
+            guard let lease = context.engine.resources.leaseReadableMediaFile(path: path, fileName: isVideo ? "video.mp4" : "photo.jpg") else {
                 complete(false)
                 return
             }

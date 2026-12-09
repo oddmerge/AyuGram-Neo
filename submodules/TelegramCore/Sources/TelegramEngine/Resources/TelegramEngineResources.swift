@@ -614,6 +614,10 @@ public extension TelegramEngine {
             return self.account.postbox.mediaBox.completedResourceStoragePath(id: MediaResourceId(id.stringRepresentation), pathExtension: pathExtension)
         }
 
+        public func leaseReadableMediaFile(path: String, fileName: String) -> EngineMediaFileLease? {
+            return MediaBoxContent.lease(path: path, fileName: fileName)
+        }
+
         public func storeResourceData(id: EngineMediaResource.Id, data: Data, synchronous: Bool = false) {
             self.account.postbox.mediaBox.storeResourceData(MediaResourceId(id.stringRepresentation), data: data, synchronous: synchronous)
         }
